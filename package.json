@@ -1,0 +1,17 @@
+{
+  "name": "allmap",
+  "version": "0.1.0",
+  "description": "Allmap - DreadMap v2 base map",
+  "main": "launcher.js",
+  "scripts": {
+    "start": "node launcher.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "pmtiles": "^4.5.0",
+    "serialport": "^13.0.0"
+  },
+  "devDependencies": {
+    "pkg": "^5.8.1"
+  }
+}

@@ -1,0 +1,93 @@
+<div id="radioControlPanel" class="floatPanel" style="top: 8px; right: 1452px; width: 320px;">
+  <h2 id="radioControlPanelHeader">Radio Control <span class="collapseArrow">&#9660;</span></h2>
+  <div class="floatPanelBody">
+    <div id="radioControlList" style="font-size:11px; margin-bottom:8px;"></div>
+
+    <button id="radioControlAddBtn" style="width:100%; background:var(--bg); color:#6effb0; border:1px solid var(--border); padding:6px; cursor:pointer; border-radius:3px; margin-bottom:8px;">Add Radio</button>
+
+    <div id="radioControlAddForm" style="display:none; border-top:1px solid var(--border); padding-top:8px;">
+      <label><span>Type</span>
+        <select id="radioControlTypeSelect" style="background:#16222f; color:#cde; border:1px solid var(--border); font-size:11px; padding:3px;">
+          <option value="rtl-sdr">RTL-SDR</option>
+          <option value="digirig">DigiRig</option>
+          <option value="serial">Serial/CAT</option>
+          <option value="soundcard">Soundcard/VOX</option>
+        </select>
+      </label>
+      <div id="radioControlRtlSdrFields">
+        <label><span>Device</span>
+          <select id="radioControlDeviceSelect" style="width:60%; background:#16222f; color:#cde; border:1px solid var(--border); font-size:11px; padding:3px;"><option value="">loading...</option></select>
+        </label>
+        <label><span>Gain</span>
+          <span id="radioControlGainWrap" style="width:60%;"></span>
+        </label>
+      </div>
+      <div id="radioControlSerialFields" style="display:none;">
+        <label><span>Port</span>
+          <select id="radioControlComSelect" style="width:60%; background:#16222f; color:#cde; border:1px solid var(--border); font-size:11px; padding:3px;"><option value="">loading...</option></select>
+        </label>
+        <label><span>Radio model</span>
+          <select id="radioControlProfileSelect" style="width:60%; background:#16222f; color:#cde; border:1px solid var(--border); font-size:11px; padding:3px;">
+            <option value="">Custom / unlisted</option>
+          </select>
+        </label>
+        <label><span>Baud rate</span>
+          <select id="radioControlBaudSelect" style="width:60%; background:#16222f; color:#cde; border:1px solid var(--border); font-size:11px; padding:3px;">
+            <option value="4800">4800</option>
+            <option value="9600" selected>9600</option>
+            <option value="19200">19200</option>
+            <option value="38400">38400</option>
+            <option value="57600">57600</option>
+            <option value="115200">115200</option>
+          </select>
+        </label>
+        <label><span>PTT method</span>
+          <select id="radioControlPttSelect" style="width:60%; background:#16222f; color:#cde; border:1px solid var(--border); font-size:11px; padding:3px;">
+            <option value="vox" selected>VOX (audio-triggered, no line)</option>
+            <option value="rts">RTS line</option>
+            <option value="dtr">DTR line</option>
+            <option value="cat">CAT</option>
+          </select>
+        </label>
+      </div>
+      <div id="radioControlDigirigFields" style="display:none;">
+        <label><span>Port</span>
+          <select id="radioControlDigirigComSelect" style="width:60%; background:#16222f; color:#cde; border:1px solid var(--border); font-size:11px; padding:3px;"><option value="">loading...</option></select>
+        </label>
+        <label><span>Radio</span>
+          <select id="radioControlDigirigProfileSelect" style="width:60%; background:#16222f; color:#cde; border:1px solid var(--border); font-size:11px; padding:3px;">
+            <option value="">None / unlisted</option>
+          </select>
+        </label>
+        <label><span>Baud rate</span>
+          <select id="radioControlDigirigBaudSelect" style="width:60%; background:#16222f; color:#cde; border:1px solid var(--border); font-size:11px; padding:3px;">
+            <option value="4800">4800</option>
+            <option value="9600" selected>9600</option>
+            <option value="19200">19200</option>
+            <option value="38400">38400</option>
+            <option value="57600">57600</option>
+            <option value="115200">115200</option>
+          </select>
+        </label>
+        <label><span>PTT method</span>
+          <select id="radioControlDigirigPttSelect" style="width:60%; background:#16222f; color:#cde; border:1px solid var(--border); font-size:11px; padding:3px;">
+            <option value="rts" selected>RTS line (DigiRig's own PTT switch - default)</option>
+            <option value="vox">VOX (audio-triggered, no line)</option>
+            <option value="cat">CAT</option>
+          </select>
+        </label>
+      </div>
+      <div id="radioControlSoundcardFields" style="display:none; color:var(--dim); font-size:11px; margin:4px 0;">
+        No port to pick - this radio is keyed by VOX alone, off whatever audio a module plays through your normal sound device.
+      </div>
+      <label><span>Name</span>
+        <input type="text" id="radioControlNameInput" placeholder="e.g. Blue dongle" style="width:60%; background:#16222f; color:#cde; border:1px solid var(--border); font-size:11px; padding:3px; box-sizing:border-box;" />
+      </label>
+      <div id="radioControlAddError" style="color:#ff9a9a; font-size:11px; margin:4px 0; display:none;"></div>
+      <div style="display:flex; gap:6px;">
+        <button id="radioControlConnectBtn" style="flex:1; background:var(--bg); color:#6effb0; border:1px solid var(--border); padding:5px; cursor:pointer; border-radius:3px;">Connect &amp; Add</button>
+        <button id="radioControlCancelBtn" style="flex:1; background:var(--bg); color:var(--dim); border:1px solid var(--border); padding:5px; cursor:pointer; border-radius:3px;">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>

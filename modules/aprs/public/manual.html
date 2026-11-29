@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>APRS module manual - Ke5ucy's Allmap</title>
+<style>
+  body { font-family: Segoe UI, Arial, sans-serif; background: #0b1622; color: #cde; max-width: 820px; margin: 0 auto; padding: 24px 20px 60px; line-height: 1.5; }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  h2 { font-size: 16px; color: #66ccff; border-bottom: 1px solid #3a5a78; padding-bottom: 6px; margin-top: 28px; }
+  code { background: #16222f; border: 1px solid #3a5a78; border-radius: 3px; padding: 1px 5px; }
+  table { border-collapse: collapse; margin: 8px 0; }
+  td, th { border: 1px solid #3a5a78; padding: 4px 10px; text-align: left; font-size: 14px; }
+  a { color: #66ccff; }
+  .warn { color: #ffb070; }
+</style>
+</head>
+<body>
+<h1>APRS module</h1>
+<p>Part of <a href="/manual.html">Ke5ucy's Allmap</a>.</p>
+
+<h2>What it does</h2>
+<p>A complete APRS station: it listens to your radio through a sound card, decodes 1200 baud packets, puts stations on the map, shows every packet, sends and receives messages, beacons your position, and can also connect to the internet APRS network (APRS-IS). The modem is built into the module - no Dire Wolf, AGWPE or hardware TNC is needed. Transmit keys your radio through <strong>Radio Control</strong>.</p>
+<p>The module only runs while it is started in the Module Manager. Stopped means no audio, no APRS-IS, no beacons and no transmitting.</p>
+
+<h2>Panel</h2>
+<p>Everything is set in the APRS panel and saved immediately. Each section folds up (click its title); a folded section still shows a one-line summary. The status strip at the top always shows receive (with the input level bar), transmit, APRS-IS and how many stations/unread messages there are.</p>
+<ul>
+  <li><strong>Station</strong> - your callsign, SSID (the list shows what each SSID is normally used for, e.g. -9 mobile), map symbol, position, digipeater path, and your APRS-IS passcode (calculated from your callsign). <em>Position from</em>:
+    <ul>
+      <li><em>Manual</em> - type the latitude/longitude, or <em>Use map center</em>.</li>
+      <li><em>GPS module</em> - the GPS module's live fix (USB GPS or TTGO board, whichever is selected in the GPS panel; the GPS module must be running). The latitude/longitude boxes then show the GPS position and can't be typed in; the label says why when there is no fix (GPS module not running, GPS not connected, no fix). Beacons, the APRS-IS range filter, distances in station popups and your own station marker all follow the GPS. If the GPS module's <em>Hold last fix if GPS drops</em> is on, APRS keeps using the last good fix through a dropout for that long (the label turns yellow and says "held"). Past that, with no fix, no beacon is sent. Your typed position is kept and comes back when you switch to Manual.</li>
+    </ul></li>
+  <li><strong>Radio &amp; audio</strong> - the sound card that hears the radio, the sound card that feeds the radio, the <em>Radio (from Radio Control)</em> that keys PTT and that <em>Tune radio</em> sets up (or <em>None - radio uses VOX</em>), the <em>APRS frequency</em> for your region (or <em>Other...</em> to type one), <em>Tune radio</em>, <em>Receive enabled</em>, <em>Transmit enabled</em>, <em>Input volume (Windows)</em>, TX delay and TX audio level. <em>Input volume</em> is the Windows recording level of the input sound card - the same slider as in Windows' Sound settings, shown live (read every few seconds). Moving it sets Windows' level and saves it; the saved level is put back every time receive starts, so if something else in Windows turns it down, restarting receive restores it. Picking a different input sound card clears the saved level (it belonged to the old card). The radio list comes from Radio Control, so Radio Control must be running when the page loads.</li>
+  <li><strong>APRS-IS (internet)</strong> - connect, server, and how far around your position to receive. Without a valid callsign it connects receive-only. Stays off while Allmap is in offline mode. It logs in as your callsign with SSID -15 (-14 if your own SSID is 15), same passcode; everything you send still goes out as your real callsign. That's on purpose: every APRS-IS server drops packets from a logged-in callsign that arrive over any other connection (loop protection), so logging in as exactly your call would hide the copies of your packets that IGates put online, and <em>who heard me</em> couldn't see them.</li>
+  <li><strong>Beacon</strong> - automatic beacon on/off, how often, via radio / APRS-IS / both, comment, and <em>Beacon now</em>.</li>
+  <li><strong>Messages</strong> - the last 8 messages to and from you, and a send line (To, text up to 67 characters, via). Sent messages show <em>pending</em> until the other station acknowledges, then <em>acked</em>; unacknowledged ones are re-sent after 30 s, 60 s and 120 s, then marked <em>no ack</em>. <em>Acknowledge messages sent to me</em> replies automatically like every APRS station does. <em>Clear messages</em> deletes all saved messages, in and out; any still <em>pending</em> stop being re-sent.</li>
+  <li><strong>Map</strong> - show/hide stations, labels, tracks, stations heard on the radio vs. from APRS-IS, <em>Path on click</em> (see below), <em>Wind arrows</em> (an arrow at each weather station pointing the way the wind is blowing - APRS sends where the wind comes <em>from</em>, the arrow is turned around to show where it's going - bigger for faster wind, from about 0.7× at 1 mph to 2.2× at 50 mph; no arrow when calm or no direction is sent; turns with the map), <em>Temperature</em> (°F under each weather station), <em>Weather only</em> (shows just the weather where the weather stations are - whichever of <em>Temperature</em> and <em>Wind arrows</em> are checked - with no station icons or callsigns, and every other station hidden; weather stations = ones that send weather data or use the weather symbol; click a temperature for the station's full report; your own station stays), <em>Ring: my radio heard</em> (a ring around every station your radio heard in the last 30 minutes, so they stand out from stations that only came from the internet), <em>Ring: heard me</em> (a second, larger ring around stations that heard you in the last hour - see below), each with its own color, both off by default, icon style (real APRS symbols or one color of your choice), and how long a silent station stays on the map. <em>Clear stations</em> empties the map.</li>
+  <li><strong>Packets</strong> - the last 10 packets, newest first: <span style="color:#6effb0">RF</span> heard on the radio, <span style="color:#66ccff">IS</span> from APRS-IS, <span class="warn">TX</span> sent by you. <em>Show</em> picks how they're written: <em>Decoded</em> (default) says what each packet means in plain words - e.g. <code>K0RAP-9: position 39.7833, -104.7833 · Car · 39 mph heading 10° · 5492 ft · 147.210MHz C100 +060 · Yaesu FTM-500D</code>, messages as "message to X: text", acks, status, weather; <em>Raw</em> shows the packet exactly as sent (compressed formats like Mic-E look like random characters there). Hover a line to see the other form. The choice is saved. <em>Clear packets</em> empties the list (log files are kept). <em>Log all packets to file</em> writes daily CSV files to <code>modules/aprs/data/logs/</code>.</li>
+</ul>
+
+<h2>On the map</h2>
+<p>Each station gets its APRS symbol (the same icon set as DreadMap) and callsign. Stations from APRS-IS are drawn slightly faded. Click a station for details: symbol name, course/speed, altitude, weather, comment, the radio model when it sends one (Yaesu/Kenwood/Anytone/tracker codes in Mic-E packets, from the APRS device ID registry), status, distance from your position, path, and when it was last heard. Right-click a station to message it or center the map on it. Your own station is shown at your position with a yellow label.</p>
+<p><strong>Who heard me</strong>: a station counts as having heard you when it handled something you sent:</p>
+<ul>
+  <li><strong>Digipeated you</strong> - your packet came back on your radio with that digipeater's callsign marked used in the path, or an APRS-IS copy of your packet shows it in the path.</li>
+  <li><strong>Put you on the internet (IGate)</strong> - an APRS-IS copy of your packet carries <code>qAR</code>/<code>qAO</code> and that IGate's callsign. APRS-IS asks for your own packets (<code>b/</code> your call) so these arrive however small the range is (this needs the -15 login described above). APRS-IS servers drop duplicates, so usually only the first IGate to send it in shows up, not every one that heard you. If you beacon via <em>Radio + APRS-IS</em>, your own internet copy usually gets there first and the IGates' copies are dropped, so beacon via <em>Radio</em> only to see IGates.</li>
+  <li><strong>Acked your message</strong> - the station acknowledged a message you sent.</li>
+</ul>
+<p>The station's popup shows a <em>Heard you</em> line with how and when. With <em>Ring: heard me</em> on, stations that heard you in the last hour get the second ring. A digipeater or IGate only gets a ring if its own position has been heard (so it's on the map). <em>Clear stations</em> also clears this.</p>
+<p><strong>Path on click</strong> (Map section, on by default, saved): while a station's popup is open, the map draws how its last packet got to you, and the popup adds a <em>Got to you</em> line, e.g. <code>K0RAP-9 → K5ABC-1 → you</code>. It's read from the packet's path:</p>
+<ul>
+  <li><strong>Heard on your radio</strong>: sender → each digipeater that repeated it (the ones marked used in the path) → you, as solid yellow lines. No digipeaters = heard direct.</li>
+  <li><strong>From APRS-IS</strong>: sender → digipeaters → the IGate that heard it on the air (the call after <code>qAR</code>/<code>qAO</code>) in yellow, then IGate → you as a dashed blue line (internet). A station that logged straight into the internet is just a dashed line to you.</li>
+  <li><strong>Internet packet put on the air by an IGate</strong> (third-party): sender → IGate dashed blue, then IGate → digipeaters → you in yellow.</li>
+</ul>
+<p>The radio path is used when the station was heard on the radio in the last 30 minutes, otherwise the APRS-IS one. Hops are placed at that station's last known position, so a digipeater or IGate only gets drawn if its own position has been heard; otherwise it's listed with "(no position)" and the line skips to the next hop. A digipeater that repeated without adding its callsign (an untraced <code>WIDEn-N</code>) shows as "a digipeater (no callsign)". Closing the popup removes the lines.</p>
+
+<h2>Setting up receive</h2>
+<ol>
+  <li>Pick the <strong>input sound card</strong> that carries the radio's audio. A DigiRig shows up as <em>Microphone (USB PnP Sound Device)</em>; radios with a built-in USB codec (FTDX10) as <em>Line (USB AUDIO CODEC)</em>.</li>
+  <li>Tune the radio to the APRS frequency (144.390 MHz FM in North America), with the <strong>squelch open</strong> - the radio's squelch delay cuts off the start of each packet and weak ones never get through (Dire Wolf User Guide: "Leave squelch open"). An open squelch doesn't stop transmitting: the clear-channel check looks for packet flags in the audio, not for noise. Expect the level bar to sit higher on noise than on packets. With a CAT radio, pick it under <em>Radio</em>, pick the <em>APRS frequency</em> and click <strong>Tune radio</strong>: it sets the frequency, simplex and tone off (when the radio's CAT profile supports them, so a leftover repeater setup can't shift your packets), then the radio's packet mode - e.g. <strong>PKT</strong> on the FT-857, which only transmits the DATA-jack audio (the DigiRig) in PKT; in FM it transmits the microphone, so others hear a carrier with no tones. Radios without a packet mode in their profile get FM. If the profile lists menu settings packet needs (FT-857: PKT RATE 1200), those are checked and set over CAT too, only written when different. It works with any radio whose profile has frequency and mode commands, and it never transmits. Squelch is still set on the radio. The frequency list is from Wikipedia's APRS article.</li>
+  <li>Tick <strong>Receive enabled</strong>. When packets arrive, the level bar should peak roughly in the middle (30-70%). Set the level with <em>Input volume (Windows)</em> in the panel, or with the radio's data-out level. If the bar stays empty while you hear static on the radio, check <em>Input volume</em> - at 0% only very strong signals get through - and, with a DigiRig, that its AGC is off (see below). If it's still empty, turn <em>Receive enabled</em> off and on to reopen the input. Yellow = too quiet, red = clipping.</li>
+</ol>
+
+<h2>DigiRig: turn off AGC in Windows</h2>
+<p class="warn">If you use a DigiRig, turn off its AGC. With it on, the receive audio slowly fades to almost nothing (seen here: the level fell from about 40% to under 0.01% over 15 seconds, then came back, again and again), and packets are missed.</p>
+<p>The DigiRig's sound chip has an automatic gain control (AGC) that Windows doesn't let programs reach, so Allmap can't turn it off for you - it's a checkbox in Windows:</p>
+<ol>
+  <li>Press <strong>Win + R</strong>, type <code>mmsys.cpl</code>, press Enter. (Or Windows Settings &rarr; System &rarr; Sound &rarr; <em>More sound settings</em>.)</li>
+  <li>Open the <strong>Recording</strong> tab.</li>
+  <li>Select <strong>Microphone - USB PnP Sound Device</strong> (the DigiRig) and click <strong>Properties</strong>.</li>
+  <li>Open the <strong>Custom</strong> tab (on some PCs it's called <em>Other</em>) and <strong>uncheck AGC</strong>. Click <strong>OK</strong>.</li>
+  <li>Back in the APRS panel, turn <strong>Receive enabled</strong> off and on. Changing a sound card's settings in Windows restarts its audio, and APRS has to reopen the input to hear it again.</li>
+</ol>
+<p>Some PCs (often HP) show no Custom tab because Windows loaded a different USB audio driver; see the DigiRig forum. The setting stays off once unchecked. Set the receive level afterwards with <em>Input volume (Windows)</em> in the panel.</p>
+<p>Sources: <a href="https://forum.digirig.net/t/turn-off-agc-in-windows-11/5011">DigiRig forum: Turn off AGC in Windows 11</a>, <a href="https://forum.digirig.net/t/success-tr-usdx-digirig-sound-settings/5205">DigiRig forum: (tr)uSDX + DigiRig sound settings</a>, <a href="https://masterscommunications.com/products/radio-adapter/faq/hp-disable-agc.html">Masters Communications: HP machines missing the Custom tab</a>.</p>
+
+<h2>Setting up transmit</h2>
+<p class="warn">Nothing is ever transmitted unless <strong>Transmit enabled</strong> is on - beacons, messages and automatic acks included.</p>
+<ol>
+  <li>Set your <strong>callsign</strong> and <strong>position</strong> (typed / map center, or from the GPS module).</li>
+  <li>Pick the <strong>output sound card</strong> that feeds the radio (DigiRig: <em>Speakers (USB PnP Sound Device)</em>).</li>
+  <li>Pick the <strong>PTT radio</strong>: the radio as configured in Radio Control (its PTT method - RTS, DTR or CAT - is used). Radio Control must be running. Choose <em>None</em> only if the radio keys itself on VOX.</li>
+  <li>Tick <strong>Transmit enabled</strong>, then use <em>Beacon now</em> to test.</li>
+  <li>Click <strong>Tune radio</strong> first (see receive above) - on the FT-857 transmit only carries the packet audio in PKT mode.</li>
+  <li><strong>TX audio level</strong>: start around 50%. On radios with a packet input level menu (FT-857 menu 071 <em>PKT 1200 level</em>, factory 50) that can be set over CAT in Radio Control's radio settings instead of on the radio. Too high over-deviates and makes the higher (2200 Hz) tone distort - other stations decode you less. Lower it if others can't decode you, or ask someone to check your signal.</li>
+  <li><strong>TX delay</strong>: how long the radio is keyed sending flags before the packet, so the transmitter and the other stations' squelch open first. 300 ms suits most radios; raise it if the start of your packets gets lost.</li>
+</ol>
+<p>Before transmitting, the module waits (up to 5 s) for the channel to be free of other packets. PTT is always released after each packet, even if something fails.</p>
+
+<h2>How the decoder works</h2>
+<p>Built from the published, measured practice for sound-card packet decoding - WB2OSZ's <em>A Better APRS Packet Demodulator</em> (Dire Wolf) and 4X6IZ's QEX 2012 article - and tuned against the WA8LMF TNC Test CD, the standard benchmark:</p>
+<ul>
+  <li>Three filter paths in parallel (flat, +6 dB and +12 dB toward the 2200 Hz tone), because radios pre-/de-emphasize audio differently.</li>
+  <li>Each path detects the two tones with a window that exactly cancels the other tone, then 14 parallel decoders compare them with different balances (-6 to +13.5 dB).</li>
+  <li>Damaged packets are repaired when one or two bits are wrong, and only kept if the result is a valid, sane APRS packet.</li>
+</ul>
+<table>
+  <tr><th>WA8LMF TNC Test CD</th><th>Track 1 (flat audio)</th><th>Track 2 (de-emphasized)</th></tr>
+  <tr><td>This module, no repair</td><td>999</td><td>989</td></tr>
+  <tr><td>This module, with repair (default)</td><td>1015</td><td>1007</td></tr>
+  <tr><td>Dire Wolf atest, same recordings (no repair / repair)</td><td>992 / 1011</td><td>988 / 1003</td></tr>
+</table>
+<p>Receiving uses about 11% of one CPU core.</p>
+
+<h2>Not built yet</h2>
+<p>Digipeating, IGate gating, objects/items you send yourself, SmartBeaconing (speed/turn-based beacon rate - beacons from the GPS go at the fixed interval), telemetry transmit, APRStt, a KISS/AGW server for other programs, and a Raspberry Pi sound-card helper. See <code>APRS_CHECKLIST.md</code>.</p>
+</body>
+</html>

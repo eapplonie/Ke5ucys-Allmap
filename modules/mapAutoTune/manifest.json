@@ -1,0 +1,9 @@
+{
+  "id": "mapAutoTune",
+  "name": "Map Auto Tune",
+  "entry": "server.js",
+  "publicDir": "public",
+  "routePrefix": "/api/modules/mapAutoTune",
+  "scriptUrl": "/modules/mapAutoTune/autotune.js",
+  "manualUrl": "/modules/mapAutoTune/manual.html"
+}

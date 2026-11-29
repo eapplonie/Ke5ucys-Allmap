@@ -1,0 +1,49 @@
+{
+  "name": "(tr)uSDX",
+  "baudRate": 115200,
+  "pttMethod": "cat",
+  "protocol": "kenwood-ts480",
+  "showAllControls": true,
+  "catCommands": {
+    "format": "ascii-semicolon",
+    "pttOn": "TX0;",
+    "pttOff": "RX;",
+    "getFrequency": "FA;",
+    "setFrequencyTemplate": "FA{hz:11};",
+    "getFrequencyB": "FB;",
+    "setFrequencyBTemplate": "FB{hz:11};",
+    "getMode": "MD;",
+    "setModeTemplate": "MD{mode};",
+    "modeValues": {
+      "LSB": "1",
+      "USB": "2",
+      "CW": "3",
+      "FM": "4",
+      "AM": "5"
+    },
+    "modeRoles": {
+      "data": "USB"
+    },
+    "voxOn": "VX1;",
+    "voxOff": "VX0;",
+    "clarClear": "RC;",
+    "getId": "ID;",
+    "setAfGainTemplate": "AG0{value:3};",
+    "setAfGainRange": [0, 255]
+  },
+  "notes": "Command set from a user-supplied CAT command reference for (tr)uSDX firmware 2.00t/2.00x+, a standard Kenwood TS-480 subset plus custom UA/US audio-streaming extensions. Baud rate depends on firmware: the radio's ORIGINAL factory firmware answered CAT only at 38400 (verified live; 115200 produced garbled binary noise), while the DL2MAN beta firmware flashed on 2026-11-28 (serial-personalized build) answers at 115200 and is silent at 38400 (also verified live: ID020; / FA00007074000; at 115200). If a (tr)uSDX won't answer, try the other of those two rates before anything else. FA/FB are 11-digit Hz (not 9, unlike the Yaesu radios). PTT uses TX0;/RX; (TX1; is specifically 'data TX' and TX2; is a CW tune-carrier mode, both left out - only the plain TX0; voice/CAT PTT is wired to pttOn). MD takes a single digit directly (no leading band selector like the Yaesu MDx{mode} commands). RU/RD (RIT/XIT offset step) have no paired read, so they show as plain inputs rather than live-tracked fields. Deliberately NOT included: IF (a 37-character composite status string - same reasoning as every other profile's IF/RS-style commands), ID/PS (read-only identification/power status, included as a harmless read-only button instead of wired into anything), AI (Auto Information push mode - disabled/unused for the same response-correlation reason noted on the FTDX10 profile), RS (reboots the radio's microcontroller - deliberately not exposed as a casual button), KY (free-text CW keyer send - not a simple value), and the entire UA0/UA1/UA2/US[data] audio-streaming extension set, which is a parallel audio data channel, not a radio control feature this module is scoped to handle. VERIFIED on the beta firmware 2026-11-28 (read-only probe): ID;/FA;/MD; answer; SM;/SM0;/RM;/RM1;/RM5;/RM6;/PC;/RG0;/SQ0; all return '?;' (unsupported) - so even on the beta there is NO meter, power, RF-gain or squelch readback over CAT; SWR/power are front-panel only. The read forms RT;/XT;/VX;/FR;/FT;/FL0; also return '?;' or an empty echo, so those were removed from this profile - the RIT/XIT/VOX/VFO-select toggles are set-only (no live state readback). Their set forms (RT1; etc.) have not been exercised yet. AG0; echoes with no value (set-only at best). SET-FORM TEST on the beta firmware 2026-11-28 (receive-side only, nothing keyed): RT1;/XT1; are ACCEPTED but RT0;/XT0; return '?;' - RIT/XIT can be switched ON over CAT but NOT OFF, so they are deliberately not exposed at all (a button that can only switch something on, with the off side only reachable on the radio's own controls, is a trap). FR0;/FR1;/FT0; (RX/TX VFO select) and RU/RD (RIT step) all return '?;' - removed. RC; (clarifier/offset clear) and VX0; are accepted. AG0nnn; is accepted (echoes 'AG0;') but AG0; readback returns no value, so AF gain is set-only here, no live slider. VX1; (VOX on) was NOT tested because VOX can key the transmitter from PC audio.",
+  "openControls": ["setAfGain"],
+  "labels": {
+    "ptt": "PTT"
+  },
+  "descriptions": {
+    "ptt": "Keys the transmitter.",
+    "vox": "Voice-activated transmit - keys the radio automatically when you speak.",
+    "clarClear": "Resets the RIT/XIT offset back to zero.",
+    "id": "Reads back the radio's identification code.",
+    "afGain": "Audio (volume) gain.",
+    "mode": "Operating mode (USB/LSB/CW/FM/AM/etc.).",
+    "frequency": "VFO-A frequency.",
+    "frequencyB": "VFO-B frequency."
+  }
+}

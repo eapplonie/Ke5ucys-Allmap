@@ -1,0 +1,72 @@
+<div id="adsbOptionsPanel" class="floatPanel" style="top: 8px; right: 876px; width: 280px;">
+  <h2 id="adsbOptionsPanelHeader">ADS-B (Aircraft) <span class="collapseArrow">&#9660;</span></h2>
+  <div class="floatPanelBody">
+    <div style="font-size:11px; color:var(--dim); margin-bottom:4px; text-transform:uppercase; letter-spacing:0.05em;">Radios (configured in Radio Control)</div>
+    <label><span>1090MHz</span>
+      <select id="adsbRadio1090Select" style="width:60%; background:#16222f; color:#cde; border:1px solid var(--border); font-size:11px; padding:3px;"><option value="">None</option></select>
+    </label>
+    <div id="adsb1090Status" style="font-size:11px; color:var(--dim); margin-bottom:6px;">checking...</div>
+    <label><span>978MHz (UAT)</span>
+      <select id="adsbRadio978Select" style="width:60%; background:#16222f; color:#cde; border:1px solid var(--border); font-size:11px; padding:3px;"><option value="">None</option></select>
+    </label>
+    <div id="adsb978Status" style="font-size:11px; color:var(--dim); margin-bottom:8px; border-bottom:1px solid var(--border); padding-bottom:8px;">checking...</div>
+
+    <label><span>Show aircraft</span><input type="checkbox" id="adsbShowToggle" checked></label>
+    <label><span>Online data (adsb.lol)</span><input type="checkbox" id="adsbOnlineToggle"></label>
+    <label><span>Frequency ring (1090/978)</span><input type="checkbox" id="adsbFreqRingToggle"></label>
+    <label><span>1090MHz ring color</span><input type="color" id="adsbColor-freq1090" value="#66ccff" /></label>
+    <label><span>978MHz ring color</span><input type="color" id="adsbColor-freq978" value="#ff9a3c" /></label>
+    <label><span>Drop after (seconds)</span><input type="number" id="adsbStaleInput" min="1" step="1" style="width:60px; background:#16222f; color:#cde; border:1px solid var(--border); font-size:11px; padding:3px;"></label>
+
+    <div style="font-size:11px; color:var(--dim); margin:8px 0 4px; text-transform:uppercase; letter-spacing:0.05em;">Altitude bands</div>
+    <label><span>Ground</span>
+      <span style="display:flex; align-items:center; gap:4px;"><input type="color" id="adsbColor-ground" value="#888888" /><input type="checkbox" class="adsbBandToggle" data-band="ground" checked></span>
+    </label>
+    <label><span>Low (&lt;5,000ft)</span>
+      <span style="display:flex; align-items:center; gap:4px;"><input type="color" id="adsbColor-low" value="#ff5050" /><input type="checkbox" class="adsbBandToggle" data-band="low" checked></span>
+    </label>
+    <label><span>Mid (5,000-20,000ft)</span>
+      <span style="display:flex; align-items:center; gap:4px;"><input type="color" id="adsbColor-mid" value="#ffcc33" /><input type="checkbox" class="adsbBandToggle" data-band="mid" checked></span>
+    </label>
+    <label><span>High (20,000-40,000ft)</span>
+      <span style="display:flex; align-items:center; gap:4px;"><input type="color" id="adsbColor-high" value="#66ccff" /><input type="checkbox" class="adsbBandToggle" data-band="high" checked></span>
+    </label>
+    <label><span>Very high (&gt;40,000ft)</span>
+      <span style="display:flex; align-items:center; gap:4px;"><input type="color" id="adsbColor-veryhigh" value="#9d6bff" /><input type="checkbox" class="adsbBandToggle" data-band="veryhigh" checked></span>
+    </label>
+    <div style="text-align:center; margin-top:4px;">
+      <a href="#" id="adsbResetColorsLink" style="color:var(--dim); font-size:11px;">Reset colors</a>
+    </div>
+
+    <div id="adsbLegendHeader" style="display:flex; justify-content:space-between; align-items:center; cursor:pointer; margin-top:8px; border-top:1px solid var(--border); padding-top:6px;">
+      <span style="color:var(--dim); font-size:11px; text-transform:uppercase; letter-spacing:0.05em;">Aircraft type legend</span>
+      <span id="adsbLegendToggleIcon" class="collapseArrow">&#9660;</span>
+    </div>
+    <div id="adsbLegend" style="display:flex; flex-direction:column; gap:3px; margin-top:4px; font-size:11px;"></div>
+  </div>
+</div>
+
+<div id="adsbHeardPanel" class="floatPanel" style="top: 8px; right: 1164px; width: 440px;">
+  <h2 id="adsbHeardPanelHeader"><span>Aircraft heard (<span id="adsbHeardCount">0</span>)</span> <span class="collapseArrow">&#9660;</span></h2>
+  <div class="floatPanelBody">
+    <div style="flex:1 1 auto; overflow:auto; border:1px solid var(--border); border-radius:3px;">
+      <table id="adsbHeardTable" style="width:100%; border-collapse:collapse; font-size:11px; table-layout:fixed;">
+        <thead>
+          <tr style="background:var(--bg); position:sticky; top:0;">
+            <th data-sort="flight" style="text-align:left; padding:3px 5px; cursor:pointer; border-bottom:1px solid var(--border); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Flight</th>
+            <th data-sort="hex" style="text-align:left; padding:3px 5px; cursor:pointer; border-bottom:1px solid var(--border); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">ICAO</th>
+            <th data-sort="freq" style="text-align:left; padding:3px 5px; cursor:pointer; border-bottom:1px solid var(--border); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Freq</th>
+            <th data-sort="altitude" style="text-align:left; padding:3px 5px; cursor:pointer; border-bottom:1px solid var(--border); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Alt (ft)</th>
+            <th data-sort="speed" style="text-align:left; padding:3px 5px; cursor:pointer; border-bottom:1px solid var(--border); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Spd (kt)</th>
+            <th data-sort="track" style="text-align:left; padding:3px 5px; cursor:pointer; border-bottom:1px solid var(--border); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Trk</th>
+            <th data-sort="squawk" style="text-align:left; padding:3px 5px; cursor:pointer; border-bottom:1px solid var(--border); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Squawk</th>
+            <th data-sort="validposition" style="text-align:left; padding:3px 5px; cursor:pointer; border-bottom:1px solid var(--border); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Pos</th>
+          </tr>
+        </thead>
+        <tbody id="adsbHeardRows"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="adsbContextMenu" style="position:absolute; display:none; z-index:1002; background:#16222f; border:1px solid #3a5a78; border-radius:4px; padding:4px 0; font-size:12px; min-width:140px;"></div>

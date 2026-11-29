@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>ADS-B module manual - Ke5ucy's Allmap</title>
+<style>
+  body { font-family: Segoe UI, Arial, sans-serif; background: #0b1622; color: #cde; max-width: 800px; margin: 0 auto; padding: 24px 20px 60px; line-height: 1.5; }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  h2 { font-size: 16px; color: #66ccff; border-bottom: 1px solid #3a5a78; padding-bottom: 6px; margin-top: 28px; }
+  code { background: #16222f; border: 1px solid #3a5a78; border-radius: 3px; padding: 1px 5px; }
+  a { color: #66ccff; }
+</style>
+</head>
+<body>
+<h1>ADS-B module</h1>
+<p>Part of <a href="/manual.html">Ke5ucy's Allmap</a>.</p>
+
+<h2>What it does</h2>
+<p>Decodes real 1090MHz ADS-B and 978MHz UAT (978 Universal Access Transceiver) aircraft traffic, ported from DreadMap's own aircraft.js/dump978.js, plus an adsb.lol online fallback for areas with no local receiver. Everything lives in <code>modules/adsb/</code>, with its own bundled decoder binaries in <code>modules/adsb/bin/</code> (<code>dump1090.exe</code>, <code>dump978.exe</code>/<code>uat2json.exe</code>) - nothing is installed system-wide.</p>
+<p><strong>This module owns no RTL-SDR hardware itself.</strong> Connect and name your dongle(s) in the <a href="/modules/radioControl/manual.html">Radio Control module</a> first - that's where device selection and gain live now. Here, you just pick which already-connected radio to use for 1090MHz and which (a separate one) for 978MHz.</p>
+
+<h2>Panels</h2>
+<ul>
+  <li><strong>ADS-B (Aircraft)</strong> - two "connect to radio" dropdowns (1090MHz, 978MHz UAT) listing whatever's currently connected in Radio Control, each with its own status/last-error line (978 needs its own dedicated radio - picking the same one already in use for 1090 is refused). Also: show/hide aircraft, the adsb.lol online-data toggle, the frequency-ring toggle (a colored ring around a marker showing which band it was heard on) with its own 1090MHz/978MHz ring colors, per-altitude-band visibility toggles each with its own color picker, a "Reset colors" link for all of the above, a "drop after" timeout (how long an aircraft stays on the map after its last update), and a collapsible aircraft-type legend.</li>
+  <li><strong>Aircraft heard</strong> - a sortable table (Flight/Hex/Freq/Alt/Spd/Trk/Squawk/Pos - click a header to sort, click again to reverse; with nothing sorted, shows the most-active aircraft first). Click a row to center the map on it and highlight it; right-click a row or a map marker for a Follow/Unfollow option (the map re-centers on it continuously while followed).</li>
+</ul>
+
+<h2>Reading the markers</h2>
+<p>Each aircraft's icon shows its real ADS-B emitter category (light aircraft, airliner, rotorcraft, glider, UAV, etc. - broadcast by the aircraft itself, not guessed), colored by altitude band, moved between updates from its speed and heading (dead reckoning) so it keeps flying instead of jumping or sitting still. When both your radio and online data see the same aircraft, your radio's copy is used while it's still getting new positions; if your radio stops getting positions for it (10 s), the online copy takes over and the plane keeps moving. If your radio's copy has no speed or heading yet (only positions heard), it uses, in order: the online copy's speed and heading; speed and heading worked out from your radio's own positions (oldest in the last 30 s to the newest, needs two positions at least 2 s apart - works offline); and if there's still no speed, a typical speed for its altitude (120 kt below 1,000 ft, 160 below 5,000, 230 below 10,000, 300 below 18,000, 380 below 28,000, 450 above). Worked-out values show <em>(est.)</em> in the popup. A plane with only one position and no heading can't be moved (there's no direction to move it in), so it stays where it was last heard until it times out.</p>
+
+<h2>Online data (adsb.lol)</h2>
+<p>Supplements whatever your own radio(s) hear with internet-sourced positions, for when nothing local is in range. This never makes a network call at all while Allmap's offline mode is on, regardless of whether this toggle is checked - it's checked again right before the request, not just when you click the toggle. The checkbox is remembered across reloads and restarts. adsb.lol sometimes takes about 14 seconds just to open a connection (their end), so Allmap keeps one connection open and reuses it while online data is on; requests on it take under a second. The first load after turning it on (or after the connection drops) can still take that long. Requests go over IPv4 only.</p>
+
+<h2>Important: this module will ask for network/firewall access even in offline mode</h2>
+<p>The bundled <code>dump1090.exe</code> (a Windows fork with its own built-in aircraft/airport database updater, a feature this module doesn't use at all) will, on its own, try to download a large aircraft registration database from <code>s3.opensky-network.org</code> the first time it runs if those CSV files are missing. This module ships with minimal placeholder CSV files already in place specifically to prevent that download from ever happening. Windows Firewall may still prompt the first time <code>dump1090.exe</code> runs with <code>--net</code> though, because it opens local TCP listening ports (30002/30003) for its own SBS/raw feed - which this module only ever reads from on localhost, nothing leaves the machine through them.</p>
+
+</body>
+</html>

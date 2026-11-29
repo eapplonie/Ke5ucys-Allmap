@@ -1,0 +1,36 @@
+# ---- your data: settings, logs, heard lists, radio setups (never in the repo)
+config/
+modules/*/data/
+removed-module-data/
+data/repeaters*.csv
+
+# ---- maps (the setup files carry the small base map)
+public/maps/
+
+# ---- dependencies and build output
+node_modules/
+launcher/bin/
+launcher/obj/
+*.csproj.user
+modules/*/helper/bin/
+modules/*/helper/obj/
+publish/
+/Ke5ucy's Allmap.exe
+/Ke5ucy's Allmap.dll
+/Ke5ucy's Allmap.pdb
+/Ke5ucy's Allmap.deps.json
+/Ke5ucy's Allmap.runtimeconfig.json
+*.pdb
+
+# ---- bundled programs (dump1090, dump978, rtl_tcp, audio helper builds): setup files only
+modules/*/bin/
+
+# ---- installer build
+installer/cache/
+installer/stage/
+installer/output/
+
+# ---- runtime files and the dev log
+*.log
+*.sqlite
+PROGRESS.md

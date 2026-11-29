@@ -1,0 +1,50 @@
+<style>
+  #gpsPanel .gpsLbl { font-size: 11px; color: var(--dim); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.05em; }
+  #gpsPanel select { width: 100%; background: #16222f; color: #cde; border: 1px solid var(--border); font-size: 11px; padding: 3px; margin-bottom: 6px; }
+  #gpsPanel .gpsStatus { font-size: 11px; margin-bottom: 2px; }
+  #gpsPanel .gpsSub { font-size: 10px; color: var(--dim); margin-bottom: 6px; min-height: 13px; }
+  #gpsPanel .gpsPicker { display: none; margin-bottom: 6px; border: 1px solid var(--border); border-radius: 3px; padding: 6px; font-size: 11px; }
+  #gpsPanel .gpsPort { padding: 4px; margin-bottom: 2px; border: 1px solid var(--border); border-radius: 3px; cursor: pointer; }
+  #gpsPanel .gpsPort:hover { background: #1f2f3f; }
+  #gpsPanel .gpsBtn { width: 100%; margin-top: 4px; background: #16222f; color: #cde; border: 1px solid var(--border); border-radius: 3px; font-size: 11px; padding: 3px; cursor: pointer; }
+  #gpsPanel .gpsGrid { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; padding: 4px 8px; background: #16222f; border: 1px solid var(--border); border-radius: 3px; }
+  #gpsPanel .gpsGridLbl { font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.05em; }
+  #gpsPanel .gpsGridVal { font-family: Consolas, monospace; font-size: 22px; font-weight: bold; letter-spacing: 0.08em; color: #6effb0; }
+  #gpsPanel .gpsGridVal.held { color: #ffcc33; }
+  #gpsPanel .gpsGridVal.none { color: var(--dim); }
+  #gpsPanel .gpsLink { margin-top: 4px; color: var(--dim); cursor: pointer; text-decoration: underline; }
+</style>
+
+<div id="gpsPanel" class="floatPanel" style="top: 8px; right: 8px; width: 280px;">
+  <h2 id="gpsPanelHeader">GPS <span class="collapseArrow">&#9660;</span></h2>
+  <div class="floatPanelBody">
+    <div class="gpsLbl">GPS source</div>
+    <select id="gpsSourceSelect">
+      <option value="usb">USB GPS</option>
+      <option value="network">TTGO GPS (network)</option>
+      <option value="__find__">Find device...</option>
+    </select>
+    <div id="gpsPortPicker" class="gpsPicker">
+      <div style="color:var(--dim); margin-bottom:4px;">Pick the USB GPS's port:</div>
+      <div id="gpsPortList"></div>
+      <button id="gpsPortPickerCancel" class="gpsBtn">Cancel</button>
+    </div>
+    <div class="gpsGrid" title="Maidenhead grid locator of the current fix">
+      <span class="gpsGridLbl">Grid</span><span id="gpsGrid" class="gpsGridVal">------</span>
+    </div>
+    <div id="gpsStatus" class="gpsStatus">checking...</div>
+    <div id="gpsSub" class="gpsSub"></div>
+    <label><span>Show location</span><input type="checkbox" id="gpsMarkerToggle"></label>
+    <label><span>Show last known location</span><input type="checkbox" id="gpsLastKnownToggle"></label>
+    <div class="gpsLbl" style="margin-top:6px;" title="When the GPS loses its fix or stops sending (e.g. a flaky network GPS), keep giving its last good position to the map and to other modules (APRS) for this long">Hold last fix if GPS drops</div>
+    <select id="gpsHoldSelect" title="When the GPS loses its fix or stops sending (e.g. a flaky network GPS), keep giving its last good position to the map and to other modules (APRS) for this long">
+      <option value="0">Off - report no fix right away</option>
+      <option value="30">30 seconds</option>
+      <option value="60">1 minute</option>
+      <option value="120">2 minutes</option>
+      <option value="300">5 minutes</option>
+      <option value="900">15 minutes</option>
+      <option value="-1">Until a new fix</option>
+    </select>
+  </div>
+</div>

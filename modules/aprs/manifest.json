@@ -1,0 +1,11 @@
+{
+  "id": "aprs",
+  "name": "APRS",
+  "entry": "server.js",
+  "publicDir": "public",
+  "routePrefix": "/api/modules/aprs",
+  "panelUrl": "/modules/aprs/panel.html",
+  "scriptUrl": "/modules/aprs/panel.js",
+  "resizable": false,
+  "manualUrl": "/modules/aprs/manual.html"
+}

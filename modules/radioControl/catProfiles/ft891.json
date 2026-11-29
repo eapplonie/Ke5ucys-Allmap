@@ -1,0 +1,165 @@
+{
+  "name": "Yaesu FT-891",
+  "baudRate": 4800,
+  "pttMethod": "rts",
+  "protocol": "yaesu-ft891",
+  "catCommands": {
+    "format": "ascii-semicolon",
+    "pttOn": "TX1;",
+    "pttOff": "TX0;",
+    "getFrequency": "FA;",
+    "setFrequencyTemplate": "FA{hz:9};",
+    "setFrequencyRange": [30000, 56000000],
+    "getFrequencyB": "FB;",
+    "setFrequencyBTemplate": "FB{hz:9};",
+    "setFrequencyBRange": [30000, 56000000],
+    "getMode": "MD0;",
+    "setModeTemplate": "MD0{mode};",
+    "modeValues": {
+      "LSB": "1",
+      "USB": "2",
+      "CW-U": "3",
+      "FM": "4",
+      "AM": "5",
+      "RTTY-L": "6",
+      "CW-L": "7",
+      "DATA-L": "8",
+      "RTTY-U": "9",
+      "FM-N": "B",
+      "DATA-U": "C",
+      "AM-N": "D"
+    },
+    "modeRoles": {
+      "data": "DATA-U"
+    },
+    "splitOn": "ST1;",
+    "splitOff": "ST0;",
+    "getSplit": "ST;",
+    "lockOn": "LK1;",
+    "lockOff": "LK0;",
+    "getLock": "LK;",
+    "swapVfo": "SV;",
+    "getPowerOutput": "PC;",
+    "setPowerOutputTemplate": "PC{value:3};",
+    "setPowerOutputRange": [5, 100],
+    "getSMeter": "SM0;",
+    "getSwrMeter": "RM6;",
+    "getPowerMeter": "RM5;",
+    "getAfGain": "AG0;",
+    "setAfGainTemplate": "AG0{value:3};",
+    "setAfGainRange": [0, 255],
+    "getRfGain": "RG0;",
+    "setRfGainTemplate": "RG0{value:3};",
+    "setRfGainRange": [0, 30],
+    "getMicGain": "MG;",
+    "setMicGainTemplate": "MG{value:3};",
+    "setMicGainRange": [0, 100],
+    "getSquelch": "SQ0;",
+    "setSquelchTemplate": "SQ0{value:3};",
+    "setSquelchRange": [0, 100],
+    "getFilterWidth": "SH0;",
+    "setFilterWidthTemplate": "SH01{value:2};",
+    "setFilterWidthRange": [0, 23],
+    "getSMeterCal": {
+      "unit": "S",
+      "source": "Hamlib FT891_STR_CAL; value = dB relative to S9",
+      "points": [[0, -54], [12, -48], [27, -42], [40, -36], [55, -30], [65, -24], [80, -18], [95, -12], [112, -6], [130, 0], [150, 10], [172, 20], [190, 30], [220, 40], [240, 50], [255, 60]]
+    },
+    "getPowerMeterCal": {
+      "unit": "W",
+      "source": "Hamlib FT891_RFPOWER_METER_CAL (borrowed from FT-991 in Hamlib)",
+      "points": [[0, 0], [10, 0.8], [50, 8], [100, 26], [150, 54], [200, 92], [250, 140]]
+    },
+    "setBandTemplate": "BS{value};",
+    "setBandValues": {
+      "160m": "00",
+      "80m": "01",
+      "40m": "03",
+      "30m": "04",
+      "20m": "05",
+      "17m": "06",
+      "15m": "07",
+      "12m": "08",
+      "10m": "09",
+      "6m": "10"
+    }
+  },
+  "notes": "Command set verified directly from Yaesu's own FT-891 CAT Operation Reference Book (rigreference.com copy) - same command family as the FTDX10, with FT-891-specific ranges/codes where they differ: FA/FB cover 30kHz-56MHz (not 75MHz), mode list has no PSK/DATA-FM-N, RG (RF Gain) is only 0-30 (not 0-255), and SH (Width) is actually a 3-parameter command (P1 fixed, P2 on/off, P3 the value) - setFilterWidthTemplate forces P2 to '1' (on) since there's no clean way to express a 2-parameter toggle+value command in this engine's simple template model yet. Default CAT RATE is 4800 (menu 05-06), selectable up to 38400 - must match whatever's picked here. Everything omitted follows the same reasoning as the FTDX10 profile (composite multi-field commands, free-text memory tags, menu system, date/time, etc. don't fit the simple value/toggle model) - see that profile's notes for the specific list; the two radios share almost the same command table. Meter calibration: S-meter and power tables are Hamlib's FT-891 tables (see *Cal.source), read with SM0; for strength as Hamlib does. Hamlib defines NO SWR calibration for the FT-891, so the SWR bar here is shown as the radio's raw 0-255 value, deliberately not converted.",
+  "bands": [
+    {
+      "name": "160m",
+      "lo": 1800000,
+      "hi": 2000000
+    },
+    {
+      "name": "80m",
+      "lo": 3500000,
+      "hi": 4000000
+    },
+    {
+      "name": "40m",
+      "lo": 7000000,
+      "hi": 7300000
+    },
+    {
+      "name": "30m",
+      "lo": 10100000,
+      "hi": 10150000
+    },
+    {
+      "name": "20m",
+      "lo": 14000000,
+      "hi": 14350000
+    },
+    {
+      "name": "17m",
+      "lo": 18068000,
+      "hi": 18168000
+    },
+    {
+      "name": "15m",
+      "lo": 21000000,
+      "hi": 21450000
+    },
+    {
+      "name": "12m",
+      "lo": 24890000,
+      "hi": 24990000
+    },
+    {
+      "name": "10m",
+      "lo": 28000000,
+      "hi": 29700000
+    },
+    {
+      "name": "6m",
+      "lo": 50000000,
+      "hi": 54000000
+    }
+  ],
+  "openControls": ["setPowerOutput", "setAfGain", "setFilterWidth", "setRfGain", "split"],
+  "labels": {
+    "ptt": "PTT",
+    "lock": "Lock",
+    "split": "Split",
+    "swapVfo": "Swap VFO A/B"
+  },
+  "descriptions": {
+    "ptt": "Keys the transmitter.",
+    "lock": "Locks the main tuning dial so it can't be bumped by accident.",
+    "split": "Split operation - transmit on a different frequency than you receive (VFO-B), for working pileups.",
+    "swapVfo": "Swaps VFO-A and VFO-B frequencies.",
+    "filterWidth": "Receive filter bandwidth.",
+    "powerOutput": "Transmit power output setting.",
+    "afGain": "Audio (volume) gain.",
+    "rfGain": "RF gain - receiver sensitivity/attenuation.",
+    "micGain": "Microphone gain level.",
+    "squelch": "Squelch threshold - mutes receive audio below this signal level.",
+    "sMeter": "Received signal strength.",
+    "swrMeter": "Antenna match (SWR) - keep this low while transmitting.",
+    "powerMeter": "Actual transmit power output being measured right now.",
+    "mode": "Operating mode (USB/LSB/CW/FM/AM/etc.).",
+    "frequency": "VFO-A frequency.",
+    "frequencyB": "VFO-B frequency."
+  }
+}

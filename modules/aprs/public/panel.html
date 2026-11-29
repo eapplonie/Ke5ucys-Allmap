@@ -1,0 +1,226 @@
+<style>
+  #aprsPanel { width: 640px; }
+  #aprsPanel .aSec { border-top: 1px solid var(--border); padding-top: 6px; margin-top: 6px; }
+  #aprsPanel .aSecHead { display: flex; justify-content: space-between; align-items: center; cursor: pointer; user-select: none; color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
+  #aprsPanel .aSecHead .aSum { text-transform: none; letter-spacing: 0; color: var(--dim); font-size: 11px; margin-left: auto; margin-right: 8px; }
+  #aprsPanel .aSecBody { margin-top: 6px; }
+  #aprsPanel .aSec.closed .aSecBody { display: none; }
+  #aprsPanel .aGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 10px; }
+  #aprsPanel .aGrid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 10px; }
+  #aprsPanel .aF { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  #aprsPanel .aF > span { font-size: 10px; color: var(--dim); }
+  #aprsPanel .aF input[type=text], #aprsPanel .aF input[type=number], #aprsPanel .aF select { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 3px; padding: 3px 5px; font-size: 11px; box-sizing: border-box; }
+  #aprsPanel .aChk { display: flex; align-items: center; justify-content: flex-start; gap: 6px; margin-bottom: 0; font-size: 11px; cursor: pointer; padding: 3px 0; }
+  #aprsPanel .aBtn { background: var(--bg); color: var(--accent); border: 1px solid var(--border); border-radius: 3px; padding: 4px 10px; font-size: 11px; cursor: pointer; }
+  #aprsPanel .aBtn:hover { background: #1f2f3f; }
+  #aprsPanel .aBtn.warn { color: #ffb070; }
+  #aprsPanel .aStatus { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; font-size: 11px; }
+  #aprsPanel .aStat { background: var(--bg); border: 1px solid var(--border); border-radius: 3px; padding: 4px 6px; min-width: 0; }
+  #aprsPanel .aStat b { display: block; font-size: 10px; color: var(--dim); font-weight: normal; }
+  #aprsPanel .aStat span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+  #aprsPanel .aMeter { height: 6px; background: var(--bg); border: 1px solid var(--border); border-radius: 3px; overflow: hidden; margin-top: 3px; }
+  #aprsPanel .aMeter > div { height: 100%; width: 0; background: #6effb0; }
+  #aprsPanel .aRows { font-family: Consolas, monospace; font-size: 10.5px; border: 1px solid var(--border); border-radius: 3px; background: var(--bg); }
+  #aprsPanel .aRow { display: flex; gap: 6px; padding: 2px 5px; border-bottom: 1px solid #1a2a38; white-space: nowrap; overflow: hidden; height: 15px; line-height: 15px; }
+  #aprsPanel .aRow:last-child { border-bottom: none; }
+  #aprsPanel .aRow .t { color: var(--dim); flex: 0 0 auto; }
+  #aprsPanel .aRow .s { flex: 0 0 22px; font-weight: bold; }
+  #aprsPanel .aRow .x { overflow: hidden; text-overflow: ellipsis; flex: 1 1 auto; }
+  #aprsPanel .src-rf { color: #6effb0; } #aprsPanel .src-is { color: #66ccff; } #aprsPanel .src-tx { color: #ffb070; }
+  #aprsPanel .aNote { font-size: 10px; color: var(--dim); }
+  #aprsPanel .aErr { font-size: 10px; color: #ff9a9a; }
+  .aprs-wrap { display: flex; flex-direction: column; align-items: center; cursor: pointer; }
+  .aprs-icon { position: relative; width: 20px; height: 20px; filter: drop-shadow(0 0 2px #000); }
+  .aprs-icon img { width: 20px; height: 20px; display: block; }
+  .aprs-ovl { position: absolute; left: 0; top: 0; width: 20px; height: 20px; line-height: 20px; text-align: center; font: bold 10px Arial, sans-serif; color: #fff; text-shadow: 0 0 2px #000, 0 0 2px #000; }
+  .aprs-label { color: #cde; font-family: monospace; font-size: 10px; background: rgba(0,0,0,0.6); padding: 1px 4px; border-radius: 2px; margin-top: 2px; white-space: nowrap; }
+  .aprs-temp { color: #ffd27a; font-family: monospace; font-size: 11px; font-weight: bold; background: rgba(0,0,0,0.65); padding: 0 4px; border-radius: 2px; margin-top: 1px; white-space: nowrap; }
+  .aprs-is .aprs-icon { opacity: 0.7; }
+  .aprs-ring .aprs-icon::before { content: ""; position: absolute; top: -4px; left: -4px; right: -4px; bottom: -4px; border-radius: 50%; border: 2px solid var(--aprs-ring-color, #6effb0); pointer-events: none; }
+  .aprs-ring2 .aprs-icon::after { content: ""; position: absolute; top: -8px; left: -8px; right: -8px; bottom: -8px; border-radius: 50%; border: 2px solid var(--aprs-ring2-color, #ff9a3c); pointer-events: none; }
+  .aprs-popup { font-family: monospace; font-size: 12px; line-height: 1.4; color: #cde; }
+  .aprs-popup .maplibregl-popup-content { background: rgba(20,20,20,0.95); border: 1px solid #3a5a78; padding: 8px 10px; }
+</style>
+
+<div id="aprsPanel" class="floatPanel" style="top: 8px; right: 300px;">
+  <h2 id="aprsPanelHeader">APRS <span class="collapseArrow">&#9660;</span></h2>
+  <div class="floatPanelBody">
+
+    <div class="aStatus">
+      <div class="aStat"><b>Receive</b><span id="aprsStRx">off</span><div class="aMeter" title="Input level - packets decode best with peaks around 30-70%"><div id="aprsStLevel"></div></div></div>
+      <div class="aStat"><b>Transmit</b><span id="aprsStTx">disabled</span></div>
+      <div class="aStat"><b>APRS-IS</b><span id="aprsStIs">off</span></div>
+      <div class="aStat"><b>Stations / messages</b><span id="aprsStCount">0</span></div>
+    </div>
+
+    <div class="aSec" data-sec="station">
+      <div class="aSecHead"><span>Station</span><span class="aSum" id="aprsSumStation"></span><span class="collapseArrow">&#9660;</span></div>
+      <div class="aSecBody">
+        <div class="aGrid">
+          <label class="aF"><span>Callsign</span><input type="text" id="aprsCall" maxlength="6" placeholder="N0CALL" style="text-transform:uppercase"></label>
+          <label class="aF"><span>SSID</span><select id="aprsSsid"></select></label>
+          <label class="aF"><span>Symbol</span><select id="aprsSymbol"></select></label>
+          <label class="aF" title="Manual: the latitude/longitude typed here or set from the map center. GPS: the GPS module's live fix (the GPS module must be running)."><span>Position from</span><select id="aprsPosSrc">
+            <option value="manual">Manual (typed / map center)</option>
+            <option value="gps">GPS module</option>
+          </select></label>
+          <label class="aF"><span id="aprsLatLbl">Latitude</span><input type="number" id="aprsLat" step="0.0001" placeholder="e.g. 30.2672"></label>
+          <label class="aF"><span id="aprsLonLbl">Longitude</span><input type="number" id="aprsLon" step="0.0001" placeholder="e.g. -97.7431"></label>
+          <div class="aF"><span>&nbsp;</span><button class="aBtn" id="aprsUseCenter" title="Set your position to the center of the map">Use map center</button></div>
+          <label class="aF"><span>Digipeater path</span><select id="aprsPath">
+            <option value="WIDE1-1,WIDE2-1">WIDE1-1,WIDE2-1 (mobile/portable)</option>
+            <option value="WIDE2-1">WIDE2-1 (fixed station)</option>
+            <option value="WIDE1-1">WIDE1-1 (one hop, fill-in digi)</option>
+            <option value="WIDE2-2">WIDE2-2 (rural, two hops)</option>
+            <option value="">None (direct only)</option>
+          </select></label>
+          <div class="aF"><span>APRS-IS passcode</span><input type="text" id="aprsPasscode" readonly title="Calculated from your callsign - every APRS program computes it the same way"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="aSec" data-sec="radio">
+      <div class="aSecHead"><span>Radio &amp; audio</span><span class="aSum" id="aprsSumRadio"></span><span class="collapseArrow">&#9660;</span></div>
+      <div class="aSecBody">
+        <div class="aGrid">
+          <label class="aF"><span>Input sound card (from radio)</span><select id="aprsIn"></select></label>
+          <label class="aF"><span>Output sound card (to radio)</span><select id="aprsOut"></select></label>
+          <label class="aF" title="Keys PTT when APRS transmits, and is the radio Tune radio sets up"><span>Radio (from Radio Control)</span><select id="aprsPtt"></select></label>
+          <label class="aF" title="The Windows recording level of the input sound card (same as the slider in Windows' Sound settings). Saved, and put back every time receive starts."><span>Input volume (Windows) <b id="aprsInVolVal" style="color:var(--text); font-weight:normal;"></b></span><input type="range" id="aprsInVol" min="0" max="100" step="1"></label>
+          <label class="aF"><span>TX audio level <b id="aprsTxLevelVal" style="color:var(--text); font-weight:normal;"></b></span><input type="range" id="aprsTxLevel" min="1" max="100" step="1"></label>
+          <div></div>
+          <label class="aChk"><input type="checkbox" id="aprsRx"> Receive enabled</label>
+          <label class="aChk" title="Nothing is ever transmitted unless this is on"><input type="checkbox" id="aprsTx"> Transmit enabled</label>
+          <label class="aF"><span>TX delay (preamble)</span><select id="aprsTxDelay">
+            <option value="150">150 ms</option><option value="200">200 ms</option><option value="250">250 ms</option>
+            <option value="300">300 ms</option><option value="400">400 ms</option><option value="500">500 ms</option><option value="600">600 ms</option>
+          </select></label>
+          <label class="aF"><span>APRS frequency</span><select id="aprsFreq">
+            <option value="144.39">144.390 - North America, Argentina, Colombia, Chile, Indonesia, Malaysia, Singapore, Thailand</option>
+            <option value="144.8">144.800 - Europe, South Africa, Russia</option>
+            <option value="144.575">144.575 - New Zealand</option>
+            <option value="144.64">144.640 - China, Taiwan</option>
+            <option value="144.66">144.660 - Japan</option>
+            <option value="144.93">144.930 - Uruguay, Panama</option>
+            <option value="145.175">145.175 - Australia</option>
+            <option value="145.57">145.570 - Brazil</option>
+            <option value="145.825">145.825 - satellites</option>
+            <option value="432.5">432.500 - Europe (70 cm)</option>
+            <option value="437.825">437.825 - ISS (70 cm)</option>
+            <option value="custom">Other...</option>
+          </select></label>
+          <label class="aF" id="aprsFreqCustomWrap"><span>Other frequency (MHz)</span><input type="number" id="aprsFreqCustom" step="0.001" min="1" placeholder="e.g. 144.390"></label>
+          <div class="aF"><span>&nbsp;</span><button class="aBtn" id="aprsTune" title="Sets the radio to the APRS frequency, FM, simplex, no tone. Never transmits.">Tune radio</button></div>
+        </div>
+        <div class="aNote" id="aprsTuneNote"></div>
+        <div class="aErr" id="aprsRadioErr"></div>
+      </div>
+    </div>
+
+    <div class="aSec" data-sec="is">
+      <div class="aSecHead"><span>APRS-IS (internet)</span><span class="aSum" id="aprsSumIs"></span><span class="collapseArrow">&#9660;</span></div>
+      <div class="aSecBody">
+        <div class="aGrid">
+          <label class="aChk"><input type="checkbox" id="aprsIsOn"> Connect to APRS-IS</label>
+          <label class="aF"><span>Server</span><select id="aprsIsServer">
+            <option value="rotate.aprs2.net">rotate.aprs2.net (worldwide)</option>
+            <option value="noam.aprs2.net">noam.aprs2.net (North America)</option>
+            <option value="soam.aprs2.net">soam.aprs2.net (South America)</option>
+            <option value="euro.aprs2.net">euro.aprs2.net (Europe)</option>
+            <option value="asia.aprs2.net">asia.aprs2.net (Asia)</option>
+            <option value="aunz.aprs2.net">aunz.aprs2.net (Australia/NZ)</option>
+          </select></label>
+          <label class="aF"><span>Range around your position</span><select id="aprsIsRange">
+            <option value="25">25 km</option><option value="50">50 km</option><option value="100">100 km</option>
+            <option value="200">200 km</option><option value="500">500 km</option><option value="1000">1000 km</option>
+          </select></label>
+        </div>
+        <div class="aNote" id="aprsIsNote"></div>
+      </div>
+    </div>
+
+    <div class="aSec" data-sec="beacon">
+      <div class="aSecHead"><span>Beacon</span><span class="aSum" id="aprsSumBeacon"></span><span class="collapseArrow">&#9660;</span></div>
+      <div class="aSecBody">
+        <div class="aGrid">
+          <label class="aChk"><input type="checkbox" id="aprsBcOn"> Beacon automatically</label>
+          <label class="aF"><span>Every</span><select id="aprsBcInt">
+            <option value="10">10 minutes</option><option value="15">15 minutes</option><option value="20">20 minutes</option>
+            <option value="30">30 minutes</option><option value="60">60 minutes</option>
+          </select></label>
+          <label class="aF"><span>Send via</span><select id="aprsBcVia">
+            <option value="rf">Radio</option><option value="is">APRS-IS</option><option value="both">Radio + APRS-IS</option>
+          </select></label>
+        </div>
+        <div class="aGrid2" style="margin-top:6px; grid-template-columns: 1fr auto;">
+          <label class="aF"><span>Comment</span><input type="text" id="aprsBcComment" maxlength="43" placeholder="e.g. Allmap station"></label>
+          <div class="aF"><span>&nbsp;</span><button class="aBtn warn" id="aprsBcNow" title="Transmits your position once, right now">Beacon now</button></div>
+        </div>
+        <div class="aErr" id="aprsBcErr"></div>
+      </div>
+    </div>
+
+    <div class="aSec" data-sec="messages">
+      <div class="aSecHead"><span>Messages</span><span class="aSum" id="aprsSumMsg"></span><span class="collapseArrow">&#9660;</span></div>
+      <div class="aSecBody">
+        <div class="aRows" id="aprsMsgRows"></div>
+        <div style="display:grid; grid-template-columns: 110px 1fr 120px auto; gap:6px; margin-top:6px; align-items:end;">
+          <label class="aF"><span>To</span><input type="text" id="aprsMsgTo" maxlength="9" style="text-transform:uppercase" placeholder="CALL-SSID"></label>
+          <label class="aF"><span>Message <b id="aprsMsgLeft" style="font-weight:normal;"></b></span><input type="text" id="aprsMsgText" maxlength="67"></label>
+          <label class="aF"><span>Via</span><select id="aprsMsgVia">
+            <option value="rf">Radio</option><option value="is">APRS-IS</option><option value="both">Radio + APRS-IS</option>
+          </select></label>
+          <button class="aBtn warn" id="aprsMsgSend">Send</button>
+        </div>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:4px;">
+          <label class="aChk" title="Replies 'ack' to messages sent to you that ask for one (standard APRS behaviour)"><input type="checkbox" id="aprsAutoAck"> Acknowledge messages sent to me</label>
+          <button class="aBtn" id="aprsMsgClear">Clear messages</button>
+        </div>
+        <div class="aErr" id="aprsMsgErr"></div>
+      </div>
+    </div>
+
+    <div class="aSec" data-sec="map">
+      <div class="aSecHead"><span>Map</span><span class="aSum" id="aprsSumMap"></span><span class="collapseArrow">&#9660;</span></div>
+      <div class="aSecBody">
+        <div class="aGrid">
+          <label class="aChk"><input type="checkbox" id="aprsShow"> Show stations</label>
+          <label class="aChk"><input type="checkbox" id="aprsLabels"> Callsign labels</label>
+          <label class="aChk"><input type="checkbox" id="aprsTracks"> Tracks</label>
+          <label class="aChk"><input type="checkbox" id="aprsShowRf"> Heard on radio</label>
+          <label class="aChk"><input type="checkbox" id="aprsShowIs"> From APRS-IS</label>
+          <label class="aChk" title="Click a station to draw the way its last packet got to you"><input type="checkbox" id="aprsRoutes"> Path on click</label>
+          <label class="aChk" title="Arrow at each weather station pointing the way the wind is blowing; bigger = faster. None when calm."><input type="checkbox" id="aprsWind"> Wind arrows</label>
+          <label class="aChk" title="Show only the weather where the weather stations are - the readings switched on with Temperature / Wind arrows - no station icons or callsigns, no other stations"><input type="checkbox" id="aprsWxOnly"> Weather only</label>
+          <label class="aChk" title="Temperature under each weather station"><input type="checkbox" id="aprsTemp"> Temperature</label>
+          <label class="aF"><span>Icons</span><select id="aprsIconStyle"><option value="aprs">APRS symbols</option><option value="mono">Single color</option></select></label>
+          <label class="aF"><span>Icon color (single color)</span><input type="color" id="aprsMonoColor" style="width:100%; height:22px;"></label>
+          <label class="aF"><span>Remove after</span><select id="aprsStale">
+            <option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option>
+            <option value="120">2 hours</option><option value="360">6 hours</option><option value="720">12 hours</option><option value="1440">24 hours</option>
+          </select></label>
+          <label class="aChk" title="Ring around stations your radio heard in the last 30 minutes (not ones only from the internet)"><input type="checkbox" id="aprsRfRing"> Ring: my radio heard</label>
+          <label class="aF"><span>Color</span><input type="color" id="aprsRfRingColor" style="width:100%; height:22px;"></label>
+          <div></div>
+          <label class="aChk" title="Ring around stations that heard you in the last hour: digipeaters that repeated you, IGates that put you on the internet, stations that acked your messages"><input type="checkbox" id="aprsHeardMeRing"> Ring: heard me</label>
+          <label class="aF"><span>Color</span><input type="color" id="aprsHeardMeRingColor" style="width:100%; height:22px;"></label>
+          <div></div>
+        </div>
+        <div style="margin-top:6px;"><button class="aBtn" id="aprsClear">Clear stations</button></div>
+      </div>
+    </div>
+
+    <div class="aSec" data-sec="packets">
+      <div class="aSecHead"><span>Packets</span><span class="aSum" id="aprsSumPk"></span><span class="collapseArrow">&#9660;</span></div>
+      <div class="aSecBody">
+        <div class="aRows" id="aprsPkRows"></div>
+        <div style="display:flex; align-items:center; gap:14px; margin-top:4px;">
+          <label class="aChk" title="Decoded: what each packet says in plain words. Raw: the packet exactly as sent. Hover a line to see the other one."><span style="color:var(--dim);">Show</span><select id="aprsPkView" style="background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:3px; padding:2px 4px; font-size:11px;"><option value="decoded">Decoded</option><option value="raw">Raw</option></select></label>
+          <label class="aChk" title="Daily CSV files in modules/aprs/data/logs/"><input type="checkbox" id="aprsLog"> Log all packets to file</label>
+          <button class="aBtn" id="aprsPkClear" style="margin-left:auto;" title="Empties the packet list (log files are kept)">Clear packets</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>

@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Ke5ucy's Allmap</title>
+<link href="lib/maplibre-gl.css" rel="stylesheet" />
+<style>
+  :root { --bg:#0b1622; --panel:#16222f; --border:#3a5a78; --text:#cde; --dim:#8fa8bd; --accent:#66ccff; }
+  html, body, #map { margin: 0; padding: 0; height: 100%; width: 100%; }
+  html, body { overflow: hidden; }
+  body { font-family: Segoe UI, Arial, sans-serif; }
+
+  .floatPanel {
+    position: absolute; width: 320px; z-index: 10;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 4px;
+    color: var(--text); font-size: 12px; padding: 10px 12px;
+    overflow: auto;
+    display: flex; flex-direction: column;
+    transform-origin: top left;
+    pointer-events: auto;
+  }
+  .floatPanel h2 {
+    font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent);
+    border-bottom: 1px solid var(--border); padding-bottom: 6px; margin: 0 0 8px;
+    display: flex; justify-content: space-between; align-items: center;
+    cursor: move; user-select: none; flex: 0 0 auto;
+  }
+  .floatPanel h2 .collapseArrow { font-size: 10px; cursor: pointer; }
+  .floatPanel h2 .resetSizeBtn { font-size: 10px; cursor: pointer; margin-right: 8px; }
+  .floatPanel.resizable { resize: both; min-width: 200px; min-height: 90px; height: 280px; }
+  .floatPanel.collapsed { height: auto !important; min-height: 0 !important; resize: none; }
+  .floatPanel.collapsed h2 { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+  .floatPanel.collapsed .floatPanelBody { display: none; }
+  .floatPanel .floatPanelBody { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+  .floatPanel label { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; flex: 0 0 auto; }
+  .floatPanel label > span:first-child { display: flex; align-items: center; gap: 4px; }
+  /* Inputs/selects default to content-box, so padding+border add ON TOP of any
+     declared width, silently overflowing a fixed-width panel. Applies to every
+     panel, base or module, not just one - this was a real layout bug, not a
+     one-off sizing choice. */
+  .floatPanel input, .floatPanel select { box-sizing: border-box; max-width: 100%; }
+  .floatPanel select { background: var(--bg); color: var(--text); border: 1px solid var(--border); padding: 2px 4px; }
+  .floatPanel input[type="color"] {
+    -webkit-appearance: none; appearance: none; border: none; padding: 0;
+    width: 36px; height: 20px; border-radius: 3px; background: none; cursor: pointer;
+  }
+  .floatPanel input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+  .floatPanel input[type="color"]::-webkit-color-swatch { border: none; border-radius: 3px; }
+
+  #mapPanel { top: 8px; right: 8px; width: 280px; }
+
+  .logList {
+    flex: 1 1 auto; min-height: 40px; overflow-y: auto; font-size: 11px; font-family: monospace;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 3px; padding: 4px;
+  }
+  .logList div { padding: 1px 0; border-bottom: 1px solid #1a2a38; }
+  .clearLogBtn {
+    width: 100%; margin-top: 6px; background: var(--bg); color: #ff9a9a;
+    border: 1px solid #7a3a3a; font-size: 11px; padding: 4px; cursor: pointer; border-radius: 3px;
+  }
+
+  #activityPanel { top: 8px; left: 8px; width: 440px; }
+  #serverPanel { top: 280px; left: 8px; width: 440px; }
+  #modulesPanel { top: 504px; left: 8px; width: 440px; }
+  #activitySourceFilters { font-size: 11px; margin-bottom: 6px; }
+  #activitySourceFilters label { margin-right: 10px; }
+
+  #modeToggle {
+    position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 10;
+    font-size: 12px; font-weight: 600; padding: 5px 14px; border-radius: 4px;
+    border: none; cursor: pointer;
+  }
+  #modeToggle.offline { background: #e05a5a; color: #3a0d0d; }
+  #modeToggle.online { background: #4caf50; color: #0d3a16; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<div id="panelLayer" style="position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; transform-origin: top left;">
+<div id="activityPanel" class="floatPanel">
+  <h2 id="activityPanelHeader">Activity <span class="collapseArrow">&#9660;</span></h2>
+  <div class="floatPanelBody">
+    <div id="activitySourceFilters"></div>
+    <div id="activityLogList" class="logList"></div>
+    <button id="clearActivityLogBtn" class="clearLogBtn">Clear</button>
+  </div>
+</div>
+
+<div id="serverPanel" class="floatPanel">
+  <h2 id="serverPanelHeader">Server <span class="collapseArrow">&#9660;</span></h2>
+  <div class="floatPanelBody">
+    <div id="serverLogList" class="logList"></div>
+    <button id="clearServerLogBtn" class="clearLogBtn">Clear</button>
+  </div>
+</div>
+
+<div id="modulesPanel" class="floatPanel">
+  <h2 id="modulesPanelHeader">Modules <span class="collapseArrow">&#9660;</span></h2>
+  <div class="floatPanelBody">
+    <div id="modulesLogList" class="logList"></div>
+    <button id="clearModulesLogBtn" class="clearLogBtn">Clear</button>
+  </div>
+</div>
+
+<div id="moduleManagerPanel" class="floatPanel" style="top: 735px; left: 8px; width: 280px;">
+  <h2 id="moduleManagerPanelHeader">Module Manager <span class="collapseArrow">&#9660;</span></h2>
+  <div class="floatPanelBody">
+    <div id="moduleManagerList" style="font-size:11px;"></div>
+  </div>
+</div>
+
+<div id="mapPanel" class="floatPanel">
+  <h2 id="mapPanelHeader">Map <span class="collapseArrow">&#9660;</span></h2>
+  <div class="floatPanelBody">
+    <label><span>Theme:</span>
+      <select id="themeSelect">
+        <option value="dark" selected>Dark</option>
+        <option value="light">Light</option>
+      </select>
+    </label>
+    <label><span><input type="checkbox" id="streetDetailCheck" checked /> Show street details</span></label>
+    <label><span><input type="checkbox" id="waterCheck" checked /> Show water</span></label>
+    <label><span><input type="checkbox" id="parksCheck" checked /> Show parks</span></label>
+    <label><span><input type="checkbox" id="buildingsCheck" checked /> Show buildings</span></label>
+    <label><span><input type="checkbox" id="labelsCheck" checked /> Show street/place labels</span></label>
+    <label><span><input type="checkbox" id="airportToggle" /> Show airports</span>
+      <input type="color" id="airportColor" value="#6effb0" />
+    </label>
+    <label><span><input type="checkbox" id="runwayToggle" /> Show runways</span>
+      <input type="color" id="runwayColor" value="#4a8a66" />
+    </label>
+    <label><span><input type="checkbox" id="repeaterToggle" /> Show FM repeaters</span>
+      <input type="color" id="repeaterColor" value="#b088ff" />
+    </label>
+    <div style="text-align:center; margin-top:4px;">
+      <a href="#" id="resetColorsLink" style="color:var(--dim); font-size:11px;">Reset colors</a>
+    </div>
+    <h2 style="margin-top:10px; cursor:default;">Logs</h2>
+    <label><span><input type="checkbox" id="showActivityPanelCheck" checked /> Show Activity log</span></label>
+    <label><span><input type="checkbox" id="showServerPanelCheck" checked /> Show Server log</span></label>
+    <label><span><input type="checkbox" id="showModulesPanelCheck" checked /> Show Modules log</span></label>
+    <h2 style="margin-top:10px; cursor:default;">Scale</h2>
+    <label><span>UI scale:</span>
+      <span style="display:flex; align-items:center; gap:4px;">
+        <input type="range" id="uiScaleSlider" min="80" max="200" step="10" value="100" style="width:90px;" />
+        <input type="number" id="uiScaleNumber" min="80" max="200" value="100" style="width:44px;" />%
+      </span>
+    </label>
+  </div>
+</div>
+</div>
+
+<button id="modeToggle" class="online">Online mode</button>
+<div id="infoPopup" style="position:absolute; z-index:1001; display:none; background:rgba(20,20,20,0.95); color:#cde; font-family:monospace; font-size:12px; border:1px solid #3a5a78; border-radius:4px; padding:8px 10px; max-width:600px; width:max-content;"></div>
+
+<script src="lib/maplibre-gl.js"></script>
+<script src="lib/pmtiles.js"></script>
+<script src="lib/protomaps-themes-base.js"></script>
+<script>
+  // Locally-stored PMTiles extracts (OpenStreetMap-derived vector tiles, downloaded
+  // once, rendered locally via MapLibre GL, zero internet at runtime) - copied over
+  // from DreadMap's own map setup (world/us-overview/denver), minus DreadMap's "live"
+  // online tile layer, which Allmap's base map does not have.
+  var pmtilesProtocol = new pmtiles.Protocol();
+  maplibregl.addProtocol('pmtiles', pmtilesProtocol.tile);
+
+  function prefixLayerIds(layers, prefix) {
+    return layers.map(function (l) {
+      var copy = Object.assign({}, l);
+      copy.id = prefix + '_' + l.id;
+      return copy;
+    });
+  }
+
+  function dropBackground(layers) {
+    return layers.filter(function (l) { return l.type !== 'background'; });
+  }
+
+  // Groups protomaps-themes-base's own layer ids into the categories the Map
+  // panel offers checkboxes for. Anything not matched (roads, boundaries,
+  // landcover/earth, background) stays on always - there's no toggle for those.
+  var LAYER_CATEGORIES = {
+    water: ['water', 'water_stream', 'water_river', 'water_waterway_label', 'water_label_ocean', 'water_label_lakes'],
+    parks: ['landuse_park', 'landuse_urban_green', 'landuse_zoo', 'landuse_beach'],
+    buildings: ['buildings'],
+    labels: ['address_label', 'roads_labels_minor', 'roads_labels_major', 'pois', 'places_subplace', 'places_locality', 'places_region', 'places_country']
+  };
+
+  function categoryOf(baseId) {
+    for (var cat in LAYER_CATEGORIES) {
+      if (LAYER_CATEGORIES[cat].indexOf(baseId) !== -1) return cat;
+    }
+    return null;
+  }
+
+  function filterByCategories(layers, enabled) {
+    return layers.filter(function (l) {
+      var baseId = l.id.replace(/^(wor|uso|den|live|pla)_/, '');
+      var cat = categoryOf(baseId);
+      return !cat || enabled[cat];
+    });
+  }
+
+  function buildMapStyle(themeName, showStreetDetail, enabledCategories) {
+    var theme = protomaps_themes_base.namedTheme(themeName);
+    var layers = prefixLayerIds(protomaps_themes_base.layers('world', theme, { lang: 'en' }), 'wor')
+      .concat(dropBackground(prefixLayerIds(protomaps_themes_base.layers('usoverview', theme, { lang: 'en' }), 'uso')));
+
+    if (showStreetDetail) {
+      layers = layers.concat(dropBackground(prefixLayerIds(protomaps_themes_base.layers('denver', theme, { lang: 'en' }), 'den')));
+    }
+
+    var sources = {
+      world: {
+        type: 'vector',
+        url: 'pmtiles://maps/world.pmtiles',
+        maxzoom: 4,
+        attribution: 'Protomaps &copy; OpenStreetMap'
+      },
+      usoverview: {
+        type: 'vector',
+        url: 'pmtiles://maps/us-overview.pmtiles',
+        maxzoom: 6,
+        attribution: 'Protomaps &copy; OpenStreetMap'
+      },
+      denver: {
+        type: 'vector',
+        url: 'pmtiles://maps/denver.pmtiles',
+        attribution: 'Protomaps &copy; OpenStreetMap'
+      }
+    };
+
+    // A full planet.pmtiles (manually downloaded - see the manual's "Getting
+    // the whole planet instead" section, not bundled with the app) gives full
+    // detail everywhere offline, same max zoom as the live proxy below.
+    // hasPlanetPmtiles is resolved once via a HEAD request (see boot()), not
+    // checked here directly, since this function has to stay synchronous.
+    if (hasPlanetPmtiles) {
+      sources.planet = {
+        type: 'vector',
+        url: 'pmtiles://maps/planet.pmtiles',
+        maxzoom: 15,
+        attribution: 'Protomaps &copy; OpenStreetMap'
+      };
+      layers = layers.concat(dropBackground(prefixLayerIds(protomaps_themes_base.layers('planet', theme, { lang: 'en' }), 'pla')));
+    }
+    // Live detail for anywhere outside the bundled extracts above - proxied
+    // and cached to a real file server-side (maptiles.js, GET
+    // /api/maptiles/tile/{z}/{x}/{y}) from the current Protomaps daily build,
+    // so a spot you've zoomed into while online stays available offline
+    // afterward, updated with whatever changed since planet.pmtiles was
+    // downloaded (new roads, etc.) - painted after/above the planet layers
+    // above, so it wins visually wherever it has data. Always present in the
+    // style, online or offline, and whether or not planet.pmtiles exists -
+    // whether a particular request is even attempted (vs. just serving an
+    // already-cached file straight off disk) is decided server-side in
+    // maptiles.js via offlinecheck.js, not here. Dropping this whenever
+    // offline or whenever planet.pmtiles existed was wrong: it meant an
+    // already-cached, newer tile sitting right there on disk would get
+    // ignored in favor of the older planet.pmtiles data, for no reason - that
+    // tradeoff doesn't exist server-side, which is what caches the right way.
+    sources.live = {
+      type: 'vector',
+      tiles: [window.location.origin + '/api/maptiles/tile/{z}/{x}/{y}'],
+      minzoom: 7, // below this, the free local world/us-overview layers already cover it
+      maxzoom: 15,
+      attribution: 'Protomaps &copy; OpenStreetMap'
+    };
+    layers = layers.concat(dropBackground(prefixLayerIds(protomaps_themes_base.layers('live', theme, { lang: 'en' }), 'live')));
+
+    layers = filterByCategories(layers, enabledCategories);
+
+    return {
+      version: 8,
+      glyphs: 'fonts/{fontstack}/{range}.pbf',
+      sources: sources,
+      layers: layers
+    };
+  }
+
+  var mapState = null;
+  var isOffline = false; // used by buildMapStyle() to add/omit the live tile source - kept in sync with the mode toggle below
+  var hasPlanetPmtiles = false; // set once via a HEAD check (see boot()) - a manually downloaded public/maps/planet.pmtiles, not bundled with the app
+  var map = null;
+  var panelsState = {};
+  var panelVisibleState = {};
+  var bootApplied = false;
+  var panelLayer = document.getElementById('panelLayer');
+  var currentUiScale = 100; // set by applyUiScale() - clampPanelPosition() needs this to convert window.innerWidth/innerHeight (always physical pixels) into the same zoomed pixel space panelEl.offsetWidth/offsetHeight are measured in
+
+  // Clicking anywhere on a panel (not just dragging it) brings it to the top of
+  // the stack, so it can never get stuck behind another panel while you're
+  // trying to use it. z-index only, not persisted - always starts fresh above
+  // the base z-index (10) on reload.
+  var panelZCounter = 10;
+  function bringPanelToFront(panel) {
+    panelZCounter++;
+    panel.style.zIndex = panelZCounter;
+  }
+
+  function saveSettings(patch) {
+    fetch('/api/settings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch)
+    });
+  }
+
+  function persistPanel(id) {
+    saveSettings({ panels: panelsState });
+  }
+
+  // Every panel (.floatPanel) is draggable by its header and resizable via the
+  // browser's native CSS `resize: both` (bottom-right corner) - position and
+  // size persist to server-side settings so they survive a reload, per module
+  // (really: per panel) rather than being session-only.
+
+  // Edge-snapping ("stick/unstick") while dragging, ported from DreadMap's
+  // snapPanelPosition - panels stick together (or to a near-matching edge)
+  // instead of leaving an almost-but-not-quite gap. Each axis snaps
+  // independently, first match wins.
+  var ALL_DRAGGABLE_PANELS = [];
+  var SNAP_THRESHOLD = 10;
+
+  function snapPanelPosition(panelEl, left, top, width, height) {
+    // Each panel scales via `transform: scale()` anchored at its OWN top-left
+    // corner (see applyUiScale), which never moves that corner - so
+    // getBoundingClientRect().left/top for another panel already equals its
+    // real CSS left/top with no conversion needed. Only its far edge grows
+    // with scale (rect.right/bottom do NOT equal left+offsetWidth at any scale
+    // other than 100%), so the far edge is derived from the other panel's own
+    // unscaled offsetWidth/offsetHeight instead of trusting rect.right/bottom.
+    var snappedLeft = null, snappedTop = null;
+    ALL_DRAGGABLE_PANELS.forEach(function (other) {
+      if (other === panelEl) return;
+      var rect = other.getBoundingClientRect();
+      if (rect.width === 0 && rect.height === 0) return;
+      var r = { left: rect.left, top: rect.top, right: rect.left + other.offsetWidth, bottom: rect.top + other.offsetHeight };
+      if (snappedLeft === null) {
+        if (Math.abs(left - r.right) < SNAP_THRESHOLD) snappedLeft = r.right;
+        else if (Math.abs((left + width) - r.left) < SNAP_THRESHOLD) snappedLeft = r.left - width;
+        else if (Math.abs(left - r.left) < SNAP_THRESHOLD) snappedLeft = r.left;
+        else if (Math.abs((left + width) - r.right) < SNAP_THRESHOLD) snappedLeft = r.right - width;
+      }
+      if (snappedTop === null) {
+        if (Math.abs(top - r.bottom) < SNAP_THRESHOLD) snappedTop = r.bottom;
+        else if (Math.abs((top + height) - r.top) < SNAP_THRESHOLD) snappedTop = r.top - height;
+        else if (Math.abs(top - r.top) < SNAP_THRESHOLD) snappedTop = r.top;
+        else if (Math.abs((top + height) - r.bottom) < SNAP_THRESHOLD) snappedTop = r.bottom - height;
+      }
+    });
+    return { left: snappedLeft !== null ? snappedLeft : left, top: snappedTop !== null ? snappedTop : top };
+  }
+
+  // Keeps every panel's left/top inside the current viewport. Page scroll is
+  // disabled (html/body overflow:hidden), so a panel pushed out of bounds by a
+  // shrunk window would otherwise have no way back - there must never be a
+  // scrollbar, and a panel must never be able to end up off-screen.
+  function clampPanelPosition(panelEl, left, top) {
+    // Each panel scales from its OWN top-left corner (see applyUiScale), which
+    // never moves - its CSS left/top (and panelEl.offsetWidth/offsetHeight) sit
+    // in the same unscaled space as window.innerWidth/innerHeight, so no scale
+    // conversion is needed here (the panel's scaled-up visual footprint can
+    // extend slightly past this clamp at a high scale near an edge - a minor,
+    // non-blocking tradeoff, not a panel-off-screen/unusable one).
+    var maxLeft = Math.max(0, window.innerWidth - panelEl.offsetWidth);
+    var maxTop = Math.max(0, window.innerHeight - panelEl.offsetHeight);
+    return { left: Math.min(Math.max(0, left), maxLeft), top: Math.min(Math.max(0, top), maxTop) };
+  }
+
+  function reclampAllPanels() {
+    ALL_DRAGGABLE_PANELS.forEach(function (panelEl) {
+      if (panelEl.offsetWidth === 0 && panelEl.offsetHeight === 0) return;
+      // offsetLeft/offsetTop, not getBoundingClientRect() - clampPanelPosition()
+      // works in #panelLayer's own (possibly scaled) coordinate space, while
+      // getBoundingClientRect() returns real on-screen (post-scale) pixels;
+      // comparing the clamp result against the scaled rect below would never
+      // match at any scale other than 100%, repositioning every panel on every
+      // call.
+      var curLeft = panelEl.offsetLeft, curTop = panelEl.offsetTop;
+      var clamped = clampPanelPosition(panelEl, curLeft, curTop);
+      if (clamped.left !== curLeft || clamped.top !== curTop) {
+        panelEl.style.right = 'auto';
+        panelEl.style.left = clamped.left + 'px';
+        panelEl.style.top = clamped.top + 'px';
+        var id = panelEl.id;
+        panelsState[id] = panelsState[id] || {};
+        panelsState[id].left = clamped.left;
+        panelsState[id].top = clamped.top;
+        persistPanel(id);
+      }
+    });
+  }
+
+  window.addEventListener('resize', reclampAllPanels);
+
+  function setupPanel(id, resizable) {
+    var panel = document.getElementById(id);
+    var header = panel.querySelector('h2');
+    var arrow = header.querySelector('.collapseArrow');
+
+    // Only panels whose content length genuinely varies (the log panels) get
+    // a resize handle + reset-size control. Everything else (Map, Map
+    // Painter, ...) is a fixed size, no resize UI at all - most panels won't
+    // have this.
+    if (resizable) {
+      panel.classList.add('resizable');
+      var resetBtn = document.createElement('span');
+      resetBtn.className = 'resetSizeBtn';
+      resetBtn.title = 'Reset size/position';
+      resetBtn.textContent = '⬚';
+      header.insertBefore(resetBtn, arrow);
+
+      resetBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        panel.style.width = '';
+        panel.style.height = '';
+        panel.style.left = '';
+        panel.style.top = '';
+        panel.style.right = '';
+        var wasCollapsed = panelsState[id] && panelsState[id].collapsed;
+        panelsState[id] = wasCollapsed ? { collapsed: true } : null;
+        persistPanel(id);
+      });
+
+      // Only persist a size when the user actually grabs and drags the
+      // native resize-corner handle - NOT via a ResizeObserver watching the
+      // panel's on-screen size. A ResizeObserver fires for any browser-driven
+      // size change (initial layout before saved state is applied, content
+      // reflow, a scrollbar appearing/disappearing as log entries accumulate,
+      // the collapsed state shrinking to the header), and there is no way to
+      // tell those apart from a real user resize after the fact - any of them
+      // getting saved as "the size" causes the panel to drift/grow on its own
+      // over time. Gating on the actual mousedown-on-the-corner -> mouseup
+      // gesture instead means nothing but a deliberate drag can ever change
+      // the saved size.
+      var RESIZE_CORNER_PX = 16;
+      var resizing = false;
+      panel.addEventListener('mousedown', function (e) {
+        var rect = panel.getBoundingClientRect();
+        if (e.clientX >= rect.right - RESIZE_CORNER_PX && e.clientY >= rect.bottom - RESIZE_CORNER_PX) {
+          resizing = true;
+        }
+      });
+      window.addEventListener('mouseup', function () {
+        if (!resizing) return;
+        resizing = false;
+        if (panel.offsetWidth === 0 || panel.offsetHeight === 0) return;
+        panelsState[id] = panelsState[id] || {};
+        panelsState[id].width = panel.offsetWidth;
+        panelsState[id].height = panel.offsetHeight;
+        persistPanel(id);
+      });
+    }
+
+    arrow.addEventListener('click', function (e) {
+      e.stopPropagation();
+      panel.classList.toggle('collapsed');
+      panelsState[id] = panelsState[id] || {};
+      panelsState[id].collapsed = panel.classList.contains('collapsed');
+      persistPanel(id);
+    });
+
+    var dragging = false, startX, startY, startLeft, startTop;
+    header.addEventListener('mousedown', function (e) {
+      if (e.target === arrow || e.target.className === 'resetSizeBtn') return;
+      dragging = true;
+      startX = e.clientX; startY = e.clientY;
+      startLeft = panel.offsetLeft; startTop = panel.offsetTop;
+      panel.style.right = 'auto';
+      e.preventDefault();
+    });
+    window.addEventListener('mousemove', function (e) {
+      if (!dragging) return;
+      // A panel's own top-left corner (where its CSS left/top sits) never moves
+      // under its own self-anchored transform:scale() (see applyUiScale), so it
+      // stays in plain, unscaled screen-pixel space - no scale conversion needed
+      // for a 1:1 drag, unlike snapping/clamping against another panel's far edge.
+      var rawLeft = startLeft + (e.clientX - startX);
+      var rawTop = startTop + (e.clientY - startY);
+      var snapped = snapPanelPosition(panel, rawLeft, rawTop, panel.offsetWidth, panel.offsetHeight);
+      var clamped = clampPanelPosition(panel, snapped.left, snapped.top);
+      panel.style.left = clamped.left + 'px';
+      panel.style.top = clamped.top + 'px';
+    });
+    window.addEventListener('mouseup', function () {
+      if (!dragging) return;
+      dragging = false;
+      panelsState[id] = panelsState[id] || {};
+      panelsState[id].left = panel.offsetLeft;
+      panelsState[id].top = panel.offsetTop;
+      persistPanel(id);
+    });
+
+    panel.addEventListener('mousedown', function () { bringPanelToFront(panel); });
+
+    ALL_DRAGGABLE_PANELS.push(panel);
+    // Module panels register here well after applyUiScale() has already run once
+    // at boot (loadModulePanels() fetches/injects them asynchronously) - apply
+    // whatever scale is already current immediately, so a module panel doesn't
+    // start at 100% while every base panel is scaled.
+    if (currentUiScale !== 100) panel.style.transform = 'scale(' + (currentUiScale / 100) + ')';
+  }
+
+  function applyPanelState(id, saved) {
+    if (!saved) return;
+    var panel = document.getElementById(id);
+    if (saved.left != null) { panel.style.right = 'auto'; panel.style.left = saved.left + 'px'; }
+    if (saved.top != null) panel.style.top = saved.top + 'px';
+    if (saved.width) panel.style.width = saved.width + 'px';
+    if (saved.height) panel.style.height = saved.height + 'px';
+    if (saved.collapsed) panel.classList.add('collapsed');
+  }
+
+  setupPanel('mapPanel', false);
+  setupPanel('activityPanel', true);
+  setupPanel('serverPanel', true);
+  setupPanel('modulesPanel', true);
+  setupPanel('moduleManagerPanel', false);
+
+  // Module Manager - lists every discovered module with a real Start/Stop.
+  // "Stop" gates the module's routes/static assets server-side (404s them,
+  // see moduleloader.js's `gate` middleware) so it takes effect immediately -
+  // Express can't unmount routes live. The page reloads after toggling so the
+  // UI genuinely reflects the new state (a stopped module's panel/script
+  // simply isn't loaded on the next `loadModulePanels()` pass) rather than
+  // trying to fake a partial live unload of already-running module JS.
+  function renderModulePanelList(mods) {
+    var list = document.getElementById('moduleManagerList');
+    if (mods.length === 0) {
+      list.innerHTML = '<div style="color:var(--dim);">No modules loaded.</div>';
+      return;
+    }
+    list.innerHTML = '';
+    mods.forEach(function (m) {
+      var row = document.createElement('div');
+      row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; padding:4px 0; border-bottom:1px solid #1a2a38;';
+      var label = document.createElement('span');
+      label.textContent = m.name + (m.running ? '' : ' (stopped)');
+      label.style.color = m.running ? 'var(--text)' : 'var(--dim)';
+      var btnGroup = document.createElement('div');
+      btnGroup.style.cssText = 'display:flex; gap:6px;';
+      var btn = document.createElement('button');
+      btn.textContent = m.running ? 'Stop' : 'Start';
+      btn.style.cssText = 'background:var(--bg); color:' + (m.running ? '#ff9a9a' : '#6effb0') +
+        '; border:1px solid var(--border); padding:3px 10px; cursor:pointer; border-radius:3px; font-size:11px;';
+      btn.addEventListener('click', function () {
+        fetch('/api/modules/' + m.id + '/' + (m.running ? 'stop' : 'start'), { method: 'POST' })
+          .then(function () { location.reload(); });
+      });
+      btnGroup.appendChild(btn);
+      if (m.running && m.panelUrl) { // a panelless module has nothing to show/hide
+        var hidden = (panelVisibleState || {})[m.id] === false;
+        var hideBtn = document.createElement('button');
+        hideBtn.textContent = hidden ? 'Show' : 'Hide';
+        hideBtn.style.cssText = 'background:var(--bg); color:var(--dim); border:1px solid var(--border); padding:3px 10px; cursor:pointer; border-radius:3px; font-size:11px;';
+        hideBtn.addEventListener('click', function () {
+          var nowHidden = !((panelVisibleState || {})[m.id] === false);
+          panelVisibleState[m.id] = !nowHidden;
+          var panelEl = document.getElementById(m.id + 'Panel');
+          if (panelEl) panelEl.style.display = nowHidden ? 'none' : '';
+          saveSettings({ panelVisible: panelVisibleState });
+          hideBtn.textContent = nowHidden ? 'Show' : 'Hide';
+        });
+        btnGroup.appendChild(hideBtn);
+      }
+      if (m.manualUrl) {
+        var manualBtn = document.createElement('a');
+        manualBtn.textContent = 'Manual';
+        manualBtn.href = m.manualUrl;
+        manualBtn.target = '_blank';
+        manualBtn.style.cssText = 'background:var(--bg); color:var(--accent); border:1px solid var(--border); padding:3px 10px; cursor:pointer; border-radius:3px; font-size:11px; text-decoration:none;';
+        btnGroup.appendChild(manualBtn);
+      }
+      row.appendChild(label);
+      row.appendChild(btnGroup);
+      list.appendChild(row);
+    });
+  }
+
+  function boot(settings) {
+    isOffline = !!settings.offline;
+    mapState = {
+      theme: settings.theme,
+      showStreetDetail: settings.showStreetDetail,
+      categories: settings.categories
+    };
+
+    // public/maps/planet.pmtiles is a manually-downloaded, optional file (see
+    // the manual's "Getting the whole planet instead" section) - express.static
+    // serves it like any other file under public/, so a plain HEAD request is
+    // enough to detect it without any dedicated server endpoint. Checked once
+    // here; if it shows up after the map already loaded, rebuild the style to
+    // pick it up (same pattern as the offline-mode toggle below).
+    fetch('/maps/planet.pmtiles', { method: 'HEAD' }).then(function (r) {
+      if (r.ok) {
+        hasPlanetPmtiles = true;
+        if (map) applyMapState();
+      }
+    }).catch(function () {});
+
+    document.getElementById('themeSelect').value = settings.theme;
+    document.getElementById('streetDetailCheck').checked = settings.showStreetDetail;
+    ['water', 'parks', 'buildings', 'labels'].forEach(function (cat) {
+      document.getElementById(cat + 'Check').checked = settings.categories[cat];
+    });
+    document.getElementById('airportToggle').checked = settings.airportVisible;
+    document.getElementById('runwayToggle').checked = settings.runwayVisible;
+    document.getElementById('repeaterToggle').checked = settings.repeaterVisible;
+    document.getElementById('airportColor').value = settings.colors.airportColor;
+    document.getElementById('runwayColor').value = settings.colors.runwayColor;
+    document.getElementById('repeaterColor').value = settings.colors.repeaterColor;
+    renderMode(settings.offline);
+
+    panelsState = settings.panels || {};
+    ['mapPanel', 'activityPanel', 'serverPanel', 'modulesPanel', 'moduleManagerPanel'].forEach(function (id) {
+      applyPanelState(id, panelsState[id]);
+    });
+    bootApplied = true;
+
+    panelVisibleState = settings.panelVisible || { activity: true, server: true, modules: true };
+    document.getElementById('showActivityPanelCheck').checked = panelVisibleState.activity;
+    document.getElementById('showServerPanelCheck').checked = panelVisibleState.server;
+    document.getElementById('showModulesPanelCheck').checked = panelVisibleState.modules;
+    document.getElementById('activityPanel').style.display = panelVisibleState.activity ? '' : 'none';
+    document.getElementById('serverPanel').style.display = panelVisibleState.server ? '' : 'none';
+    document.getElementById('modulesPanel').style.display = panelVisibleState.modules ? '' : 'none';
+
+    [['showActivityPanelCheck', 'activityPanel', 'activity'], ['showServerPanelCheck', 'serverPanel', 'server'], ['showModulesPanelCheck', 'modulesPanel', 'modules']].forEach(function (t) {
+      document.getElementById(t[0]).addEventListener('change', function (e) {
+        document.getElementById(t[1]).style.display = e.target.checked ? '' : 'none';
+        panelVisibleState[t[2]] = e.target.checked;
+        saveSettings({ panelVisible: panelVisibleState });
+      });
+    });
+
+    // UI scale - accessibility, for anyone who needs everything bigger. A pure
+    // visual `transform: scale()` on each panel individually (ported from
+    // DreadMap's applyUiScale, which does the same thing to its own panels) -
+    // never touches layout, so offsetWidth/offsetHeight/getBoundingClientRect
+    // stay at the natural unscaled size at any scale, same as DreadMap: no
+    // reclamp is triggered by a scale change at all (only a real window resize
+    // reclamps), and there is nothing for the clamp math to get out of sync
+    // with in the first place.
+    var uiScaleSlider = document.getElementById('uiScaleSlider');
+    var uiScaleNumber = document.getElementById('uiScaleNumber');
+
+    // Each panel scales from its OWN top-left corner (not a shared point on
+    // #panelLayer) - scaling every panel from one shared origin made any panel
+    // far from that origin (e.g. the Map panel, anchored to the right edge)
+    // visibly fly across the screen as the scale changed, to the point of
+    // becoming unreachable. Scaling from its own corner means a panel never
+    // moves itself, at the cost of two separately-snapped panels being able to
+    // drift apart slightly at a scale other than 100% - matches how DreadMap
+    // itself scales a dragged-out (not auto-stacked) panel.
+    //
+    // includeSelf controls whether the Map panel (which holds the Scale control
+    // itself) is scaled too: while actively dragging the slider or typing in the
+    // number field, it's left out, because scaling its own container in real
+    // time visibly moves the control out from under the cursor/caret mid-drag.
+    // The moment that interaction commits (slider released, number field blurred
+    // or Enter pressed), it IS included, so the Map panel ends up at the same
+    // final scale as everything else.
+    function applyUiScale(pct, includeSelf) {
+      currentUiScale = pct;
+      var scale = pct / 100;
+      ALL_DRAGGABLE_PANELS.forEach(function (panel) {
+        if (!includeSelf && panel.id === 'mapPanel') return;
+        panel.style.transform = scale === 1 ? '' : 'scale(' + scale + ')';
+      });
+    }
+
+    var initialScale = settings.uiScale || 100;
+    uiScaleSlider.value = initialScale;
+    uiScaleNumber.value = initialScale;
+    applyUiScale(initialScale, true);
+
+    var uiScaleSaveTimer = null;
+    // Commit: clamps, writes the final value back into both controls, applies
+    // the scale (including the Map panel itself), and persists it.
+    function onScaleChange(pct) {
+      pct = Math.max(80, Math.min(200, pct));
+      uiScaleSlider.value = pct;
+      uiScaleNumber.value = pct;
+      applyUiScale(pct, true);
+      saveSettings({ uiScale: pct });
+    }
+    // Live preview while dragging the slider (Map panel excluded) - 'input'
+    // fires continuously while dragging, 'change' fires once on release.
+    uiScaleSlider.addEventListener('input', function () {
+      var n = parseInt(uiScaleSlider.value, 10);
+      uiScaleNumber.value = n;
+      applyUiScale(n, false);
+    });
+    uiScaleSlider.addEventListener('change', function () { onScaleChange(parseInt(uiScaleSlider.value, 10)); });
+    // The number field is typed into digit by digit - clamping and rewriting its
+    // value on every keystroke (the old behavior) snapped a value like "150" to
+    // "80" after the first "1", making it impossible to actually type a number.
+    // Apply a live preview (Map panel excluded, same as the slider) without
+    // touching what's in the field while typing, and only clamp/commit the
+    // final value once typing is done (blur or Enter).
+    uiScaleNumber.addEventListener('input', function () {
+      var n = parseInt(uiScaleNumber.value, 10);
+      if (!isNaN(n)) applyUiScale(Math.max(80, Math.min(200, n)), false);
+    });
+    uiScaleNumber.addEventListener('change', function () { onScaleChange(parseInt(uiScaleNumber.value, 10) || 100); });
+    uiScaleNumber.addEventListener('keydown', function (e) { if (e.key === 'Enter') uiScaleNumber.blur(); });
+
+    map = new maplibregl.Map({
+      container: 'map',
+      zoom: 10,
+      center: [-104.9903, 39.7392],
+      minZoom: 2,
+      maxZoom: 16,
+      attributionControl: false,
+      style: buildMapStyle(mapState.theme, mapState.showStreetDetail, mapState.categories)
+    });
+
+    airportVisible = settings.airportVisible;
+    runwayVisible = settings.runwayVisible;
+    repeaterVisible = settings.repeaterVisible;
+
+    runwaySvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    runwaySvg.style.cssText = 'position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:5;';
+    map.getCanvasContainer().appendChild(runwaySvg);
+
+    map.on('load', function () { refreshAirports(); refreshRepeaters(); });
+    map.on('move', updateRunwayLayer);
+    map.on('moveend', function () { refreshAirports(); refreshRepeaters(); });
+
+    loadModulePanels();
+    reclampAllPanels();
+  }
+
+  // The ONE generic integration point for modules - written once, here, so a
+  // module never needs base code (this file, webserver.js) edited to add its
+  // panel. A module's manifest can declare a panelUrl (an HTML fragment to
+  // inject) and/or a scriptUrl (its own JS, which can reach `window.map`
+  // directly since it runs in this same document).
+  function loadModulePanels() {
+    fetch('/api/modules').then(function (r) { return r.json(); }).then(function (mods) {
+      renderModulePanelList(mods);
+      mods.forEach(function (m) {
+        if (!m.running) return; // stopped - don't load its panel/script at all
+        var afterPanel = function () {
+          if (m.scriptUrl) {
+            var s = document.createElement('script');
+            s.src = m.scriptUrl;
+            document.body.appendChild(s);
+          }
+        };
+        if (m.panelUrl) {
+          fetch(m.panelUrl).then(function (r) { return r.text(); }).then(function (html) {
+            var wrapper = document.createElement('div');
+            wrapper.innerHTML = html.trim();
+            // A module's panel fragment can have more than one top-level element
+            // (e.g. the panel itself plus a context menu) - move all of them in,
+            // not just the first. A .floatPanel goes into #panelLayer so it scales
+            // with every other panel (see applyUiScale) and keeps its position
+            // relative to them; anything else (e.g. a right-click context menu,
+            // positioned from raw clientX/clientY in real screen pixels) goes
+            // straight on <body> instead, since the scaled layer would otherwise
+            // put it in the wrong place at any scale other than 100%.
+            Array.prototype.slice.call(wrapper.children).forEach(function (el) {
+              var isFloatPanel = el.classList.contains('floatPanel') && el.id;
+              (isFloatPanel ? panelLayer : document.body).appendChild(el);
+              if (isFloatPanel) {
+                setupPanel(el.id, !!m.resizable);
+                applyPanelState(el.id, (panelsState || {})[el.id]);
+                if (el.id === m.id + 'Panel' && (panelVisibleState || {})[m.id] === false) {
+                  el.style.display = 'none';
+                }
+                reclampAllPanels();
+              }
+            });
+            afterPanel();
+          });
+        } else {
+          afterPanel();
+        }
+      });
+    }).catch(function () {});
+  }
+
+  function applyMapState() {
+    map.setStyle(buildMapStyle(mapState.theme, mapState.showStreetDetail, mapState.categories));
+  }
+
+  ['water', 'parks', 'buildings', 'labels'].forEach(function (cat) {
+    document.getElementById(cat + 'Check').addEventListener('change', function (e) {
+      mapState.categories[cat] = e.target.checked;
+      applyMapState();
+      saveSettings({ categories: mapState.categories });
+    });
+  });
+
+  document.getElementById('themeSelect').addEventListener('change', function (e) {
+    mapState.theme = e.target.value;
+    applyMapState();
+    saveSettings({ theme: mapState.theme });
+  });
+
+  document.getElementById('streetDetailCheck').addEventListener('change', function (e) {
+    mapState.showStreetDetail = e.target.checked;
+    applyMapState();
+    saveSettings({ showStreetDetail: mapState.showStreetDetail });
+  });
+
+  // --- Three separate log panels, each with a distinct job:
+  // Activity - pure activity events, filterable per-module (checkboxes built
+  //   dynamically from whatever `source` values actually show up, since no
+  //   modules exist yet to hardcode).
+  // Server - non-module server output (this process's own console.log/error,
+  //   captured in serverlog.js). Not filterable.
+  // Modules - config changes and errors/issues from modules, kept separate
+  //   from both of the above. Not filterable.
+  // (Drag/resize/collapse for all panels, including this one, is handled
+  // generically by setupPanel()/applyPanelState() above.)
+
+  function formatLogTs(ts) {
+    var d = new Date(ts);
+    return d.toLocaleTimeString();
+  }
+
+  var activitySourceEnabled = {};
+
+  function renderActivitySourceFilters(entries) {
+    var sources = [];
+    entries.forEach(function (e) {
+      var s = e.source || 'unknown';
+      if (sources.indexOf(s) === -1) sources.push(s);
+    });
+    var container = document.getElementById('activitySourceFilters');
+    container.innerHTML = sources.map(function (s) {
+      if (!(s in activitySourceEnabled)) activitySourceEnabled[s] = true;
+      return '<label><input type="checkbox" data-source="' + s + '" ' + (activitySourceEnabled[s] ? 'checked' : '') + ' /> ' + s + '</label>';
+    }).join('');
+    container.querySelectorAll('input[type="checkbox"]').forEach(function (cb) {
+      cb.addEventListener('change', function (e) {
+        activitySourceEnabled[e.target.getAttribute('data-source')] = e.target.checked;
+        renderActivityLog(lastActivityEntries);
+      });
+    });
+  }
+
+  var lastActivityEntries = [];
+
+  function renderActivityLog(entries) {
+    lastActivityEntries = entries;
+    renderActivitySourceFilters(entries);
+    var el = document.getElementById('activityLogList');
+    el.innerHTML = entries.filter(function (e) {
+      return activitySourceEnabled[e.source || 'unknown'] !== false;
+    }).map(function (e) {
+      return '<div>[' + formatLogTs(e.ts) + '] (' + (e.source || '') + ') ' + (e.type || '') + ': ' + (e.detail || '') + '</div>';
+    }).join('');
+    el.scrollTop = el.scrollHeight;
+  }
+
+  function renderServerLog(entries) {
+    var el = document.getElementById('serverLogList');
+    el.innerHTML = entries.map(function (e) {
+      var color = e.level === 'error' ? '#ff9a9a' : 'var(--text)';
+      return '<div style="color:' + color + ';">[' + formatLogTs(e.ts) + '] ' + e.message + '</div>';
+    }).join('');
+    el.scrollTop = el.scrollHeight;
+  }
+
+  function renderModulesLog(entries) {
+    var el = document.getElementById('modulesLogList');
+    el.innerHTML = entries.map(function (e) {
+      var color = e.type === 'error' ? '#ff9a9a' : 'var(--text)';
+      return '<div style="color:' + color + ';">[' + formatLogTs(e.ts) + '] (' + (e.source || '') + ') ' + (e.type || '') + ': ' + (e.detail || '') + '</div>';
+    }).join('');
+    el.scrollTop = el.scrollHeight;
+  }
+
+  function refreshLogs() {
+    fetch('/api/activitylog').then(function (r) { return r.json(); }).then(renderActivityLog).catch(function () {});
+    fetch('/api/serverlog').then(function (r) { return r.json(); }).then(renderServerLog).catch(function () {});
+    fetch('/api/moduleslog').then(function (r) { return r.json(); }).then(renderModulesLog).catch(function () {});
+  }
+
+  document.getElementById('clearActivityLogBtn').addEventListener('click', function () {
+    fetch('/api/activitylog/clear', { method: 'POST' }).then(refreshLogs);
+  });
+  document.getElementById('clearServerLogBtn').addEventListener('click', function () {
+    fetch('/api/serverlog/clear', { method: 'POST' }).then(refreshLogs);
+  });
+  document.getElementById('clearModulesLogBtn').addEventListener('click', function () {
+    fetch('/api/moduleslog/clear', { method: 'POST' }).then(refreshLogs);
+  });
+
+  refreshLogs();
+  setInterval(refreshLogs, 3000);
+
+  var modeBtn = document.getElementById('modeToggle');
+  function renderMode(offline) {
+    modeBtn.textContent = offline ? 'Offline mode' : 'Online mode';
+    modeBtn.className = offline ? 'offline' : 'online';
+    // Add/drop the live tile source immediately - no point leaving it (and the
+    // requests it'd make) in the style while known offline, and switching back
+    // online should start fetching it again right away, not after a reload.
+    if (isOffline !== offline) {
+      isOffline = offline;
+      if (map) applyMapState();
+    }
+  }
+
+  modeBtn.addEventListener('click', function () {
+    var goingOffline = modeBtn.className !== 'offline';
+    fetch('/api/mode', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ offline: goingOffline })
+    }).then(function (r) { return r.json(); }).then(function (mode) {
+      renderMode(mode.offline);
+    });
+  });
+
+  // --- Airports (click for frequencies) + Runways (labeled lines) + FM repeaters
+  // (click for freq/tone) - real, data-backed (OurAirports/FAA for airports, the
+  // user's own RepeaterBook export for repeaters). Ported as closely as possible
+  // from DreadMapPi's app.js: DOM markers + a plain positioned SVG overlay for
+  // runways (DreadMapPi found that a GeoJSON line layer silently failed to paint
+  // on its setup, so it uses SVG instead - carried over here unchanged). ---
+  var airportVisible = false;
+  var runwayVisible = false;
+  var repeaterVisible = false;
+  var airportMarkers = {};
+  var repeaterMarkers = {};
+  var lastAirportList = [];
+  var runwaySvg = null;
+
+  function updateRunwayLayer() {
+    while (runwaySvg.firstChild) runwaySvg.removeChild(runwaySvg.firstChild);
+    if (!runwayVisible) return;
+    lastAirportList.forEach(function (a) {
+      (a.runways || []).forEach(function (r) {
+        var p1 = map.project(r.lePos), p2 = map.project(r.hePos);
+        var line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('x1', p1.x); line.setAttribute('y1', p1.y);
+        line.setAttribute('x2', p2.x); line.setAttribute('y2', p2.y);
+        line.setAttribute('stroke', document.getElementById('runwayColor').value); line.setAttribute('stroke-width', '4');
+        runwaySvg.appendChild(line);
+        var mid = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
+        var text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        text.setAttribute('x', mid.x); text.setAttribute('y', mid.y - 6);
+        text.setAttribute('fill', '#cde'); text.setAttribute('font-size', '11');
+        text.setAttribute('font-family', 'monospace'); text.setAttribute('text-anchor', 'middle');
+        text.setAttribute('stroke', '#0b1622'); text.setAttribute('stroke-width', '3'); text.setAttribute('paint-order', 'stroke');
+        text.textContent = r.leIdent + '/' + r.heIdent;
+        runwaySvg.appendChild(text);
+      });
+    });
+  }
+
+  function airportIconEl() {
+    var color = document.getElementById('airportColor').value;
+    var el = document.createElement('div');
+    el.className = 'airport-marker';
+    el.style.cssText = 'width:16px; height:16px; border-radius:50%; background:#2a3f52; border:2px solid ' + color + '; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:9px; color:' + color + ';';
+    el.textContent = '✈';
+    return el;
+  }
+
+  function saveColors() {
+    saveSettings({
+      colors: {
+        airportColor: document.getElementById('airportColor').value,
+        runwayColor: document.getElementById('runwayColor').value,
+        repeaterColor: document.getElementById('repeaterColor').value
+      }
+    });
+  }
+
+  document.getElementById('airportColor').addEventListener('input', function (e) {
+    Object.keys(airportMarkers).forEach(function (id) {
+      var el = airportMarkers[id].el;
+      el.style.borderColor = e.target.value;
+      el.style.color = e.target.value;
+    });
+    saveColors();
+  });
+
+  document.getElementById('runwayColor').addEventListener('input', function () {
+    updateRunwayLayer();
+    saveColors();
+  });
+
+  var infoPopupEl = document.getElementById('infoPopup');
+  infoPopupEl.addEventListener('click', function (e) { e.stopPropagation(); });
+  window.addEventListener('click', function () { infoPopupEl.style.display = 'none'; });
+
+  // --- Popup right-click actions: a generic hook for modules. The base map
+  // never knows what any module does with it. Right-clicking an airport
+  // frequency row, or anywhere on a repeater popup, builds a context object
+  // describing what was clicked and asks every registered provider for menu
+  // items:
+  //   window.allmapPopupActions.register(function (ctx) {
+  //     return [{ label, title, disabled, run }];   // or a Promise of that
+  //   });
+  // ctx.kind is 'airportFrequency' -> { mhz, type, description,
+  //   airport: { ident, name, lat, lon } }
+  // or 'repeater' -> { repeater: { call, city, county, state, outFreq,
+  //   inFreq, offset, simplex, tone, tsq, lat, lon } }.
+  // With no providers registered (no module using it), right-click on a
+  // popup behaves exactly as before.
+  var popupActionProviders = [];
+  var popupContextFor = null; // set by whichever popup is showing: (target) -> ctx | null
+  window.allmapPopupActions = { register: function (fn) { if (typeof fn === 'function') popupActionProviders.push(fn); } };
+
+  var popupMenuEl = document.createElement('div');
+  popupMenuEl.style.cssText = 'position:fixed; display:none; z-index:1004; background:#16222f; border:1px solid #3a5a78; border-radius:4px; padding:4px 0; font-size:12px; min-width:180px; color:#cde;';
+  document.body.appendChild(popupMenuEl);
+  popupMenuEl.addEventListener('click', function (e) { e.stopPropagation(); });
+  popupMenuEl.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  function hidePopupMenu() { popupMenuEl.style.display = 'none'; }
+  window.addEventListener('click', hidePopupMenu);
+  window.addEventListener('keydown', function (e) { if (e.key === 'Escape') hidePopupMenu(); });
+
+  function showPopupActions(ctx, clientX, clientY) {
+    var pending = popupActionProviders.map(function (fn) {
+      try { return Promise.resolve(fn(ctx)).catch(function () { return []; }); }
+      catch (e) { return Promise.resolve([]); }
+    });
+    Promise.all(pending).then(function (lists) {
+      var items = [];
+      lists.forEach(function (l) { if (Array.isArray(l)) items = items.concat(l); });
+      popupMenuEl.innerHTML = '';
+      if (!items.length) { hidePopupMenu(); return; }
+      items.forEach(function (it) {
+        var row = document.createElement('div');
+        row.textContent = it.label;
+        if (it.title) row.title = it.title;
+        row.style.cssText = 'padding:6px 14px; white-space:nowrap; ' + (it.disabled ? 'color:#5a7085; cursor:default;' : 'color:#cde; cursor:pointer;');
+        if (!it.disabled && typeof it.run === 'function') {
+          row.addEventListener('mouseenter', function () { row.style.background = '#1f2f3f'; });
+          row.addEventListener('mouseleave', function () { row.style.background = ''; });
+          row.addEventListener('click', function () { hidePopupMenu(); it.run(); });
+        }
+        popupMenuEl.appendChild(row);
+      });
+      popupMenuEl.style.display = 'block';
+      var w = popupMenuEl.offsetWidth, h = popupMenuEl.offsetHeight;
+      popupMenuEl.style.left = Math.max(0, Math.min(window.innerWidth - w, clientX)) + 'px';
+      popupMenuEl.style.top = Math.max(0, Math.min(window.innerHeight - h, clientY)) + 'px';
+    });
+  }
+
+  infoPopupEl.addEventListener('contextmenu', function (e) {
+    if (!popupActionProviders.length || !popupContextFor) return;
+    var ctx = popupContextFor(e.target);
+    if (!ctx) return;
+    e.preventDefault();
+    e.stopPropagation();
+    showPopupActions(ctx, e.clientX, e.clientY);
+  });
+
+  var MAIN_FREQ_TYPES = ['LCL/P', 'GND/P', 'D-ATIS', 'ATIS', 'CD/P', 'UNICOM', 'CTAF', 'AWOS', 'MISC', 'RDO'];
+  function isMainFreq(f) { return MAIN_FREQ_TYPES.indexOf(f.type) !== -1; }
+
+  function freqRow(f, bright, idx) {
+    return '<div data-freq-index="' + idx + '" style="padding:2px 0; border-bottom:1px solid #2a4258;' + (popupActionProviders.length ? ' cursor:context-menu;' : '') + '">' +
+      '<span style="color:' + (bright ? '#6effb0' : '#3a6b4e') + '; font-weight:bold;">' + f.mhz.toFixed(3) + '</span> ' +
+      '<span style="color:' + (bright ? '#8fa8bd' : '#5a7085') + ';">' + (f.description || f.type) + '</span></div>';
+  }
+
+  function showAirportPanel(airport, clientX, clientY) {
+    var mains = airport.frequencies.filter(isMainFreq);
+    var rest = airport.frequencies.filter(function (f) { return !isMainFreq(f); });
+    var ordered = mains.concat(rest);
+    infoPopupEl.innerHTML = '<div style="font-weight:bold; margin-bottom:4px; color:#6effb0;">' + airport.ident + ' - ' + airport.name + '</div>' +
+      '<div style="max-height:260px; overflow-y:auto;">' +
+      ordered.map(function (f, i) { return freqRow(f, i < mains.length, i); }).join('') +
+      '</div>';
+    popupContextFor = function (target) {
+      var row = target.closest ? target.closest('[data-freq-index]') : null;
+      if (!row) return null;
+      var f = ordered[parseInt(row.getAttribute('data-freq-index'), 10)];
+      if (!f) return null;
+      return { kind: 'airportFrequency', mhz: f.mhz, type: f.type, description: f.description,
+        airport: { ident: airport.ident, name: airport.name, lat: airport.lat, lon: airport.lon } };
+    };
+    infoPopupEl.style.display = 'block';
+    var w = infoPopupEl.offsetWidth, h = infoPopupEl.offsetHeight;
+    infoPopupEl.style.left = Math.max(0, Math.min(window.innerWidth - w, clientX)) + 'px';
+    infoPopupEl.style.top = Math.max(0, Math.min(window.innerHeight - h, clientY)) + 'px';
+  }
+
+  function refreshAirports() {
+    if (!airportVisible && !runwayVisible) return;
+    var b = map.getBounds();
+    var url = '/api/airports/nearby?lamin=' + b.getSouth() + '&lomin=' + b.getWest() +
+      '&lamax=' + b.getNorth() + '&lomax=' + b.getEast();
+    fetch(url).then(function (r) { return r.json(); }).then(function (list) {
+      if ((!airportVisible && !runwayVisible) || !Array.isArray(list)) return;
+      lastAirportList = list;
+      updateRunwayLayer();
+      if (!airportVisible) {
+        Object.keys(airportMarkers).forEach(function (id) { airportMarkers[id].marker.remove(); });
+        airportMarkers = {};
+        return;
+      }
+      var seen = {};
+      list.forEach(function (a) {
+        seen[a.id] = true;
+        if (airportMarkers[a.id]) return;
+        var el = airportIconEl();
+        el.addEventListener('click', function (e) { e.stopPropagation(); showAirportPanel(a, e.clientX, e.clientY); });
+        var marker = new maplibregl.Marker({ element: el }).setLngLat([a.lon, a.lat]).addTo(map);
+        airportMarkers[a.id] = { marker: marker, el: el };
+      });
+      Object.keys(airportMarkers).forEach(function (id) {
+        if (!seen[id]) { airportMarkers[id].marker.remove(); delete airportMarkers[id]; }
+      });
+    }).catch(function () {});
+  }
+
+  document.getElementById('airportToggle').addEventListener('change', function (e) {
+    airportVisible = e.target.checked;
+    if (!airportVisible) {
+      Object.keys(airportMarkers).forEach(function (id) { airportMarkers[id].marker.remove(); });
+      airportMarkers = {};
+    } else {
+      refreshAirports();
+    }
+    saveSettings({ airportVisible: airportVisible });
+  });
+
+  document.getElementById('runwayToggle').addEventListener('change', function (e) {
+    runwayVisible = e.target.checked;
+    if (runwayVisible) refreshAirports(); else updateRunwayLayer();
+    saveSettings({ runwayVisible: runwayVisible });
+  });
+
+  function repeaterIconEl() {
+    var color = document.getElementById('repeaterColor').value;
+    var el = document.createElement('div');
+    el.style.cssText = 'width:14px; height:14px; border-radius:50%; background:#2a2a3f; border:2px solid ' + color + '; cursor:pointer;';
+    return el;
+  }
+
+  function showRepeaterPanel(r, clientX, clientY) {
+    infoPopupEl.innerHTML =
+      '<div style="font-weight:bold; margin-bottom:4px; color:#b088ff;">' + (r.call || 'Unknown call') + ' - ' + r.city + '</div>' +
+      (r.simplex
+        ? '<div><span style="color:#b088ff; font-weight:bold;">' + r.outFreq.toFixed(4) + '</span> <span style="color:#8fa8bd;">simplex</span></div>'
+        : '<div><span style="color:#b088ff; font-weight:bold;">' + r.outFreq.toFixed(4) + '</span> <span style="color:#8fa8bd;">output</span></div>' +
+          '<div><span style="color:#b088ff; font-weight:bold;">' + r.inFreq.toFixed(4) + '</span> <span style="color:#8fa8bd;">input</span></div>') +
+      (r.tone ? '<div style="color:#8fa8bd;">Tone: ' + r.tone + '</div>' : '') +
+      '<div style="color:#5a7085; font-size:11px;">' + r.county + ', ' + r.state + '</div>';
+    infoPopupEl.style.cursor = popupActionProviders.length ? 'context-menu' : '';
+    popupContextFor = function () { return { kind: 'repeater', repeater: r }; };
+    infoPopupEl.style.display = 'block';
+    var w = infoPopupEl.offsetWidth, h = infoPopupEl.offsetHeight;
+    infoPopupEl.style.left = Math.max(0, Math.min(window.innerWidth - w, clientX)) + 'px';
+    infoPopupEl.style.top = Math.max(0, Math.min(window.innerHeight - h, clientY)) + 'px';
+  }
+
+  document.getElementById('repeaterColor').addEventListener('input', function (e) {
+    Object.keys(repeaterMarkers).forEach(function (id) {
+      repeaterMarkers[id].el.style.borderColor = e.target.value;
+    });
+    saveColors();
+  });
+
+  // "Reset colors" - a pattern Allmap's modules with color options should reuse too,
+  // not just the base map. Resetting fires each input's own 'input' listener (via
+  // dispatchEvent) rather than duplicating what that listener already does.
+  var DEFAULT_COLORS = { airportColor: '#6effb0', runwayColor: '#4a8a66', repeaterColor: '#b088ff' };
+  document.getElementById('resetColorsLink').addEventListener('click', function (e) {
+    e.preventDefault();
+    Object.keys(DEFAULT_COLORS).forEach(function (id) {
+      var input = document.getElementById(id);
+      input.value = DEFAULT_COLORS[id];
+      input.dispatchEvent(new Event('input'));
+    });
+  });
+
+  function refreshRepeaters() {
+    if (!repeaterVisible) return;
+    var b = map.getBounds();
+    var url = '/api/repeaters/nearby?lamin=' + b.getSouth() + '&lomin=' + b.getWest() +
+      '&lamax=' + b.getNorth() + '&lomax=' + b.getEast();
+    fetch(url).then(function (r) { return r.json(); }).then(function (list) {
+      if (!repeaterVisible || !Array.isArray(list)) return;
+      var seen = {};
+      list.forEach(function (r, i) {
+        var id = r.call + '_' + i;
+        seen[id] = true;
+        if (repeaterMarkers[id]) return;
+        var el = repeaterIconEl();
+        el.addEventListener('click', function (e) { e.stopPropagation(); showRepeaterPanel(r, e.clientX, e.clientY); });
+        var marker = new maplibregl.Marker({ element: el }).setLngLat([r.lon, r.lat]).addTo(map);
+        repeaterMarkers[id] = { marker: marker, el: el };
+      });
+      Object.keys(repeaterMarkers).forEach(function (id) {
+        if (!seen[id]) { repeaterMarkers[id].marker.remove(); delete repeaterMarkers[id]; }
+      });
+    }).catch(function () {});
+  }
+
+  document.getElementById('repeaterToggle').addEventListener('change', function (e) {
+    repeaterVisible = e.target.checked;
+    if (!repeaterVisible) {
+      Object.keys(repeaterMarkers).forEach(function (id) { repeaterMarkers[id].marker.remove(); });
+      repeaterMarkers = {};
+    } else {
+      refreshRepeaters();
+    }
+    saveSettings({ repeaterVisible: repeaterVisible });
+  });
+
+  fetch('/api/settings').then(function (r) { return r.json(); }).then(boot);
+</script>
+</body>
+</html>

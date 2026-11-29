@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Audio Routing module manual - Ke5ucy's Allmap</title>
+<style>
+  body { font-family: Segoe UI, Arial, sans-serif; background: #0b1622; color: #cde; max-width: 800px; margin: 0 auto; padding: 24px 20px 60px; line-height: 1.5; }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  h2 { font-size: 16px; color: #66ccff; border-bottom: 1px solid #3a5a78; padding-bottom: 6px; margin-top: 28px; }
+  code { background: #16222f; border: 1px solid #3a5a78; border-radius: 3px; padding: 1px 5px; }
+  a { color: #66ccff; }
+</style>
+</head>
+<body>
+<h1>Audio Routing module</h1>
+<p>Part of <a href="/manual.html">Ke5ucy's Allmap</a>.</p>
+
+<h2>What it does</h2>
+<p>Plays a radio's receive audio through your PC speakers. Radios with a built-in USB sound card (the FTDX10's shows up in Windows as <code>USB AUDIO CODEC</code>: <em>Line (USB AUDIO CODEC)</em> is the radio's audio coming in, <em>Speakers (USB AUDIO CODEC)</em> is the path back into the radio) need no extra hardware. The audio runs inside the browser page (Web Audio), so there is no server-side audio software and nothing installed system-wide; the server only remembers your device/volume choices in <code>modules/audioRouting/data/settings.json</code>.</p>
+
+<h2>Panel</h2>
+<ul>
+  <li><strong>From</strong> - the input device carrying the radio's audio. The radio's USB codec is pre-selected the first time if one is found.</li>
+  <li><strong>To</strong> - which output to play it on; "default speakers" is whatever Windows is using.</li>
+  <li><strong>Volume</strong> - 0-200% (the slider all the way right = 2x the radio's audio level). Only a volume - no echo cancellation, noise suppression or auto-gain is applied, those are forced off because they are built for voice calls and wreck radio audio.</li>
+  <li><strong>Start on load</strong> - begin listening automatically when the map page opens.</li>
+  <li><strong>Start / Stop listening</strong>.</li>
+</ul>
+
+<h2>Device names are blank</h2>
+<p>Browsers hide audio device names until the page has been allowed to use an audio input once. Press <strong>Start listening</strong>; the browser asks for permission; after that the lists show real names and your saved choice is re-applied (choices are remembered by name, not by the browser's internal device id, which changes).</p>
+
+<h2>Latency</h2>
+<p>Expect a small delay (tens of milliseconds) between the radio's own speaker and the PC - normal for browser audio and fine for listening. It is not a substitute for the radio's speaker for CW timing.</p>
+
+<h2>Transmit (PC mic into the radio)</h2>
+<p>Not built yet. For a radio taking modulation over USB, the radio itself also has to be told to use it: on the FTDX10 that is <code>SSB MOD SOURCE = REAR</code>, <code>REAR SELECT = USB</code>, and <code>RPORT GAIN</code> for level; PTT then keys via CAT through Radio Control.</p>
+
+</body>
+</html>

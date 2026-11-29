@@ -1,0 +1,10 @@
+Copyright (c) 2026 KE5UCY. All rights reserved.
+
+This software and its source code are private. No permission is granted to
+use, copy, modify, distribute or sell it, in whole or in part, without written
+permission from the copyright holder.
+
+Third-party components keep their own licenses: JS8Call (GPL-3.0), from which
+the JS8 module is ported; dump1090 and dump978 (GPL); rtl-sdr (GPL-2.0);
+ft8_lib (MIT); MapLibre GL (BSD-3-Clause); Protomaps / OpenStreetMap data
+(ODbL); Node.js and the npm packages in package-lock.json (their own licenses).

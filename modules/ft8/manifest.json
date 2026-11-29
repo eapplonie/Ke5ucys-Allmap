@@ -1,0 +1,11 @@
+{
+  "id": "ft8",
+  "name": "FT8",
+  "entry": "server.js",
+  "publicDir": "public",
+  "routePrefix": "/api/modules/ft8",
+  "panelUrl": "/modules/ft8/panel.html",
+  "scriptUrl": "/modules/ft8/panel.js",
+  "resizable": false,
+  "manualUrl": "/modules/ft8/manual.html"
+}

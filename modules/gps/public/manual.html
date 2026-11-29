@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>GPS module manual - Ke5ucy's Allmap</title>
+<style>
+  body { font-family: Segoe UI, Arial, sans-serif; background: #0b1622; color: #cde; max-width: 820px; margin: 0 auto; padding: 24px 20px 60px; line-height: 1.5; }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  h2 { font-size: 16px; color: #66ccff; border-bottom: 1px solid #3a5a78; padding-bottom: 6px; margin-top: 28px; }
+  code { background: #16222f; border: 1px solid #3a5a78; border-radius: 3px; padding: 1px 5px; }
+  td, th { border: 1px solid #3a5a78; padding: 4px 10px; text-align: left; font-size: 14px; }
+  table { border-collapse: collapse; margin: 8px 0; }
+  a { color: #66ccff; }
+</style>
+</head>
+<body>
+<h1>GPS module</h1>
+<p>Part of <a href="/manual.html">Ke5ucy's Allmap</a>. Same GPS features as DreadMap.</p>
+
+<h2>What it does</h2>
+<p>Shows where you are on the map from a GPS: a USB GPS plugged into this computer, or a TTGO GPS board on your network. It remembers the last good fix, so your last known position is still available after the GPS is unplugged or Allmap restarts.</p>
+<p>The module only runs while it is started in the Module Manager. Stopped means the GPS's serial port is released and nothing listens on the network.</p>
+
+<h2>Panel</h2>
+<ul>
+  <li><strong>GPS source</strong>:
+    <ul>
+      <li><em>USB GPS</em> - NMEA from a USB GPS at 9600 baud. Found automatically by its USB vendor ID (u-blox, 1546), so it doesn't matter which COM number Windows gives it.</li>
+      <li><em>TTGO GPS (network)</em> - a TTGO GPS board (TTGOgpsBase) sending its fix once a second as a UDP broadcast on port 8267. No wiring to this PC needed - it just has to be on the same network.</li>
+      <li><em>Find device...</em> - lists every serial port plugged in (with manufacturer and USB IDs; u-blox ones are marked <em>likely GPS</em>). Click one to use it for USB GPS, or <em>Reset to auto-detect</em>. Use this when your GPS isn't a u-blox, or auto-detect picks the wrong one.</li>
+    </ul>
+    Both sources run all the time, so switching between them is instant.</li>
+  <li><strong>Grid</strong> - your 6-character Maidenhead grid square in large text at the top: green with a live fix, yellow while a dropped fix is being held, <code>------</code> with no fix.</li>
+  <li><strong>Status</strong> - <em>not connected</em>, <em>connected, no fix (N sats)</em>, or your position and satellites used. The line under it shows the COM port (auto or picked) or the TTGO board's name and battery, the altitude, or why there is no data.</li>
+  <li><strong>Show location</strong> - your live position as a blue X while the GPS has a fix.</li>
+  <li><strong>Show last known location</strong> - the last good fix as a grey dashed X; stays on the map when the GPS is off. Hover it for when it was recorded.</li>
+</ul>
+<ul>
+  <li><strong>Hold last fix if GPS drops</strong> - when the selected GPS loses its fix or stops sending (a flaky network GPS, a tunnel), keep giving its last good position for this long: off, 30 s, 1/2/5/15 minutes, or until a new fix (default 2 minutes). While held, the status line turns yellow and says how long ago the GPS dropped, and the blue X is faded. Other modules (APRS) get the held position too, so they don't drop out with the GPS. When the hold time runs out with no new fix, it reports no fix as usual. Only the selected source's own last fix is held, and holding works right after a restart too (from the saved last fix).</li>
+</ul>
+<p>The checkboxes, hold time and source are saved and come back after a restart.</p>
+
+<h2>Center on my position</h2>
+<p>The crosshair button at the bottom right of the map flies to your live GPS position, or to the last known position when there is no live fix.</p>
+
+<h2>Activity log</h2>
+<p>GPS lock acquired / lost (and disconnects) show in the Activity log under the <em>gps</em> filter. Source and port changes go in the Modules log.</p>
+
+<h2>For other modules</h2>
+<table>
+  <tr><th>Route</th><th>Returns</th></tr>
+  <tr><td><code>GET /api/modules/gps/status</code></td><td>The selected source's <code>active</code>, <code>hasFix</code>, <code>lat</code>, <code>lon</code>, <code>altitude</code>, <code>satellites</code>, <code>held</code> / <code>heldAgeSec</code> (true while bridging a dropout with the last fix), plus both sources, unheld, in <code>usb</code> and <code>network</code></td></tr>
+  <tr><td><code>GET /api/modules/gps/last-known</code></td><td>Last good fix <code>{lat, lon, altitude, satellites, source, timestamp}</code>, or <code>{}</code></td></tr>
+  <tr><td><code>GET /api/modules/gps/time</code></td><td>GPS time from the selected source (USB: NMEA RMC time + date; TTGO: <code>time_utc</code>): <code>{available, offsetMs}</code> where <code>offsetMs</code> = GPS UTC minus the PC clock (positive = PC is behind). Times come in whole seconds and arrive a little late, so each reading only says the offset is within a 1-second window; the last 30 readings are combined and the middle of the window they all agree on is used (<code>windowMs</code> = how wide that still is). Good to a few hundred ms - fine for JS8, not for precision timing. <code>available: false</code> when nothing arrived in the last 10 s.</td></tr>
+</table>
+<p>APRS uses <code>/status</code> when its <em>Position from</em> is set to <em>GPS module</em>. JS8 uses <code>/status</code> for its grid and <code>/time</code> for clock sync.</p>
+<p>Saved in <code>modules/gps/data/</code>: <code>settings.json</code> (source, picked port, checkboxes) and <code>last-fix.json</code> (written at most every 30 s and when the module stops).</p>
+</body>
+</html>

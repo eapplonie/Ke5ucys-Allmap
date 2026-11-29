@@ -1,0 +1,11 @@
+{
+  "id": "adsb",
+  "name": "ADS-B",
+  "entry": "server.js",
+  "publicDir": "public",
+  "routePrefix": "/api/modules/adsb",
+  "panelUrl": "/modules/adsb/panel.html",
+  "scriptUrl": "/modules/adsb/panel.js",
+  "resizable": false,
+  "manualUrl": "/modules/adsb/manual.html"
+}

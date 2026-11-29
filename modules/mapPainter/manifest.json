@@ -1,0 +1,9 @@
+{
+  "id": "mapPainter",
+  "name": "Map Painter",
+  "entry": "server.js",
+  "publicDir": "public",
+  "panelUrl": "/modules/mapPainter/panel.html",
+  "scriptUrl": "/modules/mapPainter/panel.js",
+  "manualUrl": "/modules/mapPainter/manual.html"
+}

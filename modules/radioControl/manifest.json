@@ -1,0 +1,14 @@
+{
+  "id": "radioControl",
+  "name": "Radio Control",
+  "entry": "server.js",
+  "publicDir": "public",
+  "routePrefix": "/api/modules/radioControl",
+  "panelUrl": "/modules/radioControl/panel.html",
+  "scriptUrl": "/modules/radioControl/panel.js",
+  "resizable": false,
+  "manualUrl": "/modules/radioControl/manual.html",
+  "launcherFolders": [
+    { "label": "Open CAT profiles folder", "path": "catProfiles" }
+  ]
+}

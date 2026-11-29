@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Map Painter module manual - Ke5ucy's Allmap</title>
+<style>
+  body { font-family: Segoe UI, Arial, sans-serif; background: #0b1622; color: #cde; max-width: 800px; margin: 0 auto; padding: 24px 20px 60px; line-height: 1.5; }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  h2 { font-size: 16px; color: #66ccff; border-bottom: 1px solid #3a5a78; padding-bottom: 6px; margin-top: 28px; }
+  code { background: #16222f; border: 1px solid #3a5a78; border-radius: 3px; padding: 1px 5px; }
+  a { color: #66ccff; }
+</style>
+</head>
+<body>
+<h1>Map Painter module</h1>
+<p>Part of <a href="/manual.html">Ke5ucy's Allmap</a>.</p>
+
+<h2>What it does</h2>
+<p>Freehand/shape drawing directly on the map - think MS Paint, but anchored to real geographic coordinates so your drawing stays put through pan/zoom instead of being a flat overlay on the screen.</p>
+
+<h2>Drawing a session</h2>
+<ol>
+  <li>Click <strong>Start session</strong>. This disables the map's normal left-click-drag panning so your left-click drags draw instead - the button turns into <strong>End session</strong> while active.</li>
+  <li>Pick a tool (pen, straight line, square, circle, triangle, text, eraser), a color, and a brush size. Text has its own separate size control (slider + linked number input).</li>
+  <li><strong>Middle-mouse button still pans the map</strong> while a session is active - left-click draws, middle-click-drag moves the map around, so you're never stuck unable to reposition without ending the session.</li>
+  <li>Click <strong>End session</strong> when done. If you drew anything, you'll be prompted for:
+    <ul>
+      <li>A name for the session.</li>
+      <li>How many zoom levels OUT from your current zoom it should stay visible (default 5) - zoom out further than that and it hides, so a street-level sketch doesn't clutter a country-level view.</li>
+      <li>How many zoom levels IN it should stay visible (leave blank for no limit, which is the normal choice) - zooming in further never hides a drawing on its own, since more detail is never a reason to hide something you drew.</li>
+    </ul>
+  </li>
+</ol>
+
+<h2>Managing sessions</h2>
+<p>The scrollable session list shows each saved session with its name and current settings, e.g. <code>(zoom 11.4, -5/+&infin;)</code> - the number is the zoom it was drawn at, then its low/high tolerance range. Right-click a session for:</p>
+<ul>
+  <li><strong>Show/Hide</strong> - toggle it on/off regardless of zoom.</li>
+  <li><strong>Center map on</strong> - jump the view to fit the whole drawing.</li>
+  <li><strong>Set zoom level to current</strong> - re-anchor it to whatever zoom you're looking at right now.</li>
+  <li><strong>Set zoom tolerance</strong> - change its low/high visibility range after the fact, same prompts as when it was first saved.</li>
+  <li><strong>Rename</strong> / <strong>Delete</strong>.</li>
+</ul>
+
+<h2>Notes</h2>
+<ul>
+  <li>Strokes are stored as real longitude/latitude, not screen pixels, so they redraw correctly at any pan/zoom (within whatever tolerance that session has).</li>
+  <li>Not yet implemented: undo/redo within an active session, shapes beyond the current set.</li>
+  <li>No network calls of any kind - this module works identically online or offline.</li>
+</ul>
+
+</body>
+</html>

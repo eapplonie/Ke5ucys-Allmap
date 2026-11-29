@@ -1,0 +1,488 @@
+{
+  "name": "Yaesu FT-950",
+  "baudRate": 4800,
+  "stopBits": 2,
+  "pttMethod": "cat",
+  "protocol": "yaesu-ft950",
+  "catCommands": {
+    "format": "ascii-semicolon",
+    "pttOn": "TX1;",
+    "pttOff": "TX0;",
+    "getFrequency": "FA;",
+    "setFrequencyTemplate": "FA{hz:8};",
+    "setFrequencyRange": [
+      30000,
+      56000000
+    ],
+    "getFrequencyB": "FB;",
+    "setFrequencyBTemplate": "FB{hz:8};",
+    "setFrequencyBRange": [
+      30000,
+      56000000
+    ],
+    "autoInfoOn": "AI1;",
+    "autoInfoOff": "AI0;",
+    "getInformation": "IF;",
+    "getMode": "MD0;",
+    "setModeTemplate": "MD0{mode};",
+    "modeValues": {
+      "LSB": "1",
+      "USB": "2",
+      "CW-U": "3",
+      "FM": "4",
+      "AM": "5",
+      "RTTY-L": "6",
+      "CW-L": "7",
+      "DATA-L": "8",
+      "RTTY-U": "9",
+      "DATA-FM": "A",
+      "FM-N": "B",
+      "DATA-U": "C"
+    },
+    "modeRoles": {
+      "data": "DATA-U"
+    },
+    "splitOn": "FT3;",
+    "splitOff": "FT2;",
+    "getSplit": "FT;",
+    "lockOn": "LK1;",
+    "lockOff": "LK0;",
+    "getLock": "LK;",
+    "autoNotchOn": "BC01;",
+    "autoNotchOff": "BC00;",
+    "getAutoNotch": "BC0;",
+    "breakInOn": "BI1;",
+    "breakInOff": "BI0;",
+    "getBreakIn": "BI;",
+    "cwSpotOn": "CS1;",
+    "cwSpotOff": "CS0;",
+    "getCwSpot": "CS;",
+    "keyerOn": "KR1;",
+    "keyerOff": "KR0;",
+    "getKeyer": "KR;",
+    "moxOn": "MX1;",
+    "moxOff": "MX0;",
+    "getMox": "MX;",
+    "narrowOn": "NA01;",
+    "narrowOff": "NA00;",
+    "getNarrow": "NA0;",
+    "nbOn": "NB01;",
+    "nbOff": "NB00;",
+    "getNb": "NB0;",
+    "nrOn": "NR01;",
+    "nrOff": "NR00;",
+    "getNr": "NR0;",
+    "processorOn": "PR1;",
+    "processorOff": "PR0;",
+    "getProcessor": "PR;",
+    "rxClarOn": "RT1;",
+    "rxClarOff": "RT0;",
+    "getRxClar": "RT;",
+    "scanOn": "SC1;",
+    "scanOff": "SC0;",
+    "getScan": "SC;",
+    "txwOn": "TS1;",
+    "txwOff": "TS0;",
+    "getTxw": "TS;",
+    "voxOn": "VX1;",
+    "voxOff": "VX0;",
+    "getVox": "VX;",
+    "txClarOn": "XT1;",
+    "txClarOff": "XT0;",
+    "getTxClar": "XT;",
+    "vfoASelect": "VS0;",
+    "vfoBSelect": "VS1;",
+    "getVfoSelect": "VS;",
+    "swapVfo": "SV;",
+    "vfoAToMemory": "AM;",
+    "memoryToVfoA": "MA;",
+    "bandDownMain": "BD0;",
+    "bandUpMain": "BU0;",
+    "channelUp": "CH0;",
+    "channelDown": "CH1;",
+    "micUp": "UP;",
+    "micDown": "DN;",
+    "qmbStore": "QI;",
+    "qmbRecall": "QR;",
+    "quickSplit": "QS;",
+    "clarClear": "RC;",
+    "getPowerOutput": "PC;",
+    "setPowerOutputTemplate": "PC{value:3};",
+    "setPowerOutputRange": [
+      5,
+      100
+    ],
+    "getSMeter": "SM0;",
+    "getSwrMeter": "RM6;",
+    "getPowerMeter": "RM5;",
+    "getAfGain": "AG0;",
+    "setAfGainTemplate": "AG0{value:3};",
+    "setAfGainRange": [
+      0,
+      255
+    ],
+    "getAttenuator": "RA0;",
+    "setAttenuatorTemplate": "RA0{value:1};",
+    "setClarDownTemplate": "RD{value:4};",
+    "setClarUpTemplate": "RU{value:4};",
+    "getCtcssTone": "CN0;",
+    "setCtcssToneTemplate": "CN0{value:2};",
+    "setCtcssToneRange": [
+      0,
+      49
+    ],
+    "getKeyPitch": "KP;",
+    "setKeyPitchTemplate": "KP{value:2};",
+    "setKeyPitchRange": [
+      0,
+      15
+    ],
+    "getKeySpeed": "KS;",
+    "setKeySpeedTemplate": "KS{value:3};",
+    "setKeySpeedRange": [
+      4,
+      60
+    ],
+    "getMemoryChannel": "MC;",
+    "setMemoryChannelTemplate": "MC{value:3};",
+    "setMemoryChannelRange": [
+      0,
+      117
+    ],
+    "getMicGain": "MG;",
+    "setMicGainTemplate": "MG{value:3};",
+    "setMicGainRange": [
+      0,
+      255
+    ],
+    "getMonitorLevel": "ML1;",
+    "setMonitorLevelTemplate": "ML1{value:3};",
+    "setMonitorLevelRange": [
+      1,
+      255
+    ],
+    "getNbLevel": "NL0;",
+    "setNbLevelTemplate": "NL0{value:3};",
+    "setNbLevelRange": [
+      0,
+      255
+    ],
+    "getNrLevel": "RL0;",
+    "setNrLevelTemplate": "RL0{value:2};",
+    "setNrLevelRange": [
+      1,
+      15
+    ],
+    "getPreamp": "PA0;",
+    "setPreampTemplate": "PA0{value:1};",
+    "getProcLevel": "PL;",
+    "setProcLevelTemplate": "PL{value:3};",
+    "setProcLevelRange": [
+      0,
+      100
+    ],
+    "getRfGain": "RG0;",
+    "setRfGainTemplate": "RG0{value:3};",
+    "setRfGainRange": [
+      0,
+      255
+    ],
+    "getRoofingFilter": "RF0;",
+    "setRoofingFilterTemplate": "RF0{value:1};",
+    "getSquelch": "SQ0;",
+    "setSquelchTemplate": "SQ0{value:3};",
+    "setSquelchRange": [
+      0,
+      255
+    ],
+    "getFilterWidth": "SH0;",
+    "setFilterWidthTemplate": "SH0{value:2};",
+    "setFilterWidthRange": [
+      0,
+      20
+    ],
+    "getVoxDelay": "VD;",
+    "setVoxDelayTemplate": "VD{value:4};",
+    "setVoxDelayRange": [
+      30,
+      3000
+    ],
+    "getVoxGain": "VG;",
+    "setVoxGainTemplate": "VG{value:3};",
+    "setVoxGainRange": [
+      0,
+      100
+    ],
+    "getBreakInDelay": "SD;",
+    "setBreakInDelayTemplate": "SD{value:4};",
+    "setBreakInDelayRange": [
+      0,
+      3000
+    ],
+    "getSMeterCal": {
+      "unit": "S",
+      "source": "Hamlib FT950_STR_CAL; value = dB relative to S9",
+      "points": [
+        [
+          0,
+          -54
+        ],
+        [
+          12,
+          -48
+        ],
+        [
+          27,
+          -42
+        ],
+        [
+          40,
+          -36
+        ],
+        [
+          55,
+          -30
+        ],
+        [
+          65,
+          -24
+        ],
+        [
+          80,
+          -18
+        ],
+        [
+          95,
+          -12
+        ],
+        [
+          112,
+          -6
+        ],
+        [
+          130,
+          0
+        ],
+        [
+          150,
+          10
+        ],
+        [
+          172,
+          20
+        ],
+        [
+          190,
+          30
+        ],
+        [
+          220,
+          40
+        ],
+        [
+          240,
+          50
+        ],
+        [
+          255,
+          60
+        ]
+      ]
+    },
+    "getPowerMeterCal": {
+      "unit": "W",
+      "source": "Hamlib FT950_RFPOWER_METER_CAL (from FLRig, W1HKJ); [0,0] anchor added here as in the FTDX10 profile",
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          10,
+          0.8
+        ],
+        [
+          50,
+          8
+        ],
+        [
+          100,
+          26
+        ],
+        [
+          150,
+          54
+        ],
+        [
+          200,
+          92
+        ],
+        [
+          250,
+          140
+        ]
+      ]
+    },
+    "setBandTemplate": "BS{value};",
+    "setBandValues": {
+      "160m": "00",
+      "80m": "01",
+      "40m": "03",
+      "30m": "04",
+      "20m": "05",
+      "17m": "06",
+      "15m": "07",
+      "12m": "08",
+      "10m": "09",
+      "6m": "10"
+    },
+    "tunerOn": "AC001;",
+    "tunerOff": "AC000;",
+    "getTuner": "AC;",
+    "tuneStart": "AC002;",
+    "setAttenuatorValues": {
+      "Off": "0",
+      "6 dB": "1",
+      "12 dB": "2",
+      "18 dB": "3"
+    },
+    "setPreampValues": {
+      "IPO": "0",
+      "AMP 1": "1",
+      "AMP 2": "2"
+    }
+  },
+  "notes": "Built from the FTDX10 profile (same command family, same controls and layout) and changed only where the FT-950 differs. Sources: Yaesu/Vertex Standard FT-950 CAT Operation Reference Book (2007; read from the ManualsLib copy) and Hamlib's ft950 backend (rigs/yaesu/ft950.c/.h, newcat.c valid-command table and FT-950 branches). Differences from the FTDX10: FA/FB are 8 digits, 30 kHz - 56 MHz; no PSK / DATA-FM-N / AM-N modes; split is FT (FT3 = transmit on VFO-B, FT2 = VFO-A; FT; answers FT0/FT1) - there is no ST command; speech processor PR1 on / PR0 off (PR2 = parametric mic EQ, which a read also shows as on); no FN (fine tuning), BA/BM (VFO-B <-> memory), ZI (zero-in), AO (AMC) or AV (anti-VOX is menu 117); CN0 + 2-digit CTCSS tone number 00-49; KP 00-15 = 300-1050 Hz in 50 Hz steps; VD and SD are 4-digit milliseconds (VOX delay 30-3000, break-in delay 0000 = full break-in, 30-3000); SH width index 00-20 (Hamlib's FT-950 SSB table; CW uses 00-13; not readable in AM/FM); RA attenuator off/6/12/18 dB; MC 000-117; BS has no 60 m code. Ranges marked as inferred from the manual's text layout (MG 000-255, ML 001-255, NL 000-255, SQ 000-255) should be checked on the radio. IF answer is 26 characters (8-digit frequency); Radio Control's status parser handles both lengths. Serial: the FT-950 has an RS-232 CAT jack only (no USB), so it needs a straight (not null-modem) serial cable or a USB-serial adapter. CAT BAUD RATE is menu 026 (4800 default / 9600 / 19200 / 38400) and must match the baud rate here; 8 data bits, no parity, 2 stop bits (Hamlib's FT-950 caps). Menu 027 CAT TIME-OUT TIMER default 10 ms; menu 028 CAT RTS default OFF - leave it OFF (with it ON the radio stops sending unless the PC raises RTS). PTT is CAT (TX1/TX0). Meters: SM0 S-meter, RM5 power, RM6 SWR (0-255); S-meter and power calibration from Hamlib's FT-950 tables; Hamlib has no FT-950 SWR calibration, so SWR shows raw.",
+  "openControls": [
+    "setPowerOutput",
+    "setAfGain",
+    "setFilterWidth",
+    "setRfGain",
+    "split",
+    "tuner",
+    "tuneStart"
+  ],
+  "labels": {
+    "ptt": "PTT",
+    "lock": "Lock",
+    "split": "Split",
+    "vfoASelect": "VFO-A",
+    "vfoBSelect": "VFO-B",
+    "swapVfo": "Swap VFO A/B",
+    "tuner": "Tuner",
+    "tuneStart": "Tune"
+  },
+  "bands": [
+    {
+      "name": "160m",
+      "lo": 1800000,
+      "hi": 2000000
+    },
+    {
+      "name": "80m",
+      "lo": 3500000,
+      "hi": 4000000
+    },
+    {
+      "name": "40m",
+      "lo": 7000000,
+      "hi": 7300000
+    },
+    {
+      "name": "30m",
+      "lo": 10100000,
+      "hi": 10150000
+    },
+    {
+      "name": "20m",
+      "lo": 14000000,
+      "hi": 14350000
+    },
+    {
+      "name": "17m",
+      "lo": 18068000,
+      "hi": 18168000
+    },
+    {
+      "name": "15m",
+      "lo": 21000000,
+      "hi": 21450000
+    },
+    {
+      "name": "12m",
+      "lo": 24890000,
+      "hi": 24990000
+    },
+    {
+      "name": "10m",
+      "lo": 28000000,
+      "hi": 29700000
+    },
+    {
+      "name": "6m",
+      "lo": 50000000,
+      "hi": 54000000
+    }
+  ],
+  "descriptions": {
+    "ptt": "Keys the transmitter.",
+    "lock": "Locks the main tuning dial so it can't be bumped by accident.",
+    "split": "Split operation - transmit on a different frequency than you receive (VFO-B), for working pileups.",
+    "autoNotch": "Automatically notches out a steady interfering tone.",
+    "breakIn": "CW break-in.",
+    "cwSpot": "Keys a short sidetone to help zero-beat your CW transmit frequency to a received signal.",
+    "keyer": "Internal CW keyer.",
+    "mox": "Manual transmit - keys the radio without VOX or a PTT line.",
+    "narrow": "Narrows the receive filter to cut down adjacent interference.",
+    "nb": "Noise blanker - reduces impulse noise (ignition, etc.).",
+    "nr": "Noise reduction (DSP) - reduces background hiss/static.",
+    "processor": "Speech processor - boosts average transmit audio level (PR1 on, PR0 off).",
+    "rxClar": "RIT (Receiver Incremental Tuning) - shifts only your receive frequency, transmit stays put.",
+    "txClar": "XIT (Transmitter Incremental Tuning) - shifts only your transmit frequency, receive stays put.",
+    "scan": "Scans through frequencies or memory channels automatically.",
+    "txw": "TX watch - lets you hear your own transmitted audio in the receiver.",
+    "vox": "Voice-activated transmit - keys the radio automatically when you speak.",
+    "swapVfo": "Swaps VFO-A and VFO-B frequencies.",
+    "vfoASelect": "Selects VFO-A as the active VFO.",
+    "vfoBSelect": "Selects VFO-B as the active VFO.",
+    "clarClear": "Resets the RIT/XIT offset back to zero.",
+    "ctcssTone": "CTCSS tone frequency for repeater access.",
+    "filterWidth": "Receive filter bandwidth.",
+    "qmbStore": "Quick Memory Bank - stores a one-touch frequency bookmark.",
+    "qmbRecall": "Quick Memory Bank - recalls the one-touch frequency bookmark.",
+    "quickSplit": "One-touch split operation shortcut.",
+    "bandDownMain": "Jumps to the previous ham band.",
+    "bandUpMain": "Jumps to the next ham band.",
+    "channelUp": "Steps to the next memory channel.",
+    "channelDown": "Steps to the previous memory channel.",
+    "micUp": "Simulates the microphone's UP button.",
+    "micDown": "Simulates the microphone's DOWN button.",
+    "memoryToVfoA": "Recalls a stored memory channel into VFO-A.",
+    "vfoAToMemory": "Stores the current VFO-A frequency into a memory channel.",
+    "powerOutput": "Transmit power output setting.",
+    "afGain": "Audio (volume) gain.",
+    "rfGain": "RF gain - receiver sensitivity/attenuation.",
+    "micGain": "Microphone gain level.",
+    "squelch": "Squelch threshold - mutes receive audio below this signal level.",
+    "monitorLevel": "Sidetone/monitor volume level.",
+    "voxGain": "VOX sensitivity.",
+    "voxDelay": "VOX hang delay before dropping back to receive, in milliseconds (30-3000).",
+    "keyPitch": "CW sidetone pitch: 0 = 300 Hz up to 15 = 1050 Hz, 50 Hz steps.",
+    "keySpeed": "CW keyer speed (WPM).",
+    "memoryChannel": "Which memory channel number is selected.",
+    "breakInDelay": "CW break-in hang delay in milliseconds (0 = full break-in, 30-3000).",
+    "clarUp": "Clarifier offset step up.",
+    "clarDown": "Clarifier offset step down.",
+    "attenuator": "RF attenuator level - reduces front-end gain for very strong signals.",
+    "roofingFilter": "Selects the roofing (IF) filter bandwidth.",
+    "preamp": "Preamp/IPO setting - boosts or bypasses receiver front-end gain.",
+    "sMeter": "Received signal strength.",
+    "swrMeter": "Antenna match (SWR) - keep this low while transmitting.",
+    "powerMeter": "Actual transmit power output being measured right now.",
+    "mode": "Operating mode (USB/LSB/CW/FM/AM/etc.).",
+    "frequency": "VFO-A frequency.",
+    "frequencyB": "VFO-B frequency.",
+    "tuner": "Built-in antenna tuner: ON = in line, OFF = bypassed (CAT AC00x).",
+    "tuneStart": "Start a tune with the built-in antenna tuner - the radio transmits a carrier while it tunes. Press again to stop tuning (CAT AC002)."
+  }
+}

@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Ke5ucy's Allmap Manual</title>
+<style>
+  body { font-family: Segoe UI, Arial, sans-serif; background: #0b1622; color: #cde; max-width: 800px; margin: 0 auto; padding: 24px 20px 60px; line-height: 1.5; }
+  h1 { font-size: 26px; margin-bottom: 4px; }
+  h2 { font-size: 18px; color: #66ccff; border-bottom: 1px solid #3a5a78; padding-bottom: 6px; margin-top: 36px; }
+  h3 { font-size: 14px; color: #8fa8bd; margin-top: 20px; }
+  code { background: #16222f; border: 1px solid #3a5a78; border-radius: 3px; padding: 1px 5px; }
+  a { color: #66ccff; }
+  pre { background:#16222f; border:1px solid #3a5a78; border-radius:4px; padding:10px 12px; overflow-x:auto; }
+
+  .tabBar { display: flex; flex-wrap: wrap; gap: 6px; margin: 20px 0 0; border-bottom: 1px solid #3a5a78; padding-bottom: 10px; position: sticky; top: 0; background: #0b1622; z-index: 1; }
+  .tabBtn {
+    background: #16222f; color: #8fa8bd; border: 1px solid #3a5a78; border-radius: 4px;
+    padding: 6px 14px; font-size: 13px; cursor: pointer; font-family: inherit;
+  }
+  .tabBtn.active { background: #1f3850; color: #66ccff; border-color: #66ccff; }
+  .tabPanel { display: none; }
+  .tabPanel.active { display: block; }
+  .tabPanel h2:first-child { margin-top: 24px; }
+</style>
+</head>
+<body>
+<h1>Ke5ucy's Allmap - Manual</h1>
+<p>Ke5ucy's Allmap.</p>
+
+<div class="tabBar">
+  <button class="tabBtn" data-tab="install">Install &amp; Update</button>
+  <button class="tabBtn" data-tab="launcher">Launcher</button>
+  <button class="tabBtn" data-tab="map">The Map</button>
+  <button class="tabBtn" data-tab="panels">Panels</button>
+  <button class="tabBtn" data-tab="logs">Logs</button>
+  <button class="tabBtn" data-tab="modules">Modules</button>
+  <button class="tabBtn" data-tab="config">Settings &amp; Data</button>
+</div>
+
+<div class="tabPanel" id="tab-install">
+<h2 id="install">Install &amp; Update</h2>
+<p>Releases are on GitHub, each with two setup files. Both have the same screens and choices:</p>
+<ul>
+  <li><strong>Ke5ucy's Allmap Setup.exe</strong> (about 32 MB) - the online setup. It carries the program, and downloads Node.js (from nodejs.org) and, only if Windows doesn't have it, the .NET 8 Desktop Runtime (from Microsoft) while installing.</li>
+  <li><strong>Ke5ucy's Allmap Setup Full.exe</strong> (about 107 MB) - everything inside, no internet needed. The one to keep on a drive.</li>
+</ul>
+<h3>What setup asks</h3>
+<ul>
+  <li><strong>Modules</strong> - tick the ones you want. All are ticked to start with.</li>
+  <li><strong>Radio profiles</strong> - the CAT profiles Radio Control can use (FT-817, FT-857, FT-891, FT-950, FT-991A, FTDX10, QDX, (tr)uSDX). They only matter if Radio Control is ticked; setup warns if it isn't.</li>
+  <li><strong>USB drivers</strong> - all unticked to start with. Windows 10/11 sets up most USB-serial chips by itself, so tick one only if a radio or cable doesn't show up as a COM port:
+    <ul>
+      <li>RTL-SDR dongle: Zadig, which installs the WinUSB driver the dongle needs. Setup can open it at the end (plug the dongle in first, pick it in the list, choose WinUSB, click Install). It also gets a Start menu entry for later.</li>
+      <li>Silicon Labs CP210x: Yaesu FTDX10 / FT-991A / FT-891, DigiRig.</li>
+      <li>FTDI: many CAT and programming cables.</li>
+      <li>WCH CH340 / CH343: (tr)uSDX and low-cost cables.</li>
+      <li>Prolific PL2303: older CAT and GPS cables.</li>
+    </ul>
+  </li>
+  <li>A desktop shortcut (optional). The Start menu entry is always made.</li>
+</ul>
+<p>The program goes in <code>C:\Program Files\Ke5ucy's Allmap</code> by default, with its own copy of Node.js in the <code>node</code> folder (nothing is installed system-wide apart from the .NET runtime, when missing). Settings, logs and maps are kept inside the program folder, so setup makes that folder writable for normal users. Only a small base map is included (world plus a US overview, about 11 MB); everything closer is fetched and cached while online (see The Map), or get the whole planet separately.</p>
+<h3>Running setup again</h3>
+<p>When Ke5ucy's Allmap is already installed, setup offers:</p>
+<ul>
+  <li><strong>Update</strong> - installs this version over the old one with the same choices as before. Everything you made is kept: settings, logs, heard stations, known grids, radio setups, cached map tiles, <code>planet.pmtiles</code>, and the map and airport data. Base map and data files are only put in when they're missing, never replaced.</li>
+  <li><strong>Change</strong> - shows the module, radio-profile and driver lists again. Unticking a module removes its program files but keeps its data (moved to <code>removed-module-data</code>); ticking it again later puts the data back. Unticking a radio profile removes that profile file only.</li>
+  <li><strong>Uninstall</strong> - same as uninstalling from Windows Settings.</li>
+</ul>
+<p>Setup stops the launcher and server first if they're running from that install folder (nothing else is touched).</p>
+<h3>Uninstall</h3>
+<p>Asks first, with one box: <em>Also delete my data</em>, unticked. Unticked, the program is removed and your data stays in the install folder, ready for a later reinstall. Ticked, the whole folder goes, including downloaded maps. (A silent uninstall, <code>unins000.exe /VERYSILENT</code>, keeps data unless <code>/DELETEDATA</code> is added.)</p>
+<h3>Updates from the launcher</h3>
+<p>The launcher looks at the latest GitHub release each time it opens. If it's newer than the installed version (<code>VERSION.txt</code>), the "Check for update" button turns green and shows the new version. Clicking it (or clicking "Check for update" any time) downloads the online setup, stops the server, closes the launcher and runs setup in Update mode. No internet, nothing shown.</p>
+<h3>Building the setup files</h3>
+<p><code>installeruild.ps1</code> builds both. It compiles the launcher and the audio helper, copies a clean program tree to <code>installer\stage</code> (no settings, logs, module data, map caches or your repeater export), installs the production <code>node_modules</code>, then runs Inno Setup (<code>installerllmap.iss</code>) twice. The files end up in <code>installer\output</code>. Needs the .NET 8 SDK, Node.js, Inno Setup 6, and <code>installer\cache</code> holding <code>node.exe</code>, <code>windowsdesktop-runtime-8-win-x64.exe</code>, <code>zadig.exe</code> and the <code>drivers</code> folder. Changing the Node.js version means updating <code>NodeUrl</code>/<code>NodeSha</code> in <code>allmap.iss</code> and <code>cache
+ode.exe</code> together. The version number comes from <code>VERSION.txt</code>; tag the GitHub release with the same number (e.g. <code>v0.1.0</code>).</p>
+</div>
+
+<div class="tabPanel" id="tab-launcher">
+<h2 id="launcher">Launcher</h2>
+<p><code>Ke5ucy's Allmap.exe</code> is the only executable - it opens the launcher window and does nothing else automatically. The launcher:</p>
+<ul>
+  <li>Starts/stops the webserver on the port you set (default 3100), using the Node.js copy in the install's <code>node</code> folder (a copy without one uses the system's Node.js).</li>
+  <li>"Start in offline mode" - sets the mode the server starts in. It always wins over the mode saved from the map's Online/Offline button last session; that button still switches modes live once running.</li>
+  <li>Shows an "Open the map" link once running.</li>
+  <li>Data card: "Open map data folder" (the <code>public/</code> folder - pmtiles, libs, fonts) and "Open config folder" (<code>config/</code> - settings and logs), opened directly in Explorer.</li>
+  <li>Module folder buttons (Data card, under Export/Import): one per <code>launcherFolders</code> entry in any module's <code>manifest.json</code> (e.g. Radio Control's "Open CAT profiles folder"). The launcher has no code for any specific module - delete a module and its buttons go with it. Two per row; the card and window grow to fit.</li>
+  <li>Export/Import buttons for settings and map data (see Settings &amp; Data).</li>
+  <li>Modules card: a checkbox per module, scanned directly from the <code>modules/</code> folder - never a live API call. Any folder under <code>modules/</code> shows up here, with no <code>manifest.json</code> or install step required; a manifest's <code>id</code>/<code>name</code> are used for display if present, otherwise the folder name is used. This is launch configuration, not a live control - the checkboxes are locked (can't be changed) while the server is running, since a running server already decided at boot which modules to load. Shows "No modules loaded." when the folder is empty.</li>
+  <li>"Check for update" - see Install &amp; Update. Turns green by itself when a newer release is out.</li>
+  <li>"Manual" button - opens this page directly as a local file, whether or not the server is running.</li>
+</ul>
+</div>
+
+<div class="tabPanel" id="tab-map">
+<h2 id="map">The Map</h2>
+<p>Offline vector tiles (OpenStreetMap-derived, via Protomaps/PMTiles) - world, US overview, and one bundled street-level extract. No internet needed at runtime for the map itself.</p>
+
+<h3>Map panel (top-right)</h3>
+<ul>
+  <li><strong>Theme</strong> - dark or light.</li>
+  <li><strong>Show street details</strong> - toggles the one bundled high-detail street-level extract on/off. Check <code>public/maps/</code> for the actual file to see which area it covers.</li>
+  <li><strong>Show water / parks / buildings / street-place labels</strong> - per-category layer toggles.</li>
+  <li><strong>Show airports</strong> - click an airport icon on the map for its radio frequencies (real OurAirports/FAA data).</li>
+  <li><strong>Show runways</strong> - labeled runway lines for airports in view.</li>
+  <li><strong>Show FM repeaters</strong> - click a repeater icon for its frequency/tone/simplex info (your own RepeaterBook export).</li>
+  <li><strong>Right-click in an airport or repeater popup</strong> - right-click a frequency row in an airport popup, or anywhere on a repeater popup, for actions that modules add (e.g. Map Auto Tune's "Auto tune &lt;radio&gt;"). With no such module running, right-click does nothing new.</li>
+  <li>Each of the three above has its own color picker, plus a "Reset colors" link.</li>
+  <li><strong>Logs</strong> section - show/hide checkboxes for the Activity/Server/Modules panels below.</li>
+  <li><strong>Scale</strong> section - UI scale slider+number (80-200%), persisted.</li>
+</ul>
+
+<h3>Online/Offline mode</h3>
+<p>The red/green button at the bottom of the map toggles live, independent of the launcher's launch-time checkbox. When offline, no module's online option is allowed to make network calls.</p>
+
+<h3>Updated map tiles (keeping the map up to date)</h3>
+<p>Zooming into an area while online fetches real, current detail from Protomaps' daily build and caches it to a real file under <code>public/maps/live-cache/</code> - that spot's update stays available offline afterward (no re-fetch, no expiry), and quietly refreshes again in the background each time you're online and revisit it (see <code>maptiles.js</code>). This layer is always part of the map, online or offline, and whether or not you have a <code>planet.pmtiles</code> (below) - it's painted on top, so a cached update always wins over the older bundled/planet data for that spot. Only tiles you've actually looked at get cached, one at a time - there's no bulk pre-fetch built in yet.</p>
+<p>Without this, any offline base layer (the bundled extracts, or a downloaded <code>planet.pmtiles</code>) is frozen at whatever day it was made - new roads etc. would never show up. This is what keeps it current.</p>
+
+<h3>Getting the whole planet instead (not shipped with the app)</h3>
+<p>Protomaps' full daily build - every zoom level, the whole planet - is a single file, roughly 100-140GB. It is NOT bundled with Allmap (far too large to ship), but you can download it yourself and Allmap uses it automatically once it's in place:</p>
+<ol>
+  <li>Check the current build's address: <code>GET /api/maptiles/current</code> (while the server is running) returns <code>{"url": "https://build.protomaps.com/&lt;date&gt;.pmtiles"}</code>.</li>
+  <li>Download that URL directly to <code>public/maps/planet.pmtiles</code> - e.g. from a command prompt/PowerShell in the Allmap folder: <code>curl -L -o public/maps/planet.pmtiles https://build.protomaps.com/&lt;date&gt;.pmtiles</code> (substitute the real date from step 1). This takes a long time regardless of connection speed - it's a ~100GB+ file - and needs that much free disk space. If the download gets interrupted partway, resume it with <code>curl -L -C - -o public/maps/planet.pmtiles https://build.protomaps.com/&lt;date&gt;.pmtiles</code> instead of starting over.</li>
+  <li>Restart the server. It's detected automatically (a plain HEAD request checks for the file) and wired in as a full-detail offline source - no further setup needed. It stays frozen at whatever day you downloaded it; re-download and replace the file to update it. The updated-tile layer above still keeps individual spots current in the meantime.</li>
+</ol></div>
+
+<div class="tabPanel" id="tab-panels">
+<h2 id="panels">Panels</h2>
+<p>Every panel (Map, Activity, Server, Modules, Module Manager, and any module panel) can be:</p>
+<ul>
+  <li><strong>Collapsed</strong> - click the arrow in its header. A collapsed panel shows just its title line, nothing else.</li>
+  <li><strong>Moved</strong> - drag anywhere else in its header. Panels snap ("stick") to each other's edges within 10px. A panel can never end up off-screen or behind a scrollbar - there is no page scrollbar, ever.</li>
+</ul>
+<p>Most panels (Map, Module Manager, and any module panel by default) have a fixed width - one of 280px/320px/440px - and can't be resized at all. Only the three log panels (Activity, Server, Modules) can be resized (drag the bottom-right corner, both directions) and have a reset-size icon next to the collapse arrow. A module can opt into this by setting <code>"resizable": true</code> in its <code>manifest.json</code>. Only an actual drag of that corner changes a panel's saved size - nothing else (reload, content changes, collapsing) can.</p>
+<p>Position, collapsed state, and (for resizable panels) size all persist server-side (<code>config/settings.json</code>), so they survive a reload and are the same for whoever connects.</p>
+
+<h3>Module Manager panel</h3>
+<p>Lists every module the server actually loaded at boot. Each row has a <strong>Stop</strong>/<strong>Start</strong> button (live, takes effect immediately - a stopped module's routes 404 and its panel/script won't load on the next reload) and a <strong>Hide</strong>/<strong>Show</strong> button next to it, which just toggles that module's own panel's visibility on the page without touching whether it's running. Hide/Show state persists per-module. A module with no panel gets no Hide/Show button.</p>
+</div>
+
+<div class="tabPanel" id="tab-logs">
+<h2 id="logs">Logs</h2>
+<ul>
+  <li><strong>Activity</strong> - activity events. Every module gets its own filter checkbox here (built automatically from whatever sources have actually logged something), to show/hide just that module's activity. All activity is always recorded regardless of the checkboxes - this only filters the view.</li>
+  <li><strong>Server</strong> - this process's own console output. Not filterable.</li>
+  <li><strong>Modules</strong> - config changes and errors/issues from modules, including a module's folder failing to load (no/bad <code>manifest.json</code>, missing required fields, or a failed entry file). Not filterable, not mixed with Activity or Server.</li>
+</ul>
+</div>
+
+<div class="tabPanel" id="tab-modules">
+<h2 id="modules">Building a module</h2>
+<p>A module is a folder under <code>modules/</code>. Nothing else in Allmap needs to be edited to add one - <code>moduleloader.js</code> scans <code>modules/</code> at startup and auto-mounts anything it finds with a valid <code>manifest.json</code>.</p>
+<p>A folder with no <code>manifest.json</code> (or a malformed one, or one missing <code>id</code>/<code>entry</code>) still shows up as a checkbox in the launcher and Module Manager, but can't actually be loaded - the server logs a clear error to the Server console and the Modules log explaining why, instead of silently skipping it.</p>
+
+<h3>manifest.json</h3>
+<p>There's no manifest field for "has an online option" - it's a code requirement, not a declared one. If your module makes any outbound network call at all, see <a href="#modules">Offline mode</a> below before writing it - it's required, not optional, since this project is mainly built for offline use.</p>
+<pre>{
+  "id": "myModule",           // used to build default routes/paths
+  "name": "My Module",        // display name, shown in the Module Manager/launcher
+  "entry": "server.js",       // file in this folder that exports an Express router
+  "publicDir": "public",      // optional - static assets, served at /modules/&lt;id&gt;/
+  "routePrefix": "/api/modules/myModule", // optional - defaults to /api/modules/&lt;id&gt;
+  "panelUrl": "/modules/myModule/panel.html", // optional - an HTML fragment to inject into the map page
+  "scriptUrl": "/modules/myModule/panel.js",  // optional - your own JS, injected as a &lt;script&gt; tag
+  "resizable": false,         // optional - true gives your panel free resize + a reset-size icon
+  "manualUrl": "/modules/myModule/manual.html" // optional - your own usage docs; shown as a "Manual" link in the Module Manager panel. Write actual user-facing usage docs here, not dev notes - see modules/adsb/public/manual.html or modules/mapPainter/public/manual.html for the expected style/depth.
+  "launcherFolders": [        // optional - "open folder" buttons on the launcher's Data card
+    { "label": "Open my data folder", "path": "data" } // path is relative to THIS module's folder; anything resolving outside it is ignored
+  ]
+}</pre>
+
+<h3>entry (server.js)</h3>
+<p>Export a plain Express router:</p>
+<pre>const express = require('express');
+const router = express.Router();
+
+router.get('/ping', (req, res) =&gt; res.json({ ok: true }));
+
+module.exports = router;</pre>
+<p>It's mounted at your <code>routePrefix</code>. Every request to it (and to your <code>publicDir</code> static files) passes through a gate that checks whether the module is currently enabled - if it's stopped (via the Module Manager panel or the launcher), every route 404s automatically. You don't need to check this yourself.</p>
+
+<h3>panelUrl (your panel)</h3>
+<p>A plain HTML fragment. If its root element has <code>class="floatPanel"</code> and an <code>id</code>, it's automatically wired into the same drag/collapse/(optional resize)/viewport-clamp/persist system every other panel uses - match the existing markup pattern (a <code>&lt;h2&gt;</code> header with a <code>&lt;span class="collapseArrow"&gt;</code>, a <code>.floatPanelBody</code> wrapper) so it looks and behaves consistently. Your fragment can have more than one top-level element - e.g. the panel itself plus a separate right-click context menu div - both get added to the page.</p>
+
+<h3>scriptUrl (your JS)</h3>
+<p>Runs in the same document as the map page, so it can reach the global <code>map</code> (the MapLibre GL instance) directly:</p>
+<pre>if (window.map) start();
+else window.addEventListener('allmap:mapReady', start);
+
+function start() {
+  var map = window.map;
+  // map.getCanvasContainer(), map.project(), map.on('move', ...), etc.
+}</pre>
+<p>Fetch your own module's API with <code>fetch('/api/modules/myModule/...')</code> (or whatever <code>routePrefix</code> you declared).</p>
+
+<h3>No panel</h3>
+<p>A module doesn't need a panel: leave out <code>panelUrl</code> and give only a <code>scriptUrl</code> (it still needs an <code>entry</code> - an empty Express router is fine). The Module Manager shows no Hide/Show button for a module without a panel. Example: <code>modules/mapAutoTune/</code>.</p>
+
+<h3>Popup right-click actions</h3>
+<p>The map's airport and repeater popups have a right-click menu that modules fill. Right-clicking a frequency row in an airport popup, or anywhere on a repeater popup, asks every registered provider for menu items. With no provider registered, right-click on a popup does nothing new.</p>
+<pre>window.allmapPopupActions.register(function (ctx) {
+  // ctx.kind === 'airportFrequency':
+  //   { mhz, type, description, airport: { ident, name, lat, lon } }
+  // ctx.kind === 'repeater':
+  //   { repeater: { call, city, county, state, outFreq, inFreq,
+  //                 offset, simplex, tone, tsq, lat, lon } }
+  if (ctx.kind !== 'repeater') return [];
+  return [{ label: 'Do something', title: 'hover text', disabled: false,
+            run: function () { /* ... */ } }];
+  // a Promise of the same array is fine too
+});</pre>
+
+<h3>Logging</h3>
+<p>Three separate logs exist - don't write your own. From your <code>server.js</code>:</p>
+<pre>const activitylog = require('../../activitylog'); // base/activitylog.js
+const moduleslog = require('../../moduleslog');   // base/moduleslog.js
+
+activitylog.log('myModule', 'activity-type', 'human-readable detail'); // shows in the Activity panel, filterable
+moduleslog.log('myModule', 'config', 'Setting changed');               // config changes
+moduleslog.log('myModule', 'error', 'Something went wrong');           // errors/issues</pre>
+<p>Activity entries automatically get their own filter checkbox in the Activity panel - no base code change needed, it's built from whatever <code>source</code> values actually show up.</p>
+
+<h3>Persistent data</h3>
+<p>Keep your module's persistent data in its own <code>modules/&lt;id&gt;/data/</code> folder - nothing module-specific belongs anywhere outside your module's own folder. See Map Painter's <code>server.js</code> for the pattern (<code>path.join(__dirname, 'data')</code>).</p>
+
+<h3>Offline mode - REQUIRED for any module with an online option</h3>
+<p>This whole project is mainly built for offline use. If your module makes any outbound network call of its own - fetching a live API, checking for a device firmware update, anything that isn't talking to Allmap's own server on localhost - it MUST check offline mode first and skip that call entirely when offline is on. Not "fail gracefully if the request times out" - the request must never be attempted at all. This applies the same whether the call comes from your frontend <code>scriptUrl</code> or your backend <code>entry</code> router.</p>
+<p>From a backend route (<code>server.js</code>), use the shared <code>offlinecheck.js</code> helper directly - it reads <code>config/settings.json</code> fresh on every call (not a cached value, not a live HTTP round-trip), so it's always current and cheap to check on every request:</p>
+<pre>const { isOffline } = require('../../offlinecheck');
+
+router.get('/some-online-thing', async (req, res) =&gt; {
+  if (isOffline()) return res.json([]); // never even attempt the network call
+  const data = await fetch('https://example.com/api/...');
+  // ...
+});</pre>
+<p>From frontend JS (<code>scriptUrl</code>), use the base API instead - a plain HTTP round-trip, fine for a one-off check before deciding whether to even start polling an online endpoint:</p>
+<pre>fetch('/api/mode').then(r =&gt; r.json()).then(mode =&gt; {
+  if (!mode.offline) startPollingOnlineThing();
+});</pre>
+<p><strong>How to actually test this</strong> (don't just assume it works): click the online/offline mode button (bottom of the map) to switch to offline, then exercise your module's online option and confirm nothing happens - watch the Server/Modules log panels for any outbound-request errors, or open your browser's devtools Network tab and confirm no request to anything outside <code>localhost</code> fires. The ADS-B module's own <code>/online</code> route (adsb.lol) and the base map's live-tile proxy (<code>maptiles.js</code>) both do this - use either as a working reference.</p>
+
+<h3>Base APIs available to any module</h3>
+<ul>
+  <li><code>GET/POST /api/settings</code> - the shared settings store (read/write your own keys into it if you need persistence beyond what's in your own <code>modules/&lt;id&gt;/data/</code>).</li>
+  <li><code>GET/POST /api/mode</code> - offline flag.</li>
+  <li><code>GET /api/modules</code> - list of modules the server actually loaded at boot and their running state.</li>
+</ul>
+
+<h3>Installed module docs</h3>
+<p>Each installed module ships its own manual, not duplicated here - open it from the <strong>Manual</strong> link next to that module's row in the Module Manager panel. <a href="/modules/adsb/manual.html" target="_blank">ADS-B</a> &middot; <a href="/modules/mapPainter/manual.html" target="_blank">Map Painter</a>.</p>
+</div>
+
+<div class="tabPanel" id="tab-config">
+<h2 id="config">Settings &amp; data</h2>
+<p>Everything - theme, colors, toggles, panel positions, offline mode - auto-saves to <code>config/settings.json</code> the moment it changes. Nothing needs a manual save.</p>
+<p>Export/Import (from the launcher's Data card):</p>
+<ul>
+  <li><strong>Export settings</strong> / <strong>Import settings</strong> - back up or restore <code>config/settings.json</code> as a single file.</li>
+  <li><strong>Export map data</strong> / <strong>Import map data</strong> - back up or restore the whole <code>public/</code> folder (pmtiles, libs, fonts) as a zip.</li>
+</ul>
+
+<h3>Updating airport and FM repeater data</h3>
+<p>Airport/runway/frequency and FM repeater data are plain CSV files loaded into memory once at server startup (<code>airports.js</code>/<code>repeaters.js</code>) - there's no live lookup, no auto-update, and no network call for these at runtime. To get newer data, replace the files below and restart the server.</p>
+<table style="width:100%; border-collapse:collapse; font-size:12px; margin-top:8px;">
+  <tr style="border-bottom:1px solid #3a5a78;"><th style="text-align:left; padding:4px;">File</th><th style="text-align:left; padding:4px;">Source</th></tr>
+  <tr style="border-bottom:1px solid #1a2a38;"><td style="padding:4px;"><code>data/airports.csv</code></td><td style="padding:4px;">OurAirports' full open database - <a href="https://ourairports.com/data/" target="_blank">ourairports.com/data/</a>, download <code>airports.csv</code> directly.</td></tr>
+  <tr style="border-bottom:1px solid #1a2a38;"><td style="padding:4px;"><code>data/airport-frequencies.csv</code></td><td style="padding:4px;">Same OurAirports page - download <code>airport-frequencies.csv</code>.</td></tr>
+  <tr style="border-bottom:1px solid #1a2a38;"><td style="padding:4px;"><code>data/runways.csv</code></td><td style="padding:4px;">Same OurAirports page - download <code>runways.csv</code>.</td></tr>
+  <tr style="border-bottom:1px solid #1a2a38;"><td style="padding:4px;"><code>data/faa/FRQ.csv</code></td><td style="padding:4px;">FAA's 28-day NASR data subscription - <a href="https://www.faa.gov/air_traffic/flight_info/aeronav/aero_data/NASR_Subscription/" target="_blank">faa.gov NASR Subscription</a>. Download the current cycle's CSV data package, unzip it, and pull just <code>FRQ.csv</code> out - it has more complete per-sector frequencies for US fields than OurAirports alone. US-only; outside the US, OurAirports' own frequency data is all there is.</td></tr>
+  <tr><td style="padding:4px;"><code>data/repeaters-*.csv</code></td><td style="padding:4px;">Your own RepeaterBook export, not fetched automatically - search at <a href="https://www.repeaterbook.com/repeaters/downloads.php" target="_blank">repeaterbook.com/repeaters/downloads.php</a> for whatever area(s) you want and export the results as CSV. The filename just needs to start with <code>repeaters-</code> and end in <code>.csv</code> - any number of them can coexist (e.g. one per state/region), all get loaded and merged together. Columns used: Callsign, Frequency, Input Frequency, Offset, Tone (or PL Tone), TSQ Tone, City/County/State, Latitude/Longitude, and only rows with FM (analog) = Yes.</td></tr>
+</table>
+<p style="margin-top:8px;">After replacing any of these, restart the server from the launcher (Stop, then Start) - they're only read once at startup, not watched for changes.</p>
+</div>
+
+<script>
+  var tabBtns = document.querySelectorAll('.tabBtn');
+  var tabPanels = document.querySelectorAll('.tabPanel');
+  function showTab(name) {
+    tabBtns.forEach(function (b) { b.classList.toggle('active', b.dataset.tab === name); });
+    tabPanels.forEach(function (p) { p.classList.toggle('active', p.id === 'tab-' + name); });
+    if (history.replaceState) history.replaceState(null, '', '#' + name);
+  }
+  tabBtns.forEach(function (b) {
+    b.addEventListener('click', function () { showTab(b.dataset.tab); });
+  });
+  function tabFromHash() {
+    var name = (location.hash || '').replace('#', '');
+    var valid = Array.prototype.some.call(tabBtns, function (b) { return b.dataset.tab === name; });
+    showTab(valid ? name : 'launcher');
+  }
+  // An in-page link (e.g. the manifest.json section's "see Offline mode
+  // below" pointer) only changes the hash - it doesn't re-run page-load code,
+  // so without this listener clicking it would silently do nothing.
+  window.addEventListener('hashchange', tabFromHash);
+  tabFromHash();
+</script>
+
+</body>
+</html>

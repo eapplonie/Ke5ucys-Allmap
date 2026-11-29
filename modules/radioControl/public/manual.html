@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Radio Control module manual - Ke5ucy's Allmap</title>
+<style>
+  body { font-family: Segoe UI, Arial, sans-serif; background: #0b1622; color: #cde; max-width: 800px; margin: 0 auto; padding: 24px 20px 60px; line-height: 1.5; }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  h2 { font-size: 16px; color: #66ccff; border-bottom: 1px solid #3a5a78; padding-bottom: 6px; margin-top: 28px; }
+  code { background: #16222f; border: 1px solid #3a5a78; border-radius: 3px; padding: 1px 5px; }
+  a { color: #66ccff; }
+</style>
+</head>
+<body>
+<h1>Radio Control module</h1>
+<p>Part of <a href="/manual.html">Ke5ucy's Allmap</a>.</p>
+
+<h2>What it does</h2>
+<p>Owns full control over your physical radios in one place, so no other module needs its own device/gain picker. A radio shows up in the list only once it's actually connected - there's no "added but not connected" state. Once connected and named here, it's available for other modules to use by that name.</p>
+<p>This module has no idea what a radio will actually be used for (1090MHz ADS-B, 978MHz UAT, or anything else) - that's entirely up to whichever module connects to it later.</p>
+
+<h2>Adding a radio</h2>
+<ol>
+  <li>Click <strong>Add Radio</strong>.</li>
+  <li>Pick a type (currently just RTL-SDR), the physical device, and a gain. <strong>Gain</strong> is a slider over the tuner's real gain steps (0.9 to 49.6 dB) with the exact value shown beside it; all the way left is <em>Auto</em> (the tuner's automatic gain). For ADS-B a fixed high gain (40-49.6 dB) usually hears far more aircraft than Auto.</li>
+  <li>Name it, then click <strong>Connect &amp; Add</strong>. It only appears in the list if the connection actually succeeds.</li>
+</ol>
+<p>Click <strong>Disconnect</strong> on a radio to release it - any module currently using it will lose its connection.</p>
+<p>Click <strong>Edit</strong> on a radio to rename it or change its settings (for an RTL-SDR, the same gain slider); saving a gain change reconnects it with the new gain.</p>
+
+<h2>How it works (RTL-SDR)</h2>
+<p>Connecting an RTL-SDR radio spawns <code>rtl_tcp.exe</code> (the standard rtl-sdr tool for exactly this) bound to the chosen device, serving raw I/Q samples over a plain TCP port assigned to that radio. A consuming module never touches the USB device directly - it just points its own decoder at that radio's TCP port. If the server restarts, every connected radio is automatically reconnected on startup; one that can't reconnect (device unplugged, etc.) is dropped from the list rather than shown as broken.</p>
+
+<h2>(tr)uSDX - USB serial control line behavior</h2>
+<p>The (tr)uSDX's USB serial port doesn't just carry CAT data - its RTS and DTR lines are wired directly to hardware functions on the radio, separate from whatever <code>pttMethod</code> is picked for it in Radio Control:</p>
+<ul>
+  <li><strong>RTS (Request to Send)</strong> triggers CW keying (or PTT, depending on mode/setup). LOW = normal receive. HIGH = keys the transmitter / triggers CW output - if left HIGH accidentally by software, the radio gets stuck transmitting.</li>
+  <li><strong>DTR (Data Terminal Ready)</strong> is wired to the ATmega328P's reset pin (used for flashing firmware). HIGH = normal operation (keeps the microcontroller running). LOW or toggling = resets the radio, and holding it LOW can keep the radio stuck in a reset loop.</li>
+</ul>
+<p>Recommended settings depending on what you're doing with it:</p>
+<ul>
+  <li><strong>Digital modes (FT8, JS8Call, etc.):</strong> force DTR = HIGH and RTS = LOW, and use the CAT commands (<code>TX0;</code> / <code>RX;</code>) for PTT instead of toggling a line.</li>
+  <li><strong>Computer CW keying (N1MM, Fldigi, etc.):</strong> keep DTR = HIGH (or off/disabled if the software inverts its logic so it doesn't hold reset), and assign RTS to CW Key.</li>
+</ul>
+<p>The exact checkbox settings differ per program (WSJT-X, Fldigi, N1MM, etc.) - check that program's own serial/CAT setup screen.</p>
+
+<h2>Radio profiles (catProfiles folder)</h2>
+<p>Each radio is one JSON file in <code>modules/radioControl/catProfiles/</code> (the launcher's <strong>Open CAT profiles folder</strong> button opens it). The code holds nothing about any specific radio - drop a file in and the radio appears; delete it and it's gone. Besides the CAT command set (<code>catCommands</code>), a profile carries its own:</p>
+<p>Profiles included: Yaesu FT-817/817ND, FT-857, FT-891, FT-950, FT-991A, FTDX10, QRP Labs QDX, (tr)uSDX. Each one's <code>notes</code> field says where its commands were verified and what was left out and why (e.g. the FT-817 has no power/SWR meter or EEPROM settings here; the FT-991A's repeater offset amount is a per-band menu, so Map Auto Tune can only set simplex repeaters on it). The FT-950, FT-991A and FTDX10 have <em>Tuner</em> (on/off) and <em>Tune</em> buttons in the open.</p>
+<p><strong>FT-950:</strong> made from the FTDX10 profile, with the same controls and layout, changed where the FT-950 differs (8-digit frequency, split with FT instead of ST, no fine tuning / zero-in / AMC / anti-VOX commands, no 60 m band button, VOX and break-in delay in milliseconds). It has an RS-232 CAT jack only, so it needs a straight serial cable or a USB-serial adapter. Set the radio's menu 026 CAT BAUD RATE to the baud rate here (4800 is the radio's default) and leave menu 028 CAT RTS OFF. PTT goes over CAT.</p>
+<ul>
+  <li><code>labels</code> - button text for a command's base name, e.g. <code>"swapVfo": "Swap VFO A/B"</code>. Without one the name is turned into a label automatically.</li>
+  <li><code>descriptions</code> - hover text, keyed by the command's base name (get/set/Template/On/Off stripped: <code>setAfGainTemplate</code> &rarr; <code>afGain</code>).</li>
+  <li><code>openControls</code> - which sliders (by set command, e.g. <code>setAfGain</code>), toggles (by base name, e.g. <code>split</code>) and one-shot buttons (by command name, e.g. <code>tuneStart</code>) sit in the open and poll all the time; everything else goes in Advanced. <code>showAllControls: true</code> puts everything in the open.</li>
+  <li><code>eeprom.settings[].description</code> - hover text for each EEPROM setting.</li>
+  <li><code>&lt;command&gt;Roles</code> - tells other modules which of a command's own choices means what, so they never need to know a radio's labels. Standard roles: <code>setRptShiftRoles</code> &rarr; <code>simplex</code>, <code>minus</code>, <code>plus</code>; <code>setToneModeRoles</code> &rarr; <code>off</code>, <code>ctcssEncode</code>, <code>ctcssEncDec</code>, <code>dcsEncDec</code>. Each maps to a key in that command's <code>Values</code>, e.g. <code>"minus": "- shift"</code>. Map Auto Tune uses these to set up repeaters; a profile without them just isn't offered for repeaters.</li>
+  <li>Toggles - an on/off pair (<code>&lt;name&gt;On</code> / <code>&lt;name&gt;Off</code>) is one button; with a <code>get&lt;Name&gt;</code> its real state is read every 3 s: the radio's answer is compared with the profile's own on and off commands (FTDX10 / FT-991A speech processor: <code>PR02</code> on, <code>PR01</code> off), and if it matches neither, a non-zero last digit means on.</li>
+  <li><code>getModeDecode</code> (binary radios) - how the mode byte of a read is turned into a name from <code>modeValues</code>; <code>"mask": "0x7F"</code> compares only those bits (the FT-817 sets bit 7 for a narrow filter).</li>
+  <li><code>modeRoles</code> - which of the radio's <code>modeValues</code> is for something other modules need. <code>packet</code>: the mode for 1200 baud AFSK packet through the data jack (FT-857: <code>"PKT"</code>). APRS's <em>Tune radio</em> uses it; without it, FM.</li>
+  <li><code>eeprom.packetSetup</code> - EEPROM settings 1200 baud packet needs, as <code>[{"setting": "&lt;settings id&gt;", "value": "..."}]</code> (FT-857: <code>pktRate</code> = <code>1200</code>). APRS's <em>Tune radio</em> reads them and writes only the ones that differ.</li>
+</ul>
+
+<h2>Connected / disconnected is remembered</h2>
+<p>A radio you disconnect stays disconnected after Allmap restarts; a radio you connect (or add) is connected again on restart. A radio that drops on its own (unplugged, port missing at startup) keeps your choice, so it is tried again on the next restart.</p>
+
+<h2>Several radios on one DigiRig / cable</h2>
+<p>The COM port belongs to the interface (the DigiRig or CAT cable), not to a radio. You can save as many radios as you like on the same COM port - each one is just config: name, CAT profile, baud rate and PTT method. Move the DigiRig to another radio and use that radio's entry; there is no "port already connected" refusal.</p>
+<ul>
+  <li>The COM port is opened once and stays open while any radio on it is connected - switching between radios never closes it. All radios on it can show connected at the same time, and they share one TCP passthrough port.</li>
+  <li>Each radio's own baud rate and stop bits are applied to the port before its commands (e.g. FT-857 38400 with 2 stop bits, another radio 9600 with 1), so radios with different settings work on the same DigiRig.</li>
+  <li>Disconnect or remove one radio and the port stays open for the others; it closes when the last radio on it is disconnected or removed.</li>
+  <li>Only the radio actually plugged into the DigiRig answers its commands.</li>
+</ul>
+
+<h2>Virtual radio - minimize</h2>
+<p>The <strong>&minus;</strong> button under the meters (right of the band buttons) hides everything below the separator line - PTT, settings and all other controls - leaving just the VFO display, band buttons and meters. Click <strong>+</strong> to bring them back.</p>
+
+<h2>FT-857 - Radio settings (EEPROM)</h2>
+<p>The FT-857's normal CAT commands don't reach most of its menu settings, so the virtual radio's <strong>Radio settings</strong> section reads and writes them directly in the radio's EEPROM (CAT opcodes BB read / BC write). Only settings at addresses published from the real radio are writable; every write is read back and checked, and writes are refused unless a full EEPROM backup exists in <code>modules/radioControl/data/ft857-eeprom/</code>.</p>
+<ul>
+  <li><strong>Settings apply live.</strong> Verified on this radio: toggling NB from the virtual radio turns the NB marker on/off on the radio's FUNC row without a power cycle.</li>
+  <li><strong>Side effect:</strong> after each write the radio reloads its settings, and the FUNC row on its display jumps back to its saved row (e.g. MTR &middot; PWR &middot; DISP). Turn SELECT back to the row you were on - the setting is already applied.</li>
+  <li>ATT and IPO are stored per band and only exist on HF/6m; on other bands they show as unavailable.</li>
+  <li><strong>PKT rate</strong> (menu 073) and <strong>PKT 1200 level</strong> (menu 071, the DATA-jack packet transmit level, factory 50) come from CHIRP's FT-857 map. They are included because CHIRP's settings block lines up with six YO3GGX-published addresses at the same offset, and the saved backup shows the factory defaults around them.</li>
+</ul>
+
+</body>
+</html>

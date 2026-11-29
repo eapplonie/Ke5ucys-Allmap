@@ -1,0 +1,67 @@
+# Ke5ucy's Allmap
+
+One offline-first map for the radio shack. It runs on Windows: a small launcher starts a local web server, and the map opens in your browser at `http://localhost:3100`.
+
+Everything shows on the same map: aircraft, APRS stations, JS8 and FT8 contacts, airports, repeaters and your own position. It works with no internet using the bundled base map and whatever map tiles it has cached; when online, it fetches and caches current map detail as you look around.
+
+## Modules
+
+Every module is optional and can be left out at install time.
+
+| Module | What it does |
+|---|---|
+| **ADS-B** | Aircraft from an RTL-SDR on 1090 MHz and 978 MHz (dump1090 / dump978), optionally mixed with online data from adsb.lol. |
+| **APRS** | A full APRS station: 1200 baud packets through a sound card (built-in modem, no TNC), messages, beacons and APRS-IS. |
+| **JS8** | A JS8 modem written for this program (no JS8Call needed). Heard stations and directed traffic are drawn on the map. |
+| **FT8** | An FT8 modem with WSJT-X style Tx1–Tx6 auto-sequencing and an ADIF log. QSOs are drawn on the map. |
+| **Radio Control** | CAT control from per-radio JSON profiles, plus RTL-SDR dongles shared through rtl_tcp. |
+| **Audio Routing** | Plays a radio's receive audio through the PC speakers. |
+| **GPS** | Your position from a USB GPS or a TTGO GPS board on the network; remembers the last fix. |
+| **Map Auto Tune** | Right-click a frequency on the map (an airport or a repeater) to tune the radio to it. |
+| **Map Painter** | Draw on the map. |
+
+Radio profiles included: Yaesu FT-817/ND, FT-857, FT-891, FT-950, FT-991A, FTDX10, QRP Labs QDX and (tr)uSDX.
+
+## Install
+
+Download a setup file from [Releases](../../releases):
+
+- **Ke5ucy's Allmap Setup.exe**: small. It downloads Node.js and, if your PC doesn't already have it, the .NET 8 Desktop Runtime while it installs.
+- **Ke5ucy's Allmap Setup Full.exe**: everything is inside, so it installs with no internet.
+
+Both let you choose which modules, radio profiles and USB drivers to install. The drivers are RTL-SDR (Zadig), CP210x, FTDI, CH340/CH343 and Prolific.
+
+Running setup again offers **Update**, **Change** or **Uninstall**. Update keeps all your settings, logs and map data. Uninstall keeps your data unless you tick the delete box.
+
+The launcher checks this repository for new releases each time it opens.
+
+## Languages
+
+- **JavaScript**: almost all of it. That's the Node.js server, every module, and the map pages in the browser (with HTML and CSS).
+- **C# (.NET 8)**: the launcher window, and the small audio helper that APRS, JS8 and FT8 use for the sound card.
+- **Inno Setup script (Pascal-style)**: the setup files' screens and logic.
+- **PowerShell**: the build script.
+- **JSON**: radio profiles, module manifests and settings.
+
+The bundled outside programs (dump1090, dump978, rtl_tcp) are written in C. They aren't part of this project's code.
+
+## Build from source
+
+You need Windows x64, the .NET 8 SDK, Node.js 20 and Inno Setup 6.
+
+- **Run it without installing:** run `npm install`, then `node webserver.js 3100`. Alternatively, build `launcher/AllmapLauncher.csproj` and run the launcher.
+- **Build the setup files:** run `installer\build.ps1`. The bundled programs and drivers are not in this repository; `installer\build.ps1` lists what `installer\cache` and the modules' `bin` folders need to contain.
+
+The manual is in the program under **Manual**, and every module has its own manual page.
+
+## Credits
+
+- The JS8 modem is ported from [JS8Call](https://github.com/js8call/js8call).
+- The FT8 encoder and decoder follow [ft8_lib](https://github.com/kgoba/ft8_lib) and the WSJT-X protocol documents.
+- ADS-B uses dump1090 and dump978.
+- The base map is drawn with [MapLibre GL](https://maplibre.org/) using [Protomaps](https://protomaps.com/) tiles from OpenStreetMap data.
+- Airport data comes from [OurAirports](https://ourairports.com/).
+
+## License
+
+Private. All rights reserved; see [LICENSE](LICENSE). Third-party components keep their own licenses, listed there.

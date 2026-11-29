@@ -1,0 +1,11 @@
+{
+  "id": "audioRouting",
+  "name": "Audio Routing",
+  "entry": "server.js",
+  "publicDir": "public",
+  "routePrefix": "/api/modules/audioRouting",
+  "panelUrl": "/modules/audioRouting/panel.html",
+  "scriptUrl": "/modules/audioRouting/panel.js",
+  "resizable": false,
+  "manualUrl": "/modules/audioRouting/manual.html"
+}

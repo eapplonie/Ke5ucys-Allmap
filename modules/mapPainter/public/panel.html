@@ -1,0 +1,45 @@
+<div id="mapPainterPanel" class="floatPanel" style="top: 232px; right: 8px; width: 280px;">
+  <h2 id="mapPainterPanelHeader">Map Painter <span class="collapseArrow">&#9660;</span></h2>
+  <div class="floatPanelBody">
+    <button id="mapPainterSessionBtn" style="width:100%; background:#2e7d46; color:#fff; border:1px solid var(--border); padding:6px; cursor:pointer; border-radius:3px; margin-bottom:8px;">Start session</button>
+
+    <label><span>Color:</span>
+      <input type="color" id="mapPainterColor" value="#ff5a5a" />
+    </label>
+    <label><span>Brush size:</span>
+      <input type="range" id="mapPainterWidth" min="1" max="12" value="3" style="width:120px;" />
+    </label>
+    <div id="mapPainterTools" style="display:flex; flex-wrap:wrap; gap:6px; margin: 6px 0;">
+      <button data-tool="pen" style="flex:1 1 30%; background:var(--bg); color:var(--accent); border:1px solid var(--border); padding:5px; cursor:pointer; border-radius:3px;">Pen</button>
+      <button data-tool="line" style="flex:1 1 30%; background:var(--bg); color:var(--dim); border:1px solid var(--border); padding:5px; cursor:pointer; border-radius:3px;">Line</button>
+      <button data-tool="rect" style="flex:1 1 30%; background:var(--bg); color:var(--dim); border:1px solid var(--border); padding:5px; cursor:pointer; border-radius:3px;">Square</button>
+      <button data-tool="circle" style="flex:1 1 30%; background:var(--bg); color:var(--dim); border:1px solid var(--border); padding:5px; cursor:pointer; border-radius:3px;">Circle</button>
+      <button data-tool="triangle" style="flex:1 1 30%; background:var(--bg); color:var(--dim); border:1px solid var(--border); padding:5px; cursor:pointer; border-radius:3px;">Triangle</button>
+      <button data-tool="text" style="flex:1 1 30%; background:var(--bg); color:var(--dim); border:1px solid var(--border); padding:5px; cursor:pointer; border-radius:3px;">Text</button>
+      <button data-tool="eraser" style="flex:1 1 30%; background:var(--bg); color:var(--dim); border:1px solid var(--border); padding:5px; cursor:pointer; border-radius:3px;">Eraser</button>
+    </div>
+    <div id="mapPainterTextRow" style="display:none;">
+      <label><span>Text:</span>
+        <input type="text" id="mapPainterTextInput" placeholder="Label" style="width:100px; min-width:0; background:var(--bg); color:var(--text); border:1px solid var(--border); padding:2px 4px; box-sizing:border-box;" />
+      </label>
+      <label><span>Text size:</span>
+        <span style="display:flex; align-items:center; gap:4px; min-width:0;">
+          <input type="range" id="mapPainterTextSizeSlider" min="8" max="72" value="16" style="width:60px;" />
+          <input type="number" id="mapPainterTextSizeNumber" min="8" max="72" value="16" style="width:36px; min-width:0; background:var(--bg); color:var(--text); border:1px solid var(--border); padding:2px 3px; box-sizing:border-box;" />
+        </span>
+      </label>
+    </div>
+
+    <h2 style="margin-top:10px; cursor:default; font-size:11px;">Sessions</h2>
+    <div id="mapPainterSessionList" style="max-height:160px; overflow-y:auto; font-size:11px; background:var(--bg); border:1px solid var(--border); border-radius:3px; padding:4px;"></div>
+  </div>
+</div>
+
+<div id="mapPainterContextMenu" style="position:absolute; z-index:2000; display:none; background:#16222f; border:1px solid #3a5a78; border-radius:4px; font-size:12px; color:#cde; min-width:160px;">
+  <div data-action="toggleVisible" style="padding:6px 10px; cursor:pointer;">Show/Hide</div>
+  <div data-action="center" style="padding:6px 10px; cursor:pointer;">Center map on</div>
+  <div data-action="setZoom" style="padding:6px 10px; cursor:pointer;">Set zoom level to current</div>
+  <div data-action="setZoomTolerance" style="padding:6px 10px; cursor:pointer;">Set zoom tolerance</div>
+  <div data-action="rename" style="padding:6px 10px; cursor:pointer;">Rename</div>
+  <div data-action="delete" style="padding:6px 10px; cursor:pointer; color:#ff9a9a;">Delete</div>
+</div>

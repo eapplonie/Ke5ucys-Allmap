@@ -1,0 +1,11 @@
+{
+  "id": "gps",
+  "name": "GPS",
+  "entry": "server.js",
+  "publicDir": "public",
+  "routePrefix": "/api/modules/gps",
+  "panelUrl": "/modules/gps/panel.html",
+  "scriptUrl": "/modules/gps/panel.js",
+  "resizable": false,
+  "manualUrl": "/modules/gps/manual.html"
+}

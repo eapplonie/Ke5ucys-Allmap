@@ -1,0 +1,11 @@
+{
+  "id": "js8",
+  "name": "JS8",
+  "entry": "server.js",
+  "publicDir": "public",
+  "routePrefix": "/api/modules/js8",
+  "panelUrl": "/modules/js8/panel.html",
+  "scriptUrl": "/modules/js8/panel.js",
+  "resizable": false,
+  "manualUrl": "/modules/js8/manual.html"
+}

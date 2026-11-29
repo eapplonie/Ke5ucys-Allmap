@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>FT8 module manual - Ke5ucy's Allmap</title>
+<style>
+  body { font-family: Segoe UI, Arial, sans-serif; background: #0b1622; color: #cde; max-width: 820px; margin: 0 auto; padding: 24px 20px 60px; line-height: 1.5; }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  h2 { font-size: 16px; color: #66ccff; border-bottom: 1px solid #3a5a78; padding-bottom: 6px; margin-top: 28px; }
+  code { background: #16222f; border: 1px solid #3a5a78; border-radius: 3px; padding: 1px 5px; }
+  table { border-collapse: collapse; margin: 8px 0; }
+  td, th { border: 1px solid #3a5a78; padding: 4px 10px; text-align: left; font-size: 14px; }
+  a { color: #66ccff; }
+  .warn { color: #ffb070; }
+</style>
+</head>
+<body>
+<h1>FT8 module</h1>
+<p>Part of <a href="/manual.html">Ke5ucy's Allmap</a>.</p>
+
+<h2>What it does</h2>
+<p>Our own FT8 station - you don't run WSJT-X. It listens to the radio through a sound card, decodes every FT8 signal in the passband each 15-second slot, shows Band activity and an Rx frequency window like WSJT-X, works QSOs with WSJT-X-style automatic sequencing, transmits through Radio Control, logs to ADIF, and puts the stations on the map.</p>
+<p class="warn">Nothing is transmitted unless <b>Transmit allowed</b> (Radio &amp; audio) is on <b>and</b> <b>Enable Tx</b> is on. HALT turns Enable Tx off, and nothing turns it back on by itself.</p>
+<p>The module only runs while it is started in the Module Manager. Don't have JS8 and FT8 both set to transmit on the same radio at the same time.</p>
+
+<h2>Panel</h2>
+<ul>
+  <li><strong>HALT bar</strong> - whenever something is about to go out (Enable Tx on, a CQ, an answer) or is on the air, a red bar at the top shows a big <em>HALT</em> button and a countdown to when the radio keys, with the message. It reads <em>TRANSMITTING</em> while on the air. HALT stops right away: it cuts off the transmission, unkeys the radio and turns Enable Tx off.</li>
+  <li><strong>Status bar</strong> - Receive (state, number of decodes, input level: aim for the bar to move without going red), Transmit (not allowed / Tx off / Tx on and which slots / TRANSMITTING), Clock (UTC, even or odd slot and the second in it, average DT of recent decodes - yellow when it's more than a second off), Frequency (dial, Rx and Tx audio).</li>
+  <li><strong>Band &amp; waterfall</strong> - one button per standard FT8 frequency (WSJT-X's list: 160 m 1.840, 80 m 3.573, 60 m 5.357, 40 m 7.074, 30 m 10.136, 20 m 14.074, 17 m 18.100, 15 m 21.074, 12 m 24.915, 10 m 28.074, 6 m 50.313, 2 m 144.174). A button tunes the radio through Radio Control and sets its data mode (the radio profile's data mode, e.g. DIG on the FT-857/817, DATA-U on the FT-891/991A/FTDX10; USB otherwise). <em>Rx</em> (green) is where you listen for your QSO, <em>Tx</em> (red) is where you transmit, both 100-3000 Hz audio. Click the waterfall to set Rx (Tx follows unless <em>Hold Tx freq</em> is on); shift-click or right-click to set Tx only. With Hold Tx freq you can answer stations while keeping your own clear spot.</li>
+  <li><strong>Band activity</strong> - every decode, grouped by slot (time, even/odd): UTC, SNR (dB), DT (s), audio frequency (Hz), message. CQs are green, messages to you red. <em>Double-click</em> a line to call that station (like WSJT-X): Rx moves to them (Tx too unless held), the DX call fills in, you transmit in the opposite slot to theirs, and if they were already calling you the sequence starts at the right step. Right-click for the station menu (below). <em>Clear band activity</em> empties it.</li>
+  <li><strong>Rx frequency</strong> - decodes within 25 Hz of your Rx frequency, everything sent to you, and your own transmissions (yellow, "Tx"). Double-click and right-click work the same as Band activity.</li>
+  <li><strong>QSO / transmit</strong> - <em>DX call</em>, <em>DX grid</em>, <em>Report I send</em> (filled with their SNR when you answer), <em>I transmit in</em> (even :00/:30 or odd :15/:45 slots - set automatically to the opposite of the station you call). The six standard messages, made from your call and 4-character grid:
+    <table>
+      <tr><th>Tx1</th><td>DX MYCALL GRID</td><td>calling a station</td></tr>
+      <tr><th>Tx2</th><td>DX MYCALL -12</td><td>signal report</td></tr>
+      <tr><th>Tx3</th><td>DX MYCALL R-12</td><td>roger + report</td></tr>
+      <tr><th>Tx4</th><td>DX MYCALL RR73 (or RRR)</td><td>roger, 73</td></tr>
+      <tr><th>Tx5</th><td>DX MYCALL 73</td><td>73</td></tr>
+      <tr><th>Tx6</th><td>CQ [modifier] MYCALL GRID</td><td>calling CQ</td></tr>
+      <tr><th>Free</th><td>up to 13 characters</td><td>free text (A-Z 0-9 space + - . / ?)</td></tr>
+    </table>
+    Click the round button next to one to make it the next message. <em>Enable Tx</em> sends the selected message in each of your slots until it changes, <em>Halt Tx</em> stops, <em>CQ</em> selects Tx6 in your CQ slots (see <em>CQ in even slots</em>) and enables Tx, <em>Log QSO</em> writes the DX station to the log now. With a compound callsign of your own (e.g. W1/KE5UCY) the messages use the WSJT-X forms where one call is sent as a hash (<code>&lt;DX&gt; W1/KE5UCY</code>, <code>DX &lt;W1/KE5UCY&gt; -12</code>...).
+    <ul>
+      <li><em>Auto Seq</em> - answers automatically from what the DX station sends you: their grid &rarr; Tx2, their report &rarr; Tx3, their R+report &rarr; Tx4, their RRR/RR73 &rarr; Tx5, their 73 after your RR73 &rarr; done. Messages from other stations to you during a QSO are shown but don't change the sequence.</li>
+      <li><em>Call 1st</em> - while calling CQ with Tx on, the first station that answers you becomes the DX station.</li>
+      <li><em>Skip Tx1</em> - start a call with the report (Tx2) instead of your grid.</li>
+      <li><em>Send RR73</em> - Tx4 is RR73 (finishes the QSO in one step); off = RRR.</li>
+      <li><em>Disable Tx after sending 73</em> - Tx turns off once Tx5 has gone out.</li>
+      <li><em>CQ modifier</em> - e.g. DX, POTA, NA, or 3 digits; sent as "CQ DX MYCALL GRID".</li>
+      <li><em>Tx watchdog</em> - turns Tx off after this many minutes without the QSO moving on (0 = off), like WSJT-X.</li>
+      <li><em>Log QSOs without asking</em> - otherwise a green bar asks <em>Log it / Discard</em> (with an optional comment) when a QSO finishes (RR73/RRR received, or 73 exchanged).</li>
+    </ul>
+    Answering in time: a slot can only be decoded once it's over, so your answer has to be worked out in the moment between their slot and yours. If the decode is still running when your slot starts, the transmission waits for it, up to 2 seconds late (receivers accept that - it shows as a positive DT).</li>
+  <li><strong>Heard stations</strong> - every station heard: call, grid (from their messages, or looked up), SNR, how long ago, audio frequency, distance from you, and <em>Heard me</em> = when they last sent a message to you. Click a column to sort. Click a station to put it in DX call (Tx stays as it is); right-click for the station menu. The list is saved (<code>modules/ft8/data/heard.json</code>) and comes back after a restart; <em>Clear heard stations</em> empties it.</li>
+  <li><strong>Station</strong> - callsign, grid (typed, or from the GPS module - messages use the first 4 characters).</li>
+  <li><strong>Radio &amp; audio</strong> - input / output sound card, the radio (from Radio Control, used for band changes and PTT; "none" = VOX and you tune by hand), Receive enabled, <em>Transmit allowed</em>, TX audio level (keep ALC at or near zero - FT8 must not be overdriven), TX timing adjust (ms, for a sound card that starts late), and the decode range (default 200-3000 Hz).</li>
+  <li><strong>Clock</strong> - FT8 needs your clock within about a second of everyone else's. The average DT of recent decodes shows how far off you are. <em>Auto sync from decodes</em> corrects the clock from them; <em>Keep synced to GPS time</em> follows the GPS module's time (about &plusmn;0.5 s from the TTGO's whole seconds), or <em>Set from GPS now</em> once.</li>
+  <li><strong>Frequency schedule</strong> - UTC times to change band automatically. Tick <em>Follow the schedule</em>.</li>
+  <li><strong>Map</strong> - <em>Show heard maidenheads</em>: stations at the center of their grid square (a 4-character square is about 100 x 110 miles). <em>Color by SNR</em> (green strong, yellow, red weak). <em>Lines between stations talking</em>: when a station transmits to another, a yellow dashed line runs from it to that station with the dashes moving toward the station it's sending to. It appears when the slot decodes (an FT8 message can't be read until it's over) and goes away 5 seconds after the transmission ended, so it shows for a few seconds per message; both stations need a known grid. <em>Glow: CQ</em>: rings radiate out from a station calling CQ, same timing. <em>Ring: heard me</em> around stations that sent you a message in the last hour (color selectable). <em>Grid square overlay</em>: Maidenhead fields, squares, then subsquares as you zoom in. <em>Remove after</em>: how long a station stays on the map. <em>Look up unknown grids online</em>: when a station hasn't sent its grid and you're online, look it up (hamdb.org); every grid heard or looked up is saved in <code>modules/ft8/data/known-grids.json</code> so it's there offline. Right-click a station on the map for the station menu.</li>
+  <li><strong>Station menu</strong> (right-click a station on the map, in Heard stations, or a line in Band activity / Rx frequency) - <em>Call</em> (Tx1), <em>Send report</em> (Tx2), <em>Send R + report</em> (Tx3), <em>Send RR73/RRR</em> (Tx4), <em>Send 73</em> (Tx5): each sets that station as DX, picks that message, enables Tx, in the opposite slot to theirs. <em>Put in DX call</em> (no Tx), <em>Move Rx</em> to their frequency, <em>Log QSO</em>.</li>
+  <li><strong>Alerts &amp; log</strong> - pop-up (and optional beep) for your call decoded, CQ heard, new station. <em>Log everything to files</em>: every decode and every transmission go to <code>modules/ft8/data/logs/</code> (ft8-all, ft8-tx per day). QSOs go to <code>modules/ft8/data/ft8.adi</code> (ADIF: call, grid, mode FT8, frequency, band, date/time on and off, reports sent/received, comment).</li>
+</ul>
+
+<h2>How the decoder works</h2>
+<p>8-FSK, 79 symbols (three 7-symbol Costas sync arrays and 58 data symbols), 6.25 Hz tone spacing, 160 ms symbols, 15 s slots with the signal starting 0.5 s in. Each slot: spectra, noise baseline, Costas sync search over the whole range, then for each candidate downsampling, fine time/frequency sync, symbol spectra, belief-propagation LDPC (174,91) decoding with the CRC-14 check, and subtraction of every decoded signal before the next of 3 passes. It's the WSJT-X FT8 decoder (K1JT et al.) structure; the FT8 code tables and the 77-bit message format (standard, /R /P, hashed and non-standard calls, CQ modifiers, free text, telemetry, DXpedition) come from ft8_lib (Karlis Goba, MIT). Transmit audio is GFSK (BT 2.0) like WSJT-X, so it stays inside its 50 Hz.</p>
+<p>Tested on ft8_lib's set of real off-air recordings that come with WSJT-X's own decodes: it decoded 294 of WSJT-X's 362 messages (81%). WSJT-X gets the rest with extra deep-search steps (ordered-statistics decoding, a-priori decoding) that aren't in this port. SNR is calibrated to WSJT-X's figures (2500 Hz reference, floor -24 dB). Not handled yet: decoding the ARRL Field Day, RTTY Roundup and EU VHF contest message types (shown as "[unsupported message type]"), FT4, PSK Reporter spotting.</p>
+
+<h2>For other modules</h2>
+<table>
+  <tr><th>Route</th><th>Returns</th></tr>
+  <tr><td><code>GET /api/modules/ft8/status</code></td><td>receive/transmit state, clock, QSO (DX, step, messages), HALT countdown (<code>txNext</code>), stations on the air now</td></tr>
+  <tr><td><code>GET /api/modules/ft8/decodes?since=N</code></td><td>decoded lines and own transmissions</td></tr>
+  <tr><td><code>GET /api/modules/ft8/calls</code></td><td>heard stations with grid and map position</td></tr>
+</table>
+<p>Saved in <code>modules/ft8/data/</code>: <code>settings.json</code>, <code>heard.json</code>, <code>known-grids.json</code>, <code>hashes.json</code> (the callsign hash table, so &lt;...&gt; calls still resolve after a restart), <code>ft8.adi</code>, <code>logs/</code>.</p>
+</body>
+</html>

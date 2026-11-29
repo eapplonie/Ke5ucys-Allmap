@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>JS8 module manual - Ke5ucy's Allmap</title>
+<style>
+  body { font-family: Segoe UI, Arial, sans-serif; background: #0b1622; color: #cde; max-width: 820px; margin: 0 auto; padding: 24px 20px 60px; line-height: 1.5; }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  h2 { font-size: 16px; color: #66ccff; border-bottom: 1px solid #3a5a78; padding-bottom: 6px; margin-top: 28px; }
+  code { background: #16222f; border: 1px solid #3a5a78; border-radius: 3px; padding: 1px 5px; }
+  table { border-collapse: collapse; margin: 8px 0; }
+  td, th { border: 1px solid #3a5a78; padding: 4px 10px; text-align: left; font-size: 14px; }
+  a { color: #66ccff; }
+  .warn { color: #ffb070; }
+</style>
+</head>
+<body>
+<h1>JS8 module</h1>
+<p>Part of <a href="/manual.html">Ke5ucy's Allmap</a>.</p>
+
+<h2>What it does</h2>
+<p>Our own JS8 station - you don't run JS8Call. It listens to the radio through a sound card, decodes all four JS8 speeds at the same time (Normal, Fast, Turbo, Slow), shows the band, the stations heard and the traffic, puts heard stations on the map, answers the standard JS8 queries, keeps an inbox, and transmits through Radio Control. The decoder and the message format are ported from JS8Call's own source code (JS8Call is GPL-3.0, by Jordan Sherer KN4CRD and contributors; its decoder comes from WSJT-X), so it talks to JS8Call stations on the air.</p>
+<p class="warn">Transmit only happens when <b>Transmit enabled</b> is on. That includes heartbeats and auto replies.</p>
+
+<h2>Panel</h2>
+<ul>
+  <li><strong>HALT bar</strong> - whenever anything is about to transmit (Send, HB, CQ, an auto reply, a scheduled heartbeat) or is on the air, a red bar at the top of the panel shows a big <em>HALT</em> button and a countdown to when the radio keys, with what's being sent (and which frame of how many). It reads <em>TRANSMITTING</em> while on the air. <em>HALT</em> stops right away: it cuts off a frame that's already playing and unkeys the radio, drops the rest of the message, everything queued and any auto replies waiting for your OK. Heartbeats that are turned on still go out at their next time (the bar shows again before they do).</li>
+  <li><strong>Status bar</strong> - Receive (state, number of decodes, input level bar: aim for the bar to move without going red), Transmit (disabled / ready / queued / sending N of M frames / TRANSMITTING), Clock (corrected UTC and the average timing of recent decodes - see Clock), Frequency (dial + offset).</li>
+  <li><strong>Band &amp; waterfall</strong> - one button per standard JS8 frequency (JS8Call's list: 160 m 1.842, 80 m 3.578, 40 m 7.078, 30 m 10.130, 20 m 14.078, 17 m 18.104, 15 m 21.078, 12 m 24.922, 10 m 28.078, 6 m 50.318, 2 m 144.178 MHz). A button sets the radio through Radio Control: the frequency, and the radio's data mode (the mode named <code>data</code> in its CAT profile's <code>modeRoles</code>, e.g. DIG on the FT-857, DATA-U on the FT-891 / FTdx10; USB when the profile has none). <em>Dial</em> + <em>Tune radio</em> does the same for any frequency. <em>Offset</em> is where in the audio you transmit (and which signal the RX window follows); <em>Transmit speed</em> is the speed you send at (receive always decodes every speed that's ticked under Heartbeat &amp; auto reply). The waterfall shows 0-3000 Hz of receive audio; click it to set your offset (red line; the shaded bar is your signal's width).</li>
+  <li><strong>Band activity</strong> - every signal heard in the last while, by offset: age, SNR and the text so far. Click a line to move your offset there. Right-click a line for the same messaging menu as a station (below) for whoever is transmitting there - e.g. someone calling CQ: <em>Send now</em> SNR? / GRID?, or <em>Reply / free text</em> to type your answer. <em>Clear band activity</em> empties this list (heard stations, messages and the RX text stay).</li>
+  <li><strong>Heard stations</strong> - every station heard: call, grid, SNR, how long ago, offset, distance from you, and <em>Heard me</em> = when it last acknowledged your heartbeat or sent you an ACK. Click a column to sort (again to reverse). Click a station to select it (it goes into <em>To</em>; heartbeats pause while a call is selected if that's ticked). Right-click a station (here or on the map) for the messaging menu (below). The list is saved (<code>modules/js8/data/heard.json</code>) and comes back after a restart; <em>Clear heard stations</em> under the table empties it (and the heard-me marks and map lines) - nothing else clears it.</li>
+  <li><strong>RX / QSO</strong> - text at your offset plus everything sent to you or to your groups, as it arrives frame by frame (♢ marks the end of a message). Your queued messages show in orange.</li>
+  <li><strong>Send</strong> - <em>To</em> (suggests @ALLCALL, @HB, your groups and the heard stations; any call works), <em>Message / command</em> (JS8Call's standard commands: SNR?, GRID?, INFO?, STATUS?, HEARING?, QUERY MSGS, QUERY MSG &lt;id&gt;, QUERY CALL, MSG, MSG TO:, relay &gt;, ACK, AGN?, QSL?, 73 ...) and <em>Text</em>. <em>Send</em> queues it; it goes out one frame per cycle at your speed and offset (the note shows how many frames and what will be sent). <em>HB</em> = one heartbeat now, <em>CQ</em> = @ALLCALL CQ CQ CQ with your grid, <em>Stop</em> does the same as HALT (below), <em>Log QSO</em> writes the selected station to the ADIF log. Waiting auto replies show here with <em>Send</em> / <em>Cancel</em> when "Ask me before each auto reply" is on (they expire after 90 s); replies that weren't sent (auto reply off, or transmit off) are listed under it.</li>
+  <li><strong>Messages &amp; inbox</strong> - messages sent to you with MSG (unread / read), messages others left here for a third station with MSG TO: (stored), and ones you stored yourself. Click a message to mark it read; <em>delete</em> removes it. <em>Store</em> holds a message here for a station; when they send QUERY MSGS (or their heartbeat is acknowledged) they're told it's waiting and can fetch it with QUERY MSG &lt;id&gt;.</li>
+  <li><strong>Station</strong> - callsign, grid (typed, or from the GPS module), INFO and STATUS replies (STATUS can use &lt;MYIDLE&gt; minutes since you last touched the panel, &lt;MYVERSION&gt;, &lt;MYGRID4&gt;, &lt;MYGRID12&gt;, &lt;MYCALL&gt;), and your groups (@GROUP/1 etc. - traffic to these is treated as to you).</li>
+  <li><strong>Radio &amp; audio</strong> - input / output sound card, the radio (from Radio Control, used for band changes and PTT; "none" = VOX and you tune by hand), Receive enabled, Transmit enabled, TX audio level, and TX timing adjust (ms; moves when our audio starts if other stations see you consistently early/late).</li>
+  <li><strong>Heartbeat &amp; auto reply</strong> - <em>Auto reply</em> (JS8Call's AUTO): answer SNR?, GRID?, INFO?, STATUS?, HEARING?, QUERY MSGS, QUERY MSG, QUERY CALL, MSG (stores it, replies ACK), MSG TO: (holds it for that station, replies ACK) and relay requests. Off = the reply is listed under Send but not transmitted. <em>Ask me before each auto reply</em> (on by default, like JS8Call). <em>Ignore @ALLCALL queries</em>. <em>Heartbeat every N minutes</em> - on the 15 s boundary, sometimes one cycle later, in a free spot between 500 and 1000 Hz (or at your offset with "HB at my offset"), never within 30 s of your last transmission. <em>Acknowledge heartbeats</em> - answer others' heartbeats with HEARTBEAT SNR (and "MSG ID n" when a message is waiting for them), needs Auto reply and Heartbeat on. <em>Pause HB while a call is selected</em>. <em>Don't relay for others</em>. <em>Decode speeds</em> - which speeds to decode. <em>Forget stations after</em> - for HEARING? / QUERY CALL answers. <em>Never auto reply to</em> - calls to ignore.</li>
+  <li><strong>Clock</strong> - JS8 needs your clock within about a second of everyone else's. Every decode measures how early or late the signal started (dt); the panel shows the average and warns when it's over a second. <em>Clock correction</em> shifts JS8's time by that many ms (the PC clock itself isn't changed). <em>Auto sync from decodes</em> keeps adjusting the correction so heard signals line up, like JS8Call's auto sync. <em>Keep synced to GPS time</em> sets the correction from the GPS module's time every few seconds (USB GPS: from the NMEA RMC sentence; TTGO: from its time_utc), and <em>Set from GPS now</em> does it once. GPS time is good to a few hundred ms - plenty for JS8. <em>Reset to 0</em> trusts the PC clock again.</li>
+  <li><strong>Frequency schedule</strong> - UTC times to change band (and optionally transmit speed) automatically, e.g. 40 m in the evening, 20 m in the day. Tick <em>Follow the schedule</em>.</li>
+  <li><strong>Map</strong> - <em>Show heard maidenheads</em>: stations at the center of their grid square (positions are only as exact as the grid: a 4-character square is about 100 x 110 miles). <em>Color by SNR</em> (green strong, yellow, red weak). <em>Lines between stations talking</em>: while a station is transmitting to another station, a yellow dashed line runs from it to that station, with the dashes moving from the sender toward the station it's sending to. It appears as soon as the first frame of the transmission decodes (JS8 can only read a frame at the end of its cycle, so that's when a 15 s Normal frame is over), stays while the rest of the frames come in, and goes away 5 seconds after the transmission ends. A one-frame message (like a heartbeat ack) only shows for those last few seconds, because it isn't known until it's over. Both stations need a known grid to draw the line. <em>Glow: CQ / @ALLCALL</em>: rings radiate out from a station while it's sending CQ or anything to @ALLCALL, same timing as the lines. <em>Relay paths</em>: purple dashed lines through relays, kept for <em>Relay paths last (min)</em>, fading with age. <em>Ring: heard me</em> around stations that acknowledged your heartbeat / ACKed you in the last hour. <em>Grid square overlay</em>: Maidenhead fields, squares, then subsquares as you zoom in, labelled. <em>Look up unknown grids online</em>: when a station hasn't sent its grid and you're online, look it up (hamdb.org) - every grid heard or looked up is saved in <code>modules/js8/data/known-grids.json</code>, so stations still show up when you're offline. Right-click a station for the messaging menu (below).</li>
+  <li><strong>Right-click menu</strong> (a station on the map, in Heard stations, or a line in Band activity) - <em>Send now</em>: SNR?, GRID?, INFO?, STATUS?, HEARING?, QUERY MSGS, AGN?, ACK, RR, 73 addressed to that station, straight into the transmit queue (the HALT bar counts down to it; needs Transmit enabled). <em>Write</em>: Message (MSG, goes in their inbox), Leave a message for someone else (MSG TO:, they store it and pass it on), Relay through them (&gt;), Did you hear (QUERY CALL), Get message by ID (QUERY MSG), Reply / free text (e.g. answering a CQ) - these put the station in <em>To</em>, pick the command, and put the cursor in <em>Text</em> for you to type the rest and Send. <em>Station</em>: Select / Deselect, Log QSO.</li>
+  <li><strong>Alerts &amp; log</strong> - pop-up (and sound) for a message to you, an inbox message, an ACK, a CQ, a heartbeat, a new station. <em>Log everything to files</em> writes daily files in <code>modules/js8/data/logs/</code>: every decode (js8-all), everything directed (js8-directed) and everything you sent (js8-tx). QSOs you log go to <code>modules/js8/data/js8.adi</code> (ADIF, mode MFSK / submode JS8).</li>
+</ul>
+
+<h2>Setting up</h2>
+<ol>
+  <li>Station: your callsign, and a grid or "Grid from GPS module".</li>
+  <li>Radio &amp; audio: the sound card from the radio (e.g. the DigiRig's "USB PnP Sound Device"), the one to the radio, and the radio from Radio Control. Receive enabled.</li>
+  <li>Press a band button. The radio goes to the JS8 frequency in its data mode.</li>
+  <li>Watch the waterfall and the Receive level; adjust the radio's / Windows' input level so the bar moves but doesn't go red.</li>
+  <li>Check the Clock line after a few decodes; sync if it says your clock is off.</li>
+  <li>To transmit: Transmit enabled, set the TX audio level low and raise it until the radio's ALC barely moves (too much audio = splatter).</li>
+</ol>
+<p><b>FT-857:</b> DIG mode sends DATA-jack audio on USB only when the radio's menu 038 DIG MODE is USER-U. The module doesn't set that menu yet - set it once on the radio.</p>
+
+<h2>How it works</h2>
+<ul>
+  <li>Audio is captured at 48 kHz and filtered down to 12 kHz. JS8 transmissions start on UTC boundaries (every 15 s Normal, 10 s Fast, 6 s Turbo, 30 s Slow); at the end of each cycle the module hands that cycle's audio to the decoder, which runs in its own thread: find candidate signals by their Costas sync pattern, downsample each, measure the 8 tones per symbol, LDPC(174,87) error correction with CRC-12 check, then subtract the decoded signal and look again (3 passes) so weaker signals under strong ones come out.</li>
+  <li>Decoded 12-character frames are turned into text with JS8Call's coding: heartbeats/CQs, compound callsigns (/P etc.), directed commands, and data frames (Huffman or JS8Call's 262,144-word dictionary). Multi-frame messages are put back together per offset; messages with a checksum (MSG, MSG TO:, QUERY ...) are only accepted when the checksum matches.</li>
+  <li>Sending is the reverse: text to frames, frames to 79 tones (8-FSK, tone spacing 6.25 Hz Normal / 10 Fast / 20 Turbo / 3.125 Slow), audio starting at the next cycle with JS8's start delay, PTT through Radio Control around it. Receive decoding pauses for the cycles you transmit in.</li>
+</ul>
+
+<h2>Not built yet</h2>
+<ul>
+  <li>Spotting to PSKReporter / the JS8 spot network (needs internet).</li>
+  <li>@APRSIS (sending grid / messages to APRS-IS through JS8 gateways) - left out on purpose.</li>
+  <li>Setting the FT-857's DIG MODE menu automatically.</li>
+</ul>
+</body>
+</html>

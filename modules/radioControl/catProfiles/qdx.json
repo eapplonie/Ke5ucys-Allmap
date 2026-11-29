@@ -1,0 +1,22 @@
+{
+  "name": "QRP Labs QDX",
+  "baudRate": 9600,
+  "pttMethod": "cat",
+  "protocol": "kenwood-ts480",
+  "catCommands": {
+    "format": "ascii-semicolon",
+    "pttOn": "TX;",
+    "pttOff": "RX;",
+    "getFrequency": "FA;",
+    "setFrequencyTemplate": "FA{hz:11};"
+  },
+  "notes": "Corrected from an earlier guess: QDX's own manual (QRP Labs QDX assembly manual, section 3.11 'CAT control serial interface') explicitly states VOX is disabled by default and 'a CAT command is necessary to switch from Receive to Transmit', so pttMethod is 'cat' (TX;/RX;), not VOX. The manual also confirms QDX intentionally has NO physical controls, display, meters, or gain knobs at all - everything is done through the controlling software (WSJT-X etc.) - so this profile deliberately has nothing beyond PTT and frequency: there is no mode command (QDX has no selectable RF mode of its own), no S-meter/SWR/power meter, and no AF/mic/RF gain to control. Baud rate doesn't actually matter per the manual since the COM port is virtual; 9600 is just a safe default. No official CAT command reference table was found for QDX itself (unlike its sibling QMX, which publishes one) - this is the Kenwood-style command family QRP Labs says QDX emulates, kept to only what the manual actually describes QDX doing.",
+  "openControls": [],
+  "labels": {
+    "ptt": "PTT"
+  },
+  "descriptions": {
+    "ptt": "Keys the transmitter.",
+    "frequency": "VFO-A frequency."
+  }
+}

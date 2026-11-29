@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Map Auto Tune module manual - Ke5ucy's Allmap</title>
+<style>
+  body { font-family: Segoe UI, Arial, sans-serif; background: #0b1622; color: #cde; max-width: 800px; margin: 0 auto; padding: 24px 20px 60px; line-height: 1.5; }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  h2 { font-size: 16px; color: #66ccff; border-bottom: 1px solid #3a5a78; padding-bottom: 6px; margin-top: 28px; }
+  code { background: #16222f; border: 1px solid #3a5a78; border-radius: 3px; padding: 1px 5px; }
+  table { border-collapse: collapse; margin: 8px 0; }
+  td, th { border: 1px solid #3a5a78; padding: 4px 10px; text-align: left; font-size: 14px; }
+  a { color: #66ccff; }
+</style>
+</head>
+<body>
+<h1>Map Auto Tune module</h1>
+<p>Part of <a href="/manual.html">Ke5ucy's Allmap</a>. Needs the <strong>Radio Control</strong> module running, with the radio connected there.</p>
+
+<h2>What it does</h2>
+<p>Sets a radio up for an airport frequency or an FM repeater straight from the map. It has no panel - it only adds entries to the map's right-click menus.</p>
+<ul>
+  <li><strong>Airport frequency:</strong> click an airport to open its popup, then right-click a frequency row &rarr; <strong>Auto tune &lt;radio&gt;</strong>. Sets that frequency and AM.</li>
+  <li><strong>FM repeater:</strong> click a repeater to open its popup, then right-click anywhere on the popup &rarr; <strong>Auto tune &lt;radio&gt;</strong>. Sets the output frequency, FM, the shift, the offset and the tone.</li>
+</ul>
+<p>Hover a menu entry to see exactly what it will set. A message at the bottom of the screen says when the radio is tuned, or which step failed.</p>
+<p><strong>It never transmits.</strong> It only sets the radio up; the radio stays in receive. You transmit yourself the normal way (mic PTT, or PTT in the virtual radio).</p>
+
+<h2>Which radios show up</h2>
+<p>Only connected radios that can actually do the job are listed, decided from each radio's CAT profile file (nothing in this module names a radio model):</p>
+<ul>
+  <li><strong>Airport:</strong> the frequency is inside the profile's tuning range (<code>setFrequencyRange</code>) and it has an <code>AM</code> mode.</li>
+  <li><strong>Repeater:</strong> the output frequency is in range, it has <code>FM</code>, and the profile has repeater shift, offset and tone-mode commands with their roles declared (see the Radio Control manual, "Roles"), plus the repeater's exact tone or DCS code in its list.</li>
+</ul>
+<p>If none qualify the menu shows a dimmed "no connected radio can tune this"; if Radio Control isn't running it says so. Right now the FT-857 (on its own cable or on the DigiRig) is the only bundled profile that qualifies for both.</p>
+
+<h2>How the repeater data is used</h2>
+<table>
+  <tr><th>Repeater data</th><th>What gets set</th></tr>
+  <tr><td>Input below output</td><td>- shift, offset = the difference</td></tr>
+  <tr><td>Input above output</td><td>+ shift, offset = the difference</td></tr>
+  <tr><td>Input = output</td><td>Simplex</td></tr>
+  <tr><td>Tone is a number (e.g. 100.0)</td><td>That CTCSS tone, encode only</td></tr>
+  <tr><td>Tone is a number and the TSQ tone is the same number</td><td>That CTCSS tone, encode + decode (tone squelch: you only hear the repeater when it sends the tone)</td></tr>
+  <tr><td>Tone is D### (e.g. D131)</td><td>That DCS code, encode + decode</td></tr>
+  <tr><td>Tone is CSQ (none)</td><td>Tone off</td></tr>
+</table>
+<p>The order sent is frequency, mode, shift, offset, tone value, tone mode - shift is set after the frequency so the radio's own automatic repeater shift can't override it.</p>
+</body>
+</html>

@@ -1,0 +1,300 @@
+<style>
+  #js8Panel { width: 660px; }
+  #js8Panel .jSec { border-top: 1px solid var(--border); padding-top: 6px; margin-top: 6px; }
+  #js8Panel .jSecHead { display: flex; justify-content: space-between; align-items: center; cursor: pointer; user-select: none; color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
+  #js8Panel .jSecHead .jSum { text-transform: none; letter-spacing: 0; color: var(--dim); font-size: 11px; margin-left: auto; margin-right: 8px; }
+  #js8Panel .jSecBody { margin-top: 6px; }
+  #js8Panel .jSec.closed .jSecBody { display: none; }
+  #js8Panel .jGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 10px; align-items: end; }
+  #js8Panel .jGrid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px 10px; align-items: end; }
+  #js8Panel .jF { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  #js8Panel .jF > span { font-size: 10px; color: var(--dim); }
+  #js8Panel .jF input[type=text], #js8Panel .jF input[type=number], #js8Panel .jF select, #js8Panel input.jIn { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 3px; padding: 3px 5px; font-size: 11px; box-sizing: border-box; }
+  #js8Panel .jChk { display: flex; align-items: center; justify-content: flex-start; gap: 6px; margin-bottom: 0; font-size: 11px; cursor: pointer; padding: 3px 0; }
+  #js8Panel .jBtn { background: var(--bg); color: var(--accent); border: 1px solid var(--border); border-radius: 3px; padding: 4px 10px; font-size: 11px; cursor: pointer; white-space: nowrap; }
+  #js8Panel .jBtn:hover { background: #1f2f3f; }
+  #js8Panel .jBtn.warn { color: #ffb070; }
+  #js8Panel .jBtn.on { background: #1f3a2a; color: #6effb0; border-color: #3a7a55; }
+  #js8Panel .jBtn.sm { padding: 2px 6px; font-size: 10px; }
+  #js8Panel .jStatus { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; font-size: 11px; }
+  #js8Panel .jStat { background: var(--bg); border: 1px solid var(--border); border-radius: 3px; padding: 4px 6px; min-width: 0; }
+  #js8Panel .jStat b { display: block; font-size: 10px; color: var(--dim); font-weight: normal; }
+  #js8Panel .jStat span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+  #js8Panel .jMeter { height: 6px; background: var(--bg); border: 1px solid var(--border); border-radius: 3px; overflow: hidden; margin-top: 3px; }
+  #js8Panel .jMeter > div { height: 100%; width: 0; background: #6effb0; }
+  #js8Panel .jBands { display: flex; flex-wrap: wrap; gap: 4px; }
+  #js8Panel .jRows { font-family: Consolas, monospace; font-size: 10.5px; border: 1px solid var(--border); border-radius: 3px; background: var(--bg); overflow-y: auto; }
+  #js8Panel .jRow { display: flex; gap: 6px; padding: 1px 5px; border-bottom: 1px solid #1a2a38; white-space: nowrap; overflow: hidden; line-height: 15px; cursor: pointer; }
+  #js8Panel .jRow:hover { background: #1a2a38; }
+  #js8Panel .jRow.sel { background: #1f3a2a; }
+  #js8Panel .jRow .t { color: var(--dim); flex: 0 0 auto; }
+  #js8Panel .jRow .o { flex: 0 0 34px; text-align: right; color: #9fc3e0; }
+  #js8Panel .jRow .n { flex: 0 0 28px; text-align: right; }
+  #js8Panel .jRow .x { overflow: hidden; text-overflow: ellipsis; flex: 1 1 auto; }
+  #js8Panel .jText { font-family: Consolas, monospace; font-size: 11px; border: 1px solid var(--border); border-radius: 3px; background: var(--bg); height: 110px; overflow-y: auto; padding: 3px 5px; white-space: pre-wrap; word-break: break-word; }
+  #js8Panel .jText .me { color: #6effb0; } #js8Panel .jText .tx { color: #ffb070; } #js8Panel .jText .t { color: var(--dim); }
+  #js8Panel table.jTbl { width: 100%; border-collapse: collapse; font-family: Consolas, monospace; font-size: 10.5px; }
+  #js8Panel table.jTbl th { text-align: left; color: var(--dim); font-weight: normal; cursor: pointer; padding: 2px 4px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--bg); }
+  #js8Panel table.jTbl td { padding: 1px 4px; border-bottom: 1px solid #1a2a38; white-space: nowrap; }
+  #js8Panel table.jTbl tr { cursor: pointer; } #js8Panel table.jTbl tr:hover td { background: #1a2a38; } #js8Panel table.jTbl tr.sel td { background: #1f3a2a; }
+  #js8Panel .jWf { position: relative; border: 1px solid var(--border); border-radius: 3px; background: #000; cursor: crosshair; }
+  #js8Panel .jWf canvas { display: block; width: 100%; height: 110px; image-rendering: pixelated; }
+  #js8Panel .jWfScale { display: flex; justify-content: space-between; font-size: 9px; color: var(--dim); margin-top: 1px; }
+  #js8Panel .jNote { font-size: 10px; color: var(--dim); }
+  #js8Panel .jErr { font-size: 10px; color: #ff9a9a; min-height: 12px; }
+  #js8Panel .jPend { border: 1px solid #7a5a2a; background: #2a2014; border-radius: 3px; padding: 4px 6px; margin-top: 4px; font-size: 11px; display: flex; gap: 6px; align-items: center; }
+  .js8-wrap { display: flex; flex-direction: column; align-items: center; cursor: pointer; }
+  .js8-dot { position: relative; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #0b1622; box-shadow: 0 0 3px #000; }
+  .js8-glow { display: none; position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; border-radius: 50%; pointer-events: none;
+    border: 2px solid rgba(255, 204, 51, 0.9); background: radial-gradient(circle, rgba(255, 204, 51, 0.45) 0%, rgba(255, 204, 51, 0) 70%);
+    animation: js8radiate 1.8s ease-out infinite; }
+  .js8-glow.g2 { animation-delay: 0.6s; }
+  .js8-glow.g3 { animation-delay: 1.2s; }
+  .js8-tx .js8-glow { display: block; }
+  .js8-tx .js8-dot { box-shadow: 0 0 6px 3px rgba(255, 204, 51, 0.85); }
+  @keyframes js8radiate { from { transform: translate(-50%, -50%) scale(1); opacity: 1; } to { transform: translate(-50%, -50%) scale(5); opacity: 0; } }
+  .js8-heard .js8-dot::after { content: ""; position: absolute; top: -6px; left: -6px; right: -6px; bottom: -6px; border-radius: 50%; border: 2px solid var(--js8-heard-color, #ff9a3c); pointer-events: none; }
+  .js8-label { color: #cde; font-family: monospace; font-size: 10px; background: rgba(0,0,0,0.6); padding: 1px 4px; border-radius: 2px; margin-top: 2px; white-space: nowrap; }
+  .js8-gridlabel { color: rgba(200,220,255,0.75); font: 10px monospace; text-shadow: 0 0 2px #000, 0 0 2px #000; pointer-events: none; }
+  #js8Panel .jTxBar { display: none; align-items: center; gap: 10px; padding: 8px; margin-bottom: 8px; background: #2a0f12; border: 2px solid #d42a2a; border-radius: 4px; }
+  #js8Panel .jTxBar.on { display: flex; }
+  #js8Panel .jHaltBig { background: #d42a2a; color: #fff; border: 2px solid #ff8080; border-radius: 4px; font-size: 20px; font-weight: 700; letter-spacing: 0.08em; padding: 10px 22px; cursor: pointer; }
+  #js8Panel .jHaltBig:hover { background: #f03a3a; }
+  #js8Panel .jTxCount { font: 700 28px monospace; color: #ffcc33; line-height: 1; }
+  #js8Panel .jTxBar.keyed .jTxCount { color: #ff5050; animation: js8blink 0.8s step-end infinite; }
+  #js8Panel .jTxWhat { color: #cde; font-size: 11px; margin-top: 3px; word-break: break-word; }
+  @keyframes js8blink { 50% { opacity: 0.35; } }
+  .js8-menu { position: fixed; z-index: 3000; min-width: 210px; background: #16222f; border: 1px solid #3a5a78; border-radius: 4px; box-shadow: 0 4px 14px rgba(0,0,0,0.6); padding: 4px 0; font: 12px Segoe UI, Arial, sans-serif; color: #cde; }
+  .js8-menu .mHead { padding: 4px 10px 6px; color: #6effb0; font: 700 12px monospace; border-bottom: 1px solid #2a3f55; margin-bottom: 3px; }
+  .js8-menu .mHead span { color: #8fa8bd; font-weight: 400; }
+  .js8-menu .mGroup { padding: 4px 10px 2px; color: #8fa8bd; font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .js8-menu .mItem { padding: 4px 14px; cursor: pointer; white-space: nowrap; }
+  .js8-menu .mItem:hover { background: #24384c; }
+  .js8-menu .mItem.tx { color: #ffb070; }
+  .js8-menu .mItem small { color: #8fa8bd; margin-left: 6px; }
+  .js8-popup { font-family: monospace; font-size: 12px; line-height: 1.4; color: #cde; }
+  .js8-popup .maplibregl-popup-content { background: rgba(20,20,20,0.95); border: 1px solid #3a5a78; padding: 8px 10px; }
+</style>
+
+<div id="js8Panel" class="floatPanel" style="top: 8px; left: 320px;">
+  <h2 id="js8PanelHeader">JS8 <span class="collapseArrow">&#9660;</span></h2>
+  <div class="floatPanelBody">
+
+    <div class="jTxBar" id="j8TxBar">
+      <button class="jHaltBig" id="j8HaltBig" title="Stop transmitting now and clear everything queued">HALT</button>
+      <div><div class="jTxCount" id="j8TxCount"></div><div class="jTxWhat" id="j8TxWhat"></div></div>
+    </div>
+
+    <div class="jStatus">
+      <div class="jStat"><b>Receive</b><span id="j8StRx">off</span><div class="jMeter" title="Input level"><div id="j8StLevel"></div></div></div>
+      <div class="jStat"><b>Transmit</b><span id="j8StTx">disabled</span></div>
+      <div class="jStat"><b>Clock</b><span id="j8StClock">-</span></div>
+      <div class="jStat"><b>Frequency</b><span id="j8StFreq">-</span></div>
+    </div>
+
+    <div class="jSec" data-sec="band">
+      <div class="jSecHead"><span>Band &amp; waterfall</span><span class="jSum" id="j8SumBand"></span><span class="collapseArrow">&#9660;</span></div>
+      <div class="jSecBody">
+        <div class="jBands" id="j8Bands"></div>
+        <div class="jGrid4" style="margin-top:6px;">
+          <label class="jF"><span>Dial (MHz)</span><input type="number" id="j8Dial" step="0.001"></label>
+          <label class="jF"><span>Offset (Hz) - where I transmit</span><input type="number" id="j8Offset" min="200" max="3000" step="10"></label>
+          <label class="jF"><span>Transmit speed</span><select id="j8Speed"><option value="normal">Normal (15 s)</option><option value="fast">Fast (10 s)</option><option value="turbo">Turbo (6 s)</option><option value="slow">Slow (30 s)</option></select></label>
+          <button class="jBtn" id="j8Tune" title="Set the radio to the dial frequency (data mode) through Radio Control">Tune radio</button>
+        </div>
+        <div class="jErr" id="j8BandErr"></div>
+        <div class="jWf" id="j8Wf" title="Click to set your offset"><canvas id="j8WfCanvas" width="512" height="110"></canvas></div>
+        <div class="jWfScale"><span>0</span><span>500</span><span>1000</span><span>1500</span><span>2000</span><span>2500</span><span>3000 Hz</span></div>
+      </div>
+    </div>
+
+    <div class="jSec" data-sec="activity">
+      <div class="jSecHead"><span>Band activity</span><span class="jSum" id="j8SumAct"></span><span class="collapseArrow">&#9660;</span></div>
+      <div class="jSecBody">
+        <div class="jRows" id="j8Act" style="height:130px;"></div>
+        <div style="display:flex; gap:6px; margin-top:4px;"><button class="jBtn sm" id="j8ClearAct">Clear band activity</button></div>
+      </div>
+    </div>
+
+    <div class="jSec" data-sec="calls">
+      <div class="jSecHead"><span>Heard stations</span><span class="jSum" id="j8SumCalls"></span><span class="collapseArrow">&#9660;</span></div>
+      <div class="jSecBody">
+        <div class="jRows" style="height:150px;">
+          <table class="jTbl"><thead><tr>
+            <th data-k="call">Call</th><th data-k="grid">Grid</th><th data-k="snr">SNR</th><th data-k="utc">Heard</th><th data-k="offset">Offset</th><th data-k="dist">km</th><th data-k="heardMe" title="Acknowledged my heartbeat / ACKed me">Heard me</th>
+          </tr></thead><tbody id="j8Calls"></tbody></table>
+        </div>
+        <div style="display:flex; gap:6px; margin-top:4px;"><button class="jBtn sm" id="j8ClearCalls">Clear heard stations</button></div>
+      </div>
+    </div>
+
+    <div class="jSec" data-sec="rx">
+      <div class="jSecHead"><span>RX / QSO</span><span class="jSum" id="j8SumRx"></span><span class="collapseArrow">&#9660;</span></div>
+      <div class="jSecBody">
+        <div class="jText" id="j8RxText"></div>
+        <div style="display:flex; gap:6px; margin-top:4px;"><button class="jBtn sm" id="j8ClearRx">Clear</button><span class="jNote">Shows traffic at your offset and everything sent to you or your groups.</span></div>
+      </div>
+    </div>
+
+    <div class="jSec" data-sec="send">
+      <div class="jSecHead"><span>Send</span><span class="jSum" id="j8SumSend"></span><span class="collapseArrow">&#9660;</span></div>
+      <div class="jSecBody">
+        <div style="display:grid; grid-template-columns: 110px 150px 1fr; gap:6px; align-items:end;">
+          <label class="jF"><span>To</span><input type="text" id="j8To" list="j8ToList" placeholder="@ALLCALL / call" style="text-transform:uppercase"><datalist id="j8ToList"></datalist></label>
+          <label class="jF"><span>Message / command</span><select id="j8Cmd"></select></label>
+          <label class="jF"><span>Text</span><input type="text" id="j8Text" style="text-transform:uppercase"></label>
+        </div>
+        <div style="display:flex; gap:6px; margin-top:6px; flex-wrap:wrap;">
+          <button class="jBtn warn" id="j8Send">Send</button>
+          <button class="jBtn warn" id="j8Hb" title="Send one heartbeat now">HB</button>
+          <button class="jBtn warn" id="j8Cq">CQ</button>
+          <button class="jBtn" id="j8Halt" title="Stop: clear the transmit queue">Stop</button>
+          <button class="jBtn" id="j8LogQso" title="Write the selected station to the ADIF log">Log QSO</button>
+          <span class="jNote" id="j8Preview" style="align-self:center;"></span>
+        </div>
+        <div class="jErr" id="j8SendErr"></div>
+        <div id="j8Queue" class="jNote"></div>
+        <div id="j8Pending"></div>
+        <div id="j8Drafts" class="jNote"></div>
+      </div>
+    </div>
+
+    <div class="jSec" data-sec="messages">
+      <div class="jSecHead"><span>Messages &amp; inbox</span><span class="jSum" id="j8SumMsg"></span><span class="collapseArrow">&#9660;</span></div>
+      <div class="jSecBody">
+        <div class="jRows" id="j8Inbox" style="max-height:160px;"></div>
+        <div style="display:grid; grid-template-columns: 110px 1fr auto; gap:6px; margin-top:6px; align-items:end;">
+          <label class="jF"><span>Store for (call)</span><input type="text" id="j8StoreTo" style="text-transform:uppercase"></label>
+          <label class="jF"><span>Message to hold here until they ask (QUERY MSGS)</span><input type="text" id="j8StoreText" style="text-transform:uppercase"></label>
+          <button class="jBtn" id="j8Store">Store</button>
+        </div>
+        <div class="jErr" id="j8MsgErr"></div>
+      </div>
+    </div>
+
+    <div class="jSec closed" data-sec="station">
+      <div class="jSecHead"><span>Station</span><span class="jSum" id="j8SumStation"></span><span class="collapseArrow">&#9654;</span></div>
+      <div class="jSecBody">
+        <div class="jGrid">
+          <label class="jF"><span>Callsign</span><input type="text" id="j8Call" style="text-transform:uppercase" placeholder="N0CALL"></label>
+          <label class="jF"><span>Grid (when not from GPS)</span><input type="text" id="j8Grid" style="text-transform:uppercase" placeholder="DM79OT"></label>
+          <label class="jChk"><input type="checkbox" id="j8GridGps"> Grid from GPS module</label>
+          <label class="jF" style="grid-column: span 3;"><span>Info (answer to INFO?)</span><input type="text" id="j8Info"></label>
+          <label class="jF" style="grid-column: span 3;"><span>Status (answer to STATUS?) - &lt;MYIDLE&gt; &lt;MYVERSION&gt; &lt;MYGRID4&gt; work here</span><input type="text" id="j8Status"></label>
+          <label class="jF" style="grid-column: span 3;"><span>My groups (e.g. @AMRRON @GROUP/1) - messages to these are for me too</span><input type="text" id="j8Groups" style="text-transform:uppercase"></label>
+        </div>
+      </div>
+    </div>
+
+    <div class="jSec closed" data-sec="radio">
+      <div class="jSecHead"><span>Radio &amp; audio</span><span class="jSum" id="j8SumRadio"></span><span class="collapseArrow">&#9654;</span></div>
+      <div class="jSecBody">
+        <div class="jGrid">
+          <label class="jF"><span>Input sound card (from radio)</span><select id="j8In"></select></label>
+          <label class="jF"><span>Output sound card (to radio)</span><select id="j8Out"></select></label>
+          <label class="jF"><span>Radio (from Radio Control)</span><select id="j8Radio"></select></label>
+          <label class="jChk"><input type="checkbox" id="j8Rx"> Receive enabled</label>
+          <label class="jChk"><input type="checkbox" id="j8Tx"> Transmit enabled</label>
+          <label class="jF"><span>TX audio level <b id="j8TxLevelVal" style="font-weight:normal;"></b></span><input type="range" id="j8TxLevel" min="1" max="100"></label>
+          <label class="jF"><span>TX timing adjust (ms)</span><input type="number" id="j8TxTiming" step="50"></label>
+        </div>
+        <div class="jErr" id="j8RadioErr"></div>
+      </div>
+    </div>
+
+    <div class="jSec closed" data-sec="auto">
+      <div class="jSecHead"><span>Heartbeat &amp; auto reply</span><span class="jSum" id="j8SumAuto"></span><span class="collapseArrow">&#9654;</span></div>
+      <div class="jSecBody">
+        <div class="jGrid">
+          <label class="jChk"><input type="checkbox" id="j8Auto"> Auto reply (AUTO)</label>
+          <label class="jChk"><input type="checkbox" id="j8AutoConfirm"> Ask me before each auto reply</label>
+          <label class="jChk"><input type="checkbox" id="j8AvoidAll"> Ignore @ALLCALL queries</label>
+          <label class="jChk"><input type="checkbox" id="j8HbOn"> Heartbeat (HB) every</label>
+          <label class="jF"><span>Minutes</span><input type="number" id="j8HbMin" min="1" max="240"></label>
+          <label class="jChk"><input type="checkbox" id="j8HbAck"> Acknowledge heartbeats</label>
+          <label class="jChk"><input type="checkbox" id="j8HbPause"> Pause HB while a call is selected</label>
+          <label class="jChk"><input type="checkbox" id="j8HbAnywhere"> HB at my offset (not 500-1000 Hz)</label>
+          <label class="jChk"><input type="checkbox" id="j8RelayOff"> Don't relay for others</label>
+          <label class="jF" style="grid-column: span 3;"><span>Decode speeds</span>
+            <span style="display:flex; gap:12px;">
+              <label class="jChk"><input type="checkbox" id="j8DecN"> Normal</label>
+              <label class="jChk"><input type="checkbox" id="j8DecF"> Fast</label>
+              <label class="jChk"><input type="checkbox" id="j8DecT"> Turbo</label>
+              <label class="jChk"><input type="checkbox" id="j8DecS"> Slow</label>
+            </span></label>
+          <label class="jF"><span>Forget stations after (min, 0 = never)</span><input type="number" id="j8Aging" min="0"></label>
+          <label class="jF" style="grid-column: span 2;"><span>Never auto reply to (calls)</span><input type="text" id="j8Black" style="text-transform:uppercase"></label>
+        </div>
+      </div>
+    </div>
+
+    <div class="jSec closed" data-sec="clock">
+      <div class="jSecHead"><span>Clock</span><span class="jSum" id="j8SumClock"></span><span class="collapseArrow">&#9654;</span></div>
+      <div class="jSecBody">
+        <div class="jGrid">
+          <label class="jF"><span>Clock correction (ms)</span><input type="number" id="j8Drift" step="100"></label>
+          <label class="jChk"><input type="checkbox" id="j8AutoSync"> Auto sync from decodes</label>
+          <label class="jChk"><input type="checkbox" id="j8GpsSync"> Keep synced to GPS time</label>
+          <button class="jBtn" id="j8GpsNow">Set from GPS now</button>
+          <button class="jBtn" id="j8DriftZero">Reset to 0</button>
+          <span></span>
+        </div>
+        <div class="jNote" id="j8ClockInfo" style="margin-top:4px;"></div>
+        <div class="jErr" id="j8ClockErr"></div>
+      </div>
+    </div>
+
+    <div class="jSec closed" data-sec="schedule">
+      <div class="jSecHead"><span>Frequency schedule</span><span class="jSum" id="j8SumSched"></span><span class="collapseArrow">&#9654;</span></div>
+      <div class="jSecBody">
+        <label class="jChk"><input type="checkbox" id="j8SchedOn"> Follow the schedule</label>
+        <div class="jRows" id="j8Sched" style="max-height:110px;"></div>
+        <div style="display:grid; grid-template-columns: 90px 1fr 1fr auto; gap:6px; margin-top:6px; align-items:end;">
+          <label class="jF"><span>UTC time</span><input type="text" id="j8SchedTime" placeholder="HH:MM"></label>
+          <label class="jF"><span>Band</span><select id="j8SchedBand"></select></label>
+          <label class="jF"><span>Speed</span><select id="j8SchedSpeed"><option value="">(keep)</option><option value="normal">Normal</option><option value="fast">Fast</option><option value="turbo">Turbo</option><option value="slow">Slow</option></select></label>
+          <button class="jBtn" id="j8SchedAdd">Add</button>
+        </div>
+        <div class="jErr" id="j8SchedErr"></div>
+      </div>
+    </div>
+
+    <div class="jSec closed" data-sec="map">
+      <div class="jSecHead"><span>Map</span><span class="jSum" id="j8SumMap"></span><span class="collapseArrow">&#9654;</span></div>
+      <div class="jSecBody">
+        <div class="jGrid">
+          <label class="jChk"><input type="checkbox" id="j8MapShow"> Show heard maidenheads</label>
+          <label class="jChk"><input type="checkbox" id="j8MapLabels"> Callsign labels</label>
+          <label class="jChk"><input type="checkbox" id="j8MapSnr"> Color by SNR</label>
+          <label class="jChk"><input type="checkbox" id="j8MapLines"> Lines between stations talking</label>
+          <label class="jChk"><input type="checkbox" id="j8MapGlow"> Glow: CQ / @ALLCALL</label>
+          <label class="jChk"><input type="checkbox" id="j8MapRelay"> Relay paths</label>
+          <label class="jF"><span>Relay paths last (min)</span><input type="number" id="j8MapLineMin" min="1" max="120"></label>
+          <label class="jChk"><input type="checkbox" id="j8MapHeard"> Ring: heard me</label>
+          <label class="jF"><span>Ring color</span><input type="color" id="j8MapHeardColor" style="width:100%; height:22px;"></label>
+          <label class="jChk"><input type="checkbox" id="j8MapGrid"> Grid square overlay</label>
+          <label class="jF"><span>Remove after</span><select id="j8MapAge"><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="180">3 hours</option><option value="720">12 hours</option><option value="1440">24 hours</option></select></label>
+          <label class="jChk"><input type="checkbox" id="j8Lookup"> Look up unknown grids online</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="jSec closed" data-sec="alerts">
+      <div class="jSecHead"><span>Alerts &amp; log</span><span class="jSum" id="j8SumAlerts"></span><span class="collapseArrow">&#9654;</span></div>
+      <div class="jSecBody">
+        <div class="jGrid">
+          <label class="jChk"><input type="checkbox" id="j8AlDirected"> Message to me</label>
+          <label class="jChk"><input type="checkbox" id="j8AlInbox"> Inbox message</label>
+          <label class="jChk"><input type="checkbox" id="j8AlAck"> ACK</label>
+          <label class="jChk"><input type="checkbox" id="j8AlCq"> CQ heard</label>
+          <label class="jChk"><input type="checkbox" id="j8AlHb"> Heartbeat heard</label>
+          <label class="jChk"><input type="checkbox" id="j8AlNew"> New station</label>
+          <label class="jChk"><input type="checkbox" id="j8AlSound"> Play a sound</label>
+          <label class="jChk"><input type="checkbox" id="j8LogAll"> Log everything to files</label>
+          <span class="jNote">ADIF log: modules/js8/data/js8.adi</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
