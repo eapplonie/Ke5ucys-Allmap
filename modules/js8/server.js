@@ -36,7 +36,7 @@ const HEARD_PATH = path.join(DATA_DIR, 'heard.json'); // heard stations + heard 
 const ADIF_PATH = path.join(DATA_DIR, 'js8.adi');
 if (!fs.existsSync(LOG_DIR)) fs.mkdirSync(LOG_DIR, { recursive: true });
 
-const OWN = `http://localhost:${parseInt(process.argv[2], 10) || 3100}`;
+const OWN = `http://localhost:${parseInt(process.env.ALLMAP_PORT, 10) || parseInt(process.argv[2], 10) || 3100}`;
 const CAP_RATE = 48000, RATE = 12000, DECIM = 4;
 const VERSION = '0.1';
 const SPEEDS = { normal: 0, fast: 1, turbo: 2, slow: 4 };

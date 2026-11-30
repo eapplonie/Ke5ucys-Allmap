@@ -1,0 +1,4 @@
+# Linux scripts must keep LF line endings or they will not run on the Pi
+*.sh text eol=lf
+*.py text eol=lf
+*.service text eol=lf

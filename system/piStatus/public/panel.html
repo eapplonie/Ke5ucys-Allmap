@@ -1,0 +1,35 @@
+<div id="piStatusPanel" class="floatPanel" style="top: 8px; right: 300px; width: 280px;">
+  <h2 id="piStatusPanelHeader">Pi Status <span class="collapseArrow">&#9660;</span></h2>
+  <div class="floatPanelBody" style="font-size:11px;">
+    <div id="psInfo" style="color:var(--dim); line-height:1.5; margin-bottom:6px;">loading...</div>
+    <div class="psRow"><span>CPU temp</span><span id="psTemp">-</span></div>
+    <div class="psBar"><div id="psTempBar"></div></div>
+    <div class="psRow"><span>CPU</span><span id="psCpu">-</span></div>
+    <div class="psBar"><div id="psCpuBar"></div></div>
+    <div class="psRow"><span>RAM</span><span id="psRam">-</span></div>
+    <div class="psBar"><div id="psRamBar"></div></div>
+    <div class="psRow"><span>Swap</span><span id="psSwap">-</span></div>
+    <div class="psRow"><span>SD card</span><span id="psSd">-</span></div>
+    <div class="psBar"><div id="psSdBar"></div></div>
+    <div class="psRow"><span>Power / throttling</span><span id="psThr">-</span></div>
+    <div style="border-top:1px solid var(--border); margin:6px 0; "></div>
+    <div class="psRow"><span>Fan</span><span id="psFan">-</span></div>
+    <label style="margin-top:4px;"><span>Fan setting</span>
+      <select id="psFanSel" style="width:50%; font-size:11px;"></select>
+    </label>
+    <label id="psFanPctRow" style="display:none;"><span>Speed <span id="psFanPctVal"></span></span>
+      <input type="range" id="psFanPct" min="0" max="100" step="5" style="width:50%;">
+    </label>
+    <div style="display:flex; gap:6px; margin-top:6px;">
+      <button id="psReboot" class="psBtn" style="color:#ffcf6e;">Reboot</button>
+      <button id="psShutdown" class="psBtn" style="color:#ff9a9a;">Shut down</button>
+    </div>
+    <div id="psMsg" style="color:var(--dim); margin-top:6px; min-height:13px;"></div>
+  </div>
+  <style>
+    #piStatusPanel .psRow { display:flex; justify-content:space-between; margin-top:3px; }
+    #piStatusPanel .psBar { height:5px; background:var(--bg); border:1px solid var(--border); border-radius:2px; margin:2px 0 4px; }
+    #piStatusPanel .psBar > div { height:100%; width:0; background:var(--accent); border-radius:2px; transition:width .4s; }
+    #piStatusPanel .psBtn { flex:1; background:var(--bg); border:1px solid var(--border); padding:5px; cursor:pointer; border-radius:3px; font-size:11px; }
+  </style>
+</div>

@@ -1,0 +1,11 @@
+{
+  "id": "piTerminal",
+  "name": "Terminal",
+  "entry": "server.js",
+  "publicDir": "public",
+  "routePrefix": "/api/system/piTerminal",
+  "panelUrl": "/modules/piTerminal/panel.html",
+  "scriptUrl": "/modules/piTerminal/panel.js",
+  "resizable": true,
+  "manualUrl": "/modules/piTerminal/manual.html"
+}

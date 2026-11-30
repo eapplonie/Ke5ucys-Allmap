@@ -36,5 +36,7 @@
 <h2>Transmit (PC mic into the radio)</h2>
 <p>Not built yet. For a radio taking modulation over USB, the radio itself also has to be told to use it: on the FTDX10 that is <code>SSB MOD SOURCE = REAR</code>, <code>REAR SELECT = USB</code>, and <code>RPORT GAIN</code> for level; PTT then keys via CAT through Radio Control.</p>
 
+<h2>On the Raspberry Pi</h2>
+<p>The radio's sound card is on the Pi, not on the computer you're viewing from, so the Pi records it and streams it to this page (16-bit, 24 kHz, about 0.2 s behind). <em>From</em> lists the Pi's sound cards; <em>To</em> is an output on your computer, as usual. Other modules can keep using the same sound card at the same time.</p>
 </body>
 </html>

@@ -16,6 +16,9 @@
     var settings = { rxInputLabel: '', rxOutputLabel: '', rxVolume: 100, rxAutoStart: false };
     var running = false;
     var audioCtx = null, stream = null, gainNode = null, sinkEl = null;
+    // Linux (headless Pi): the radio's sound card is on the Pi - its audio
+    // comes over a WebSocket from the server instead of from this computer.
+    var piMode = false, piDevices = [], piRate = 24000, ws = null, nextTime = 0;
 
     function setStatus(msg, isError) {
       statusEl.textContent = msg;
@@ -41,9 +44,10 @@
       }
       return navigator.mediaDevices.enumerateDevices().then(function (devs) {
         var inputs = devs.filter(function (d) { return d.kind === 'audioinput'; });
+        if (piMode) inputs = piDevices.map(function (d) { return { deviceId: d.name, label: d.name }; });
         var outputs = devs.filter(function (d) { return d.kind === 'audiooutput'; });
         var anyLabels = devs.some(function (d) { return d.label; });
-        permNote.style.display = anyLabels ? 'none' : 'block';
+        permNote.style.display = anyLabels || piMode ? 'none' : 'block';
 
         inputSel.innerHTML = '';
         inputs.forEach(function (d, i) {
@@ -57,6 +61,7 @@
         if (!settings.rxInputLabel) {
           Array.prototype.forEach.call(inputSel.options, function (o) { if (/USB AUDIO\s+CODEC/i.test(o.textContent)) o.selected = true; });
         }
+        if (piMode && !inputs.length) inputSel.innerHTML = '<option value="">no sound card on the Pi</option>';
 
         outputSel.innerHTML = '<option value="">default speakers</option>';
         outputs.forEach(function (d, i) {
@@ -81,6 +86,7 @@
 
     function stopListening() {
       running = false;
+      if (ws) { ws.onclose = null; try { ws.close(); } catch (_) {} ws = null; }
       if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
       if (sinkEl) { sinkEl.pause(); sinkEl.srcObject = null; sinkEl.remove(); sinkEl = null; }
       if (audioCtx) { audioCtx.close().catch(function () {}); audioCtx = null; }
@@ -90,12 +96,62 @@
       setStatus('Stopped.');
     }
 
+    // Pi mode: plays the streamed 16-bit PCM by queueing one AudioBuffer per
+    // chunk, ~0.2 s behind real time so network jitter doesn't cause gaps; if
+    // it falls more than a second behind it skips ahead instead of lagging.
+    function startPiListening() {
+      var device = inputSel.value;
+      if (!device) { stopListening(); setStatus('No Pi sound card picked.', true); return; }
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+      gainNode = audioCtx.createGain();
+      var dest = audioCtx.createMediaStreamDestination();
+      gainNode.connect(dest);
+      applyVolume();
+      sinkEl = document.createElement('audio');
+      sinkEl.autoplay = true;
+      sinkEl.srcObject = dest.stream;
+      sinkEl.style.display = 'none';
+      document.body.appendChild(sinkEl);
+      var sinkPromise = (outputSel.value && typeof sinkEl.setSinkId === 'function') ? sinkEl.setSinkId(outputSel.value) : Promise.resolve();
+      sinkPromise.then(function () { return sinkEl.play(); }).catch(function () {});
+      nextTime = 0;
+      var proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      ws = new WebSocket(proto + '//' + location.host + API + '/ws?device=' + encodeURIComponent(device));
+      ws.binaryType = 'arraybuffer';
+      ws.onopen = function () {
+        var outLabel = outputSel.value && outputSel.selectedOptions[0] ? outputSel.selectedOptions[0].textContent : 'default speakers';
+        setStatus('Listening (from the Pi): ' + device + ' → ' + outLabel);
+        saveSettings();
+      };
+      ws.onmessage = function (e) {
+        if (!audioCtx) return;
+        var pcm = new Int16Array(e.data);
+        if (!pcm.length) return;
+        var buf = audioCtx.createBuffer(1, pcm.length, piRate);
+        var ch = buf.getChannelData(0);
+        for (var i = 0; i < pcm.length; i++) ch[i] = pcm[i] / 32768;
+        var src = audioCtx.createBufferSource();
+        src.buffer = buf;
+        src.connect(gainNode);
+        var now = audioCtx.currentTime;
+        if (nextTime < now + 0.05 || nextTime > now + 1.0) nextTime = now + 0.2;
+        src.start(nextTime);
+        nextTime += buf.duration;
+      };
+      ws.onclose = function (e) {
+        if (!running) return;
+        stopListening();
+        setStatus('Stream stopped' + (e.reason ? ': ' + e.reason : '') + '.', true);
+      };
+    }
+
     function startListening() {
       // Instant feedback first; the real state follows.
       running = true;
       toggleBtn.textContent = 'Stop listening';
       toggleBtn.style.color = '#ff9a9a';
       setStatus('Starting...');
+      if (piMode) return startPiListening();
 
       var inputId = inputSel.value;
       // Radio audio is not a voice call: echo cancellation / noise
@@ -158,7 +214,9 @@
       navigator.mediaDevices.addEventListener('devicechange', function () { refreshDevices(); });
     }
 
-    fetch(API + '/settings').then(function (r) { return r.json(); }).then(function (s) {
+    fetch(API + '/devices').then(function (r) { return r.json(); }).then(function (d) {
+      if (d && d.linux) { piMode = true; piDevices = d.in || []; piRate = d.rate || 24000; }
+    }).catch(function () {}).then(function () { return fetch(API + '/settings'); }).then(function (r) { return r.json(); }).then(function (s) {
       settings = Object.assign(settings, s || {});
       volumeEl.value = settings.rxVolume;
       autoEl.checked = !!settings.rxAutoStart;

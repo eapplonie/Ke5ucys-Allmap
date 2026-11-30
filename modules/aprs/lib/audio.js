@@ -62,4 +62,5 @@ function deviceVolume(dir, device, volume) {
   });
 }
 
-module.exports = { listDevices, capture, play, deviceVolume };
+// Linux (Raspberry Pi): the same functions through ALSA - see linuxaudio.js.
+module.exports = process.platform === 'linux' ? require('../../../linuxaudio') : { listDevices, capture, play, deviceVolume };

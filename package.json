@@ -9,7 +9,8 @@
   "dependencies": {
     "express": "^4.19.2",
     "pmtiles": "^4.5.0",
-    "serialport": "^13.0.0"
+    "serialport": "^13.0.0",
+    "ws": "^8.23.1"
   },
   "devDependencies": {
     "pkg": "^5.8.1"

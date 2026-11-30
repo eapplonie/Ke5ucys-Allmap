@@ -36,7 +36,7 @@ const HASH_PATH = path.join(DATA_DIR, 'hashes.json');   // callsign hash table, 
 const ADIF_PATH = path.join(DATA_DIR, 'ft8.adi');
 if (!fs.existsSync(LOG_DIR)) fs.mkdirSync(LOG_DIR, { recursive: true });
 
-const OWN = `http://localhost:${parseInt(process.argv[2], 10) || 3100}`;
+const OWN = `http://localhost:${parseInt(process.env.ALLMAP_PORT, 10) || parseInt(process.argv[2], 10) || 3100}`;
 const CAP_RATE = 48000, RATE = 12000, DECIM = 4;
 const VERSION = '0.1';
 const P = 15000;                 // slot length (ms)

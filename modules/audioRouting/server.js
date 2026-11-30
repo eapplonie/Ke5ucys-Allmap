@@ -50,4 +50,44 @@ router.put('/settings', (req, res) => {
   res.json(settings);
 });
 
+// ---------------------------------------------------------------------------
+// Linux (headless Pi): the radio's sound card is on the Pi, not on the
+// computer the browser runs on, so the Pi records it (ALSA, see linuxaudio.js)
+// and streams it to the page over a WebSocket - 16-bit mono PCM at 24 kHz in
+// binary frames. The page plays it on whichever of ITS outputs is picked.
+//   GET /devices  -> the Pi's recording devices
+//   WS  /ws?device=<name>  -> the audio
+// ---------------------------------------------------------------------------
+const IS_LINUX = process.platform === 'linux';
+const STREAM_RATE = 24000;
+router.get('/devices', async (req, res) => {
+  if (!IS_LINUX) return res.json({ linux: false, in: [] });
+  try { const d = await require('../../linuxaudio').listDevices(); res.json({ linux: true, in: d.in, rate: STREAM_RATE }); }
+  catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+function attach(server, isRunning) {
+  if (!IS_LINUX) return;
+  const { WebSocketServer } = require('ws');
+  const audio = require('../../linuxaudio');
+  const wss = new WebSocketServer({ noServer: true });
+  server.on('upgrade', (req, socket, head) => {
+    if ((req.url || '').split('?')[0] !== '/api/modules/audioRouting/ws') return;
+    if (!isRunning()) { socket.destroy(); return; }
+    wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws, req));
+  });
+  wss.on('connection', (ws, req) => {
+    const device = new URL(req.url, 'http://x').searchParams.get('device') || 'default';
+    moduleslog.log('audioRouting', 'config', `Streaming "${device}" to ${req.socket.remoteAddress}`);
+    const cap = audio.capture(device, STREAM_RATE, (pcm) => {
+      if (ws.readyState === 1 && ws.bufferedAmount < 512 * 1024) ws.send(pcm); // a stalled browser just drops audio, not memory
+    }, (err) => {
+      moduleslog.log('audioRouting', 'error', `Recording "${device}" stopped: ${err}`);
+      if (ws.readyState === 1) ws.close(1011, String(err).slice(0, 120));
+    });
+    ws.on('close', () => cap.stop());
+  });
+}
+
 module.exports = router;
+module.exports.attach = attach;

@@ -663,10 +663,15 @@
       });
     }
 
-    function refreshRadioSelects(selected1090, selected978) {
+    // Each band's selection always comes from the server's own status (kept
+    // here), never from what the other dropdown happens to show - the two
+    // status polls used to rebuild both lists from each other's half-updated
+    // DOM value, so one could flip to "None" while still running.
+    var server1090 = null, server978 = null;
+    function refreshRadioSelects() {
       fetch(API + '/radios').then(function (r) { return r.json(); }).then(function (radios) {
-        populateRadioSelect(radio1090Select, radios, selected1090);
-        populateRadioSelect(radio978Select, radios, selected978);
+        if (document.activeElement !== radio1090Select) populateRadioSelect(radio1090Select, radios, server1090);
+        if (document.activeElement !== radio978Select) populateRadioSelect(radio978Select, radios, server978);
       }).catch(function () {
         radio1090Select.innerHTML = '<option value="">Radio Control unavailable</option>';
         radio978Select.innerHTML = '<option value="">Radio Control unavailable</option>';
@@ -680,7 +685,8 @@
           : (s.lastError ? 'Stopped — last error: ' + s.lastError : 'Stopped');
         document.getElementById('adsbStaleInput').value = s.staleSeconds;
         if (typeof s.staleSeconds === 'number') STALE_PRUNE_MS = s.staleSeconds * 1000 + 30000; // 30s buffer for poll-interval slop
-        refreshRadioSelects(s.radioId, radio978Select.value || null);
+        server1090 = s.radioId || null;
+        refreshRadioSelects();
       }).catch(function () {});
     }
     function refreshStatus978() {
@@ -688,7 +694,8 @@
         document.getElementById('adsb978Status').textContent = s.radioId
           ? ('Running' + (s.lastError ? ' — last error: ' + s.lastError : ''))
           : (s.lastError ? 'Stopped — last error: ' + s.lastError : 'Stopped');
-        refreshRadioSelects(radio1090Select.value || null, s.radioId);
+        server978 = s.radioId || null;
+        refreshRadioSelects();
       }).catch(function () {});
     }
 

@@ -183,10 +183,20 @@
   // Input volume = the Windows recording level of the input sound card. The
   // slider shows the real Windows level (read every 3 s) and sets + saves it.
   var inVolDragging = false;
+  // On the Pi (Linux) it's the sound card's own ALSA level instead of Windows'.
+  var onLinux = false;
+  fetch('/api/platform').then(function (r) { return r.json(); }).then(function (p) {
+    onLinux = !!p.linux;
+    if (onLinux) {
+      var lbl = $('aprsInVol').closest('label');
+      if (lbl) { lbl.title = "The sound card's own recording level (ALSA). Saved, and put back every time receive starts."; lbl.firstChild.firstChild.textContent = 'Input volume (sound card) '; }
+    }
+  }).catch(function () {});
   function showInVol(r) {
     var v = r && Number.isFinite(r.volume) ? r.volume : null;
     if (!inVolDragging && v !== null) $('aprsInVol').value = v;
-    $('aprsInVolVal').textContent = v === null ? '(no input selected)' : v + '%' + (r.muted ? ' - muted in Windows' : '');
+    $('aprsInVolVal').textContent = r && r.noControl ? '(this sound card has no level control - set it on the radio)'
+      : v === null ? '(no input selected)' : v + '%' + (r.muted ? (onLinux ? ' - muted' : ' - muted in Windows') : '');
     $('aprsInVol').disabled = v === null;
   }
   function readInVol() {

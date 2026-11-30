@@ -1,0 +1,11 @@
+{
+  "id": "piNetwork",
+  "name": "Network",
+  "entry": "server.js",
+  "publicDir": "public",
+  "routePrefix": "/api/system/piNetwork",
+  "panelUrl": "/modules/piNetwork/panel.html",
+  "scriptUrl": "/modules/piNetwork/panel.js",
+  "resizable": false,
+  "manualUrl": "/modules/piNetwork/manual.html"
+}

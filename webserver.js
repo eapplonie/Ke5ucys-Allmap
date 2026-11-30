@@ -2,8 +2,8 @@ const express = require('express');
 const path = require('path');
 const fs = require('fs');
 
-const port = parseInt(process.argv[2], 10) || 3100;
 const app = express();
+const IS_LINUX = process.platform === 'linux';
 
 const CONFIG_DIR = path.join(__dirname, 'config');
 const SETTINGS_PATH = path.join(CONFIG_DIR, 'settings.json');
@@ -49,7 +49,20 @@ if (process.env.ALLMAP_OFFLINE === '1' || process.env.ALLMAP_OFFLINE === '0') {
   settings.offline = process.env.ALLMAP_OFFLINE === '1';
   saveSettings(settings);
 }
+// Linux (headless Pi): there's no launcher window - the System panel's "Start
+// in offline mode" box is saved as startOffline and applied at every start.
+else if (IS_LINUX && typeof settings.startOffline === 'boolean') {
+  settings.offline = settings.startOffline;
+  saveSettings(settings);
+}
 if (!fs.existsSync(SETTINGS_PATH)) saveSettings(settings);
+
+// Port: the command line (the Windows launcher passes it), else the System
+// panel's saved serverPort, else 80 on Linux (just http://<pi-address>) and
+// 3100 on Windows.
+const port = parseInt(process.argv[2], 10) || parseInt(settings.serverPort, 10) || (IS_LINUX ? 80 : 3100);
+// Modules call this server for each other's state - they read the real port here.
+process.env.ALLMAP_PORT = String(port);
 
 app.use(express.json());
 
@@ -132,8 +145,35 @@ const wasEnabledAtBoot = (id) => settings.moduleEnabled[id] !== false;
 const isRunning = (id) => moduleRunning[id] === true;
 loadedModules = loadModules(app, path.join(__dirname, 'modules'), wasEnabledAtBoot, isRunning);
 
+// Linux only: the Pi's own panels (system/<id>/ - System, Pi Status, Network,
+// Terminal). Same folder layout and manifest as a module, but always loaded
+// and always running - they're part of the headless program, not optional.
+let systemPanels = [];
+if (IS_LINUX) systemPanels = loadModules(app, path.join(__dirname, 'system'), () => true, () => true);
+app.get('/api/platform', (req, res) => {
+  let version = null;
+  try { version = fs.readFileSync(path.join(__dirname, 'VERSION.txt'), 'utf8').trim(); } catch (_) {}
+  res.json({ platform: process.platform, linux: IS_LINUX, port, version });
+});
+app.get('/api/systemPanels', (req, res) => res.json(systemPanels));
+
 app.use(express.static(path.join(__dirname, 'public')));
 
-app.listen(port, () => {
+const server = app.listen(port, () => {
   console.log(`Allmap webserver running on http://localhost:${port}`);
+});
+// System panels that need a live connection (the Terminal's WebSocket) hook
+// the HTTP server's upgrade requests here.
+systemPanels.forEach((p) => {
+  try {
+    const mod = require(path.join(__dirname, 'system', p.folder, 'server.js'));
+    if (typeof mod.attach === 'function') mod.attach(server);
+  } catch (e) { console.error(`[system] ${p.id}: ${e.message}`); }
+});
+// Modules can do the same (Audio Routing streams the Pi's sound card to the browser).
+loadedModules.forEach((m) => {
+  try {
+    const mod = require(path.join(__dirname, 'modules', m.folder, 'server.js'));
+    if (typeof mod.attach === 'function') mod.attach(server, () => moduleRunning[m.id] === true);
+  } catch (_) {}
 });

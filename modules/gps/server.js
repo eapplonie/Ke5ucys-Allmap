@@ -26,7 +26,7 @@ const SETTINGS_PATH = path.join(DATA_DIR, 'settings.json');
 const LAST_FIX_PATH = path.join(DATA_DIR, 'last-fix.json');
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 
-const OWN = `http://localhost:${parseInt(process.argv[2], 10) || 3100}`;
+const OWN = `http://localhost:${parseInt(process.env.ALLMAP_PORT, 10) || parseInt(process.argv[2], 10) || 3100}`;
 const GPS_VENDOR_ID = '1546'; // u-blox AG
 const BAUD_RATE = 9600;
 const RECONNECT_MS = 5000;

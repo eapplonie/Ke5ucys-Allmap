@@ -31,11 +31,17 @@ const activitylog = require('../../activitylog');
 const moduleslog = require('../../moduleslog');
 const { isOffline } = require('../../offlinecheck');
 
+const platform = require('../../platform');
+
+// Windows: the bundled bin/*.exe. Linux: readsb (1090, fed IQ samples on stdin
+// by a bridge from Radio Control's rtl_tcp - readsb has no rtl_tcp input of its
+// own) and dump978 / uat2json, bundled in bin/linux/ or installed system-wide.
 const BIN_DIR = path.join(__dirname, 'bin');
 const DUMP1090_EXE = path.join(BIN_DIR, '1090', 'dump1090.exe');
-const DUMP1090_CWD = path.join(BIN_DIR, '1090');
-const DUMP978_EXE = path.join(BIN_DIR, '978', 'dump978.exe');
-const UAT2JSON_EXE = path.join(BIN_DIR, '978', 'uat2json.exe');
+const DUMP1090_CWD = platform.IS_LINUX ? __dirname : path.join(BIN_DIR, '1090');
+const READSB = platform.tool(null, 'readsb', BIN_DIR);
+const DUMP978_EXE = platform.tool(path.join(BIN_DIR, '978', 'dump978.exe'), 'dump978', BIN_DIR);
+const UAT2JSON_EXE = platform.tool(path.join(BIN_DIR, '978', 'uat2json.exe'), 'uat2json', BIN_DIR);
 
 const DATA_DIR = path.join(__dirname, 'data');
 const SETTINGS_PATH = path.join(DATA_DIR, 'settings.json');
@@ -45,9 +51,32 @@ try { fs.mkdirSync(JSON_DIR, { recursive: true }); } catch (_) {}
 
 // Orphan safety net - a hard kill of a previous run (Task Manager, crash) skips
 // node's own 'exit' handler, leaving these bound to whatever port they had open.
-['dump1090.exe', 'dump978.exe', 'uat2json.exe'].forEach((exe) => {
-  try { execFileSync('taskkill', ['/F', '/IM', exe], { stdio: 'ignore' }); } catch (_) { /* none running */ }
-});
+platform.killStray(platform.IS_LINUX ? ['readsb', 'dump978', 'uat2json'] : ['dump1090', 'dump978', 'uat2json']);
+
+// Linux: connects to Radio Control's rtl_tcp for a radio, tunes it (rtl_tcp's
+// own 5-byte commands: 0x01 frequency, 0x02 sample rate), drops rtl_tcp's
+// 12-byte greeting and streams the 8-bit IQ samples into `sink` (a decoder's
+// stdin). Reconnects while keepGoing() says so. Returns { destroy() }.
+function iqBridge(port, freqHz, rateHz, sink, keepGoing) {
+  let sock = null, retry = null, dead = false;
+  const cmd = (c, v) => { const b = Buffer.alloc(5); b[0] = c; b.writeUInt32BE(v >>> 0, 1); return b; };
+  function open() {
+    if (dead || !keepGoing()) return;
+    let skipped = 0;
+    sock = net.createConnection(port, '127.0.0.1');
+    sock.on('connect', () => { sock.write(cmd(0x02, rateHz)); sock.write(cmd(0x01, freqHz)); });
+    sock.on('data', (chunk) => {
+      if (skipped < 12) { const n = Math.min(12 - skipped, chunk.length); skipped += n; chunk = chunk.subarray(n); }
+      if (chunk.length && sink.writable) sink.write(chunk);
+    });
+    const again = () => { sock = null; if (!dead && keepGoing()) retry = setTimeout(open, 500); };
+    sock.on('error', () => {});
+    sock.on('close', again);
+  }
+  sink.on('error', () => {});
+  open();
+  return { destroy() { dead = true; if (retry) clearTimeout(retry); if (sock) sock.destroy(); } };
+}
 
 // ---------------------------------------------------------------------------
 // Settings - just which Radio Control radio is picked for each band, plus the
@@ -255,8 +284,17 @@ async function startDump1090(id, port, isRetry) {
 
     lastError1090 = null;
     let output = '';
-    const proc = spawn(DUMP1090_EXE, ['--net', '--device', `tcp://localhost:${port}`], { cwd: DUMP1090_CWD, windowsHide: true });
-    proc1090 = proc;
+    const proc = platform.IS_LINUX
+      ? spawn(READSB, ['--device-type', 'ifile', '--ifile', '-', '--iformat', 'UC8', '--net',
+          '--net-ro-port', String(RAW_PORT), '--net-sbs-port', String(SBS_PORT), '--quiet'],
+          { cwd: DUMP1090_CWD, stdio: ['pipe', 'pipe', 'pipe'] })
+      : spawn(DUMP1090_EXE, ['--net', '--device', `tcp://localhost:${port}`], { cwd: DUMP1090_CWD, windowsHide: true });
+    proc1090 = proc; // before the bridge: it keeps going only while this is the current 1090 process
+    if (platform.IS_LINUX) {
+      proc._bridge = iqBridge(port, 1090000000, 2400000, proc.stdin, () => proc1090 === proc);
+      proc.once('close', () => proc._bridge.destroy());
+      proc.on('error', (e) => { output += e.message + '\n'; });
+    }
     radioId1090 = id;
     consecutiveCrashes1090 = 0;
     proc.stdout.on('data', (d) => { console.log(`[adsb/dump1090] ${d.toString().trim()}`); output += d.toString(); });
@@ -366,7 +404,13 @@ function connectTcpBridge978(id, port) {
   const sock = net.createConnection(port, '127.0.0.1');
   tcpClient978 = sock;
   let skippedHeader = false;
-  sock.on('connect', () => { connectRetryTimer978 = null; });
+  sock.on('connect', () => {
+    connectRetryTimer978 = null;
+    if (platform.IS_LINUX) { // tune the dongle: sample rate 2.083334 MS/s (0x02), 978 MHz (0x01)
+      const cmd = (c, v) => { const b = Buffer.alloc(5); b[0] = c; b.writeUInt32BE(v, 1); return b; };
+      sock.write(cmd(0x02, 2083334)); sock.write(cmd(0x01, 978000000));
+    }
+  });
   sock.on('data', (chunk) => {
     if (!skippedHeader) {
       skippedHeader = true;
@@ -432,7 +476,7 @@ async function bootReconnect() {
   // No req object to read a host from at boot time - Radio Control is always
   // the same process, so localhost + this module's own known port works.
   // (webserver.js listens on a port passed as argv[2]; read the same way.)
-  const ownPort = parseInt(process.argv[2], 10) || 3100;
+  const ownPort = parseInt(process.env.ALLMAP_PORT, 10) || parseInt(process.argv[2], 10) || 3100;
   const host = `localhost:${ownPort}`;
   let radios;
   try { radios = await fetchRadios(host); } catch (_) { return; } // Radio Control not available - nothing to reconnect to

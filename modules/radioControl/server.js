@@ -40,10 +40,13 @@ const { SerialPort } = require('serialport');
 const router = express.Router();
 
 const moduleslog = require('../../moduleslog');
+const platform = require('../../platform');
 
+// Windows: the bundled bin/rtlsdr/*.exe. Linux: the rtl-sdr package's rtl_tcp / rtl_test.
 const BIN_DIR = path.join(__dirname, 'bin', 'rtlsdr');
-const RTL_TCP_EXE = path.join(BIN_DIR, 'rtl_tcp.exe');
-const RTL_TEST_EXE = path.join(BIN_DIR, 'rtl_test.exe');
+const RTL_TCP_EXE = platform.tool(path.join(BIN_DIR, 'rtl_tcp.exe'), 'rtl_tcp', path.join(__dirname, 'bin'));
+const RTL_TEST_EXE = platform.tool(path.join(BIN_DIR, 'rtl_test.exe'), 'rtl_test', path.join(__dirname, 'bin'));
+const RTL_CWD = platform.IS_LINUX ? __dirname : BIN_DIR;
 
 const DATA_DIR = path.join(__dirname, 'data');
 const RADIOS_PATH = path.join(DATA_DIR, 'radios.json');
@@ -71,9 +74,7 @@ function listCatProfiles() {
 
 // Orphan safety net - a hard kill of a previous run leaves these bound to
 // whatever device they had open.
-['rtl_tcp.exe', 'rtl_test.exe'].forEach((exe) => {
-  try { execFileSync('taskkill', ['/F', '/IM', exe], { stdio: 'ignore' }); } catch (_) { /* none running */ }
-});
+platform.killStray(['rtl_tcp', 'rtl_test']);
 
 const TCP_BASE_PORT = 1300; // offset from rtlsdr's own default (1234) and the ADS-B module's 978-chain port (1235), so none can ever collide
 let nextPort = TCP_BASE_PORT;
@@ -106,7 +107,7 @@ function sleep(ms) { return new Promise((resolve) => setTimeout(resolve, ms)); }
 function identifySdrDevices() {
   let out = '';
   try {
-    out = execFileSync(RTL_TEST_EXE, ['-d', '99'], { cwd: BIN_DIR, encoding: 'utf8', windowsHide: true, timeout: 10000 });
+    out = execFileSync(RTL_TEST_EXE, ['-d', '99'], { cwd: RTL_CWD, encoding: 'utf8', windowsHide: true, timeout: 10000 });
   } catch (err) {
     out = (err.stdout || '') + (err.stderr || '');
   }
@@ -122,7 +123,7 @@ function identifySdrDevices() {
 async function connectRtlSdr(deviceIndex, gain) {
   const port = nextPort++;
   const proc = spawn(RTL_TCP_EXE, ['-d', String(deviceIndex), '-g', String(gain), '-p', String(port)],
-    { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true, cwd: BIN_DIR });
+    { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true, cwd: RTL_CWD });
 
   let stderrBuf = '';
   proc.stderr.on('data', (d) => { stderrBuf += d.toString(); });
@@ -156,12 +157,17 @@ async function connectRtlSdr(deviceIndex, gain) {
 
 async function identifySerialDevices() {
   const ports = await SerialPort.list();
-  return ports.map((p) => ({
-    path: p.path,
-    manufacturer: p.manufacturer || '',
-    friendlyName: p.friendlyName || '',
-    serial: p.serialNumber || ''
-  }));
+  return ports.map((p) => {
+    // Linux: /dev/ttyUSB0-style names can swap between boots, so use the
+    // stable /dev/serial/by-id/<name> link when there is one.
+    let portPath = p.path, friendly = p.friendlyName || '';
+    if (platform.IS_LINUX && p.pnpId) {
+      const byId = path.join('/dev/serial/by-id', p.pnpId);
+      if (fs.existsSync(byId)) portPath = byId;
+      if (!friendly) friendly = p.pnpId.replace(/^usb-/, '').replace(/_/g, ' ') + ' (' + path.basename(p.path) + ')';
+    }
+    return { path: portPath, manufacturer: p.manufacturer || '', friendlyName: friendly, serial: p.serialNumber || '' };
+  });
 }
 
 async function connectSerial(comPath, baudRate, stopBits, reusePort) {

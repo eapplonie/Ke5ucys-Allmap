@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Terminal panel - Ke5ucy's Allmap</title>
+<style>
+  body { font-family: Segoe UI, Arial, sans-serif; background: #0b1622; color: #cde; max-width: 820px; margin: 0 auto; padding: 24px 20px 60px; line-height: 1.5; }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  h2 { font-size: 16px; color: #66ccff; border-bottom: 1px solid #3a5a78; padding-bottom: 6px; margin-top: 28px; }
+  code { background: #16222f; border: 1px solid #3a5a78; border-radius: 3px; padding: 1px 5px; }
+  td, th { border: 1px solid #3a5a78; padding: 4px 10px; text-align: left; font-size: 14px; }
+  table { border-collapse: collapse; margin: 8px 0; }
+  a { color: #66ccff; }
+</style>
+</head>
+<body>
+<h1>Terminal panel</h1>
+<p>Part of <a href="/manual.html">Ke5ucy's Allmap</a>, Raspberry Pi / Linux only. A real shell on the Pi in the browser - the same as logging in over SSH, without an SSH program.</p>
+
+<h2>Using it</h2>
+<ul>
+  <li>It opens a login <code>bash</code> as the user Allmap runs as (the one who ran the install script), in that user's home folder.</li>
+  <li>Click in it and type. Colours, full-screen programs (<code>htop</code>, <code>nano</code>, <code>alsamixer</code>), Ctrl-C and so on all work.</li>
+  <li>The panel can be resized from its bottom-right corner; the terminal resizes with it.</li>
+  <li><strong>New shell</strong> closes the current shell and opens a fresh one. Closing or reloading the page ends its shell. Each browser tab gets its own.</li>
+  <li><code>sudo</code> works as it does over SSH.</li>
+</ul>
+
+<h2>Handy commands</h2>
+<table>
+  <tr><th>What</th><th>Command</th></tr>
+  <tr><td>Running programs, busiest first</td><td><code>top</code> (or <code>htop</code> after <code>sudo apt install htop</code>)</td></tr>
+  <tr><td>Stop a stuck program</td><td><code>kill &lt;pid&gt;</code>, or <code>kill -9 &lt;pid&gt;</code></td></tr>
+  <tr><td>USB problems (disconnects, "disabled by hub (EMI?)", failed enumeration)</td><td><code>sudo dmesg -w</code></td></tr>
+  <tr><td>What's plugged in</td><td><code>lsusb</code>, <code>ls -l /dev/serial/by-id</code>, <code>arecord -l</code></td></tr>
+  <tr><td>Power-cycle a USB port (here hub 1, port 1)</td><td><code>sudo uhubctl</code> to list, then <code>sudo uhubctl -l 1 -p 1 -a cycle</code></td></tr>
+  <tr><td>Allmap's own log, live</td><td><code>journalctl -u ke5ucys-allmap -f</code></td></tr>
+  <tr><td>Restart Allmap</td><td><code>sudo systemctl restart ke5ucys-allmap</code></td></tr>
+</table>
+
+<h2>Who can use it</h2>
+<p>There is no separate password: anyone who can open the map in a browser - anyone on the same network, or connected to the Pi's hotspot - gets this shell. Keep that in mind on networks you don't control.</p>
+</body>
+</html>

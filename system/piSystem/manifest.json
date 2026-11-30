@@ -1,0 +1,11 @@
+{
+  "id": "piSystem",
+  "name": "System",
+  "entry": "server.js",
+  "publicDir": "public",
+  "routePrefix": "/api/system/piSystem",
+  "panelUrl": "/modules/piSystem/panel.html",
+  "scriptUrl": "/modules/piSystem/panel.js",
+  "resizable": false,
+  "manualUrl": "/modules/piSystem/manual.html"
+}

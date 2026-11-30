@@ -1,6 +1,7 @@
 # ---- your data: settings, logs, heard lists, radio setups (never in the repo)
 config/
 modules/*/data/
+system/*/data/
 removed-module-data/
 data/repeaters*.csv
 

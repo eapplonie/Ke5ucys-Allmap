@@ -707,10 +707,17 @@
     uiScaleNumber.addEventListener('change', function () { onScaleChange(parseInt(uiScaleNumber.value, 10) || 100); });
     uiScaleNumber.addEventListener('keydown', function (e) { if (e.key === 'Enter') uiScaleNumber.blur(); });
 
+    // The map opens where it was last left (saved server-side on every move),
+    // so a reload - including the Module Manager's Start/Stop - never moves it.
+    // Nothing saved yet (fresh install): the whole world.
+    var savedView = settings.mapView;
+    var hasView = savedView && Array.isArray(savedView.center) && isFinite(savedView.center[0]) && isFinite(savedView.center[1]) && isFinite(savedView.zoom);
     map = new maplibregl.Map({
       container: 'map',
-      zoom: 10,
-      center: [-104.9903, 39.7392],
+      zoom: hasView ? savedView.zoom : 2,
+      center: hasView ? savedView.center : [0, 20],
+      bearing: hasView && isFinite(savedView.bearing) ? savedView.bearing : 0,
+      pitch: hasView && isFinite(savedView.pitch) ? savedView.pitch : 0,
       minZoom: 2,
       maxZoom: 16,
       attributionControl: false,
@@ -728,6 +735,22 @@
     map.on('load', function () { refreshAirports(); refreshRepeaters(); });
     map.on('move', updateRunwayLayer);
     map.on('moveend', function () { refreshAirports(); refreshRepeaters(); });
+    var mapViewSaveTimer = null;
+    function currentMapView() {
+      var c = map.getCenter();
+      return { center: [+c.lng.toFixed(6), +c.lat.toFixed(6)], zoom: +map.getZoom().toFixed(2), bearing: +map.getBearing().toFixed(1), pitch: +map.getPitch().toFixed(1) };
+    }
+    map.on('moveend', function () {
+      clearTimeout(mapViewSaveTimer);
+      mapViewSaveTimer = setTimeout(function () { mapViewSaveTimer = null; saveSettings({ mapView: currentMapView() }); }, 800);
+    });
+    // A reload right after moving (e.g. Start/Stop in the Module Manager) can
+    // come before the delayed save - send it on the way out instead.
+    window.addEventListener('pagehide', function () {
+      if (!mapViewSaveTimer || !navigator.sendBeacon) return;
+      clearTimeout(mapViewSaveTimer);
+      navigator.sendBeacon('/api/settings', new Blob([JSON.stringify({ mapView: currentMapView() })], { type: 'application/json' }));
+    });
 
     loadModulePanels();
     reclampAllPanels();
@@ -738,9 +761,61 @@
   // panel. A module's manifest can declare a panelUrl (an HTML fragment to
   // inject) and/or a scriptUrl (its own JS, which can reach `window.map`
   // directly since it runs in this same document).
+  // Linux (headless Pi) only: the Pi's own panels (System, Pi Status, Network,
+  // Terminal - see system/ on the server). Loaded exactly like a module's
+  // panel, but always on: the Module Manager lists them under "Pi" with
+  // Show/Hide and Manual only, no Stop.
+  function renderSystemPanelRows(list) {
+    var box = document.getElementById('moduleManagerList');
+    if (!list.length) return;
+    var head = document.createElement('div');
+    head.textContent = 'Pi';
+    head.style.cssText = 'color:var(--accent); font-weight:600; padding:8px 0 2px; border-bottom:1px solid var(--border);';
+    box.appendChild(head);
+    list.forEach(function (m) {
+      var row = document.createElement('div');
+      row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; padding:4px 0; border-bottom:1px solid #1a2a38;';
+      var label = document.createElement('span');
+      label.textContent = m.name;
+      var btnGroup = document.createElement('div');
+      btnGroup.style.cssText = 'display:flex; gap:6px;';
+      if (m.panelUrl) {
+        var hideBtn = document.createElement('button');
+        hideBtn.textContent = (panelVisibleState || {})[m.id] === false ? 'Show' : 'Hide';
+        hideBtn.style.cssText = 'background:var(--bg); color:var(--dim); border:1px solid var(--border); padding:3px 10px; cursor:pointer; border-radius:3px; font-size:11px;';
+        hideBtn.addEventListener('click', function () {
+          var nowHidden = !((panelVisibleState || {})[m.id] === false);
+          panelVisibleState[m.id] = !nowHidden;
+          var panelEl = document.getElementById(m.id + 'Panel');
+          if (panelEl) panelEl.style.display = nowHidden ? 'none' : '';
+          saveSettings({ panelVisible: panelVisibleState });
+          hideBtn.textContent = nowHidden ? 'Show' : 'Hide';
+        });
+        btnGroup.appendChild(hideBtn);
+      }
+      if (m.manualUrl) {
+        var manualBtn = document.createElement('a');
+        manualBtn.textContent = 'Manual';
+        manualBtn.href = m.manualUrl;
+        manualBtn.target = '_blank';
+        manualBtn.style.cssText = 'background:var(--bg); color:var(--accent); border:1px solid var(--border); padding:3px 10px; cursor:pointer; border-radius:3px; font-size:11px; text-decoration:none;';
+        btnGroup.appendChild(manualBtn);
+      }
+      row.appendChild(label);
+      row.appendChild(btnGroup);
+      box.appendChild(row);
+    });
+  }
+
   function loadModulePanels() {
     fetch('/api/modules').then(function (r) { return r.json(); }).then(function (mods) {
       renderModulePanelList(mods);
+      return fetch('/api/systemPanels').then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; }).then(function (sys) {
+        sys.forEach(function (s) { s.running = true; });
+        renderSystemPanelRows(sys);
+        return mods.concat(sys);
+      });
+    }).then(function (mods) {
       mods.forEach(function (m) {
         if (!m.running) return; // stopped - don't load its panel/script at all
         var afterPanel = function () {

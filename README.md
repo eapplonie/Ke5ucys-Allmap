@@ -35,12 +35,29 @@ Running setup again offers **Update**, **Change** or **Uninstall**. Update keeps
 
 The launcher checks this repository for new releases each time it opens.
 
+## Raspberry Pi (headless)
+
+The same program runs on a Raspberry Pi with no screen attached: open the map from any computer or phone on the network at `http://<pi address>`. Tested on a Pi 5 (1 GB) with Raspberry Pi OS / Debian 13, 64-bit.
+
+1. Get `Ke5ucys-Allmap-<version>-linux-arm64.tar.gz` from [Releases](../../releases) onto the Pi.
+2. Run `tar -xzf Ke5ucys-Allmap-*-linux-arm64.tar.gz`, then `cd ke5ucys-allmap-*`, then `./install.sh`.
+3. Tick the modules and radio profiles you want. Reboot once after the first install.
+
+It installs to `/opt/ke5ucys-allmap` and runs as a service on port 80. Running `./install.sh` again offers Update, Change or Uninstall, the same as the Windows setup.
+
+On the Pi, four extra panels take the place of the Windows launcher:
+
+- **System:** port, restart, modules, settings and map data, files, updates.
+- **Pi Status:** temperature, CPU, fan, RAM, SD card, reboot and shut down.
+- **Network:** saved Wi-Fi networks and a fallback hotspot.
+- **Terminal:** a shell on the Pi.
+
 ## Languages
 
 - **JavaScript**: almost all of it. That's the Node.js server, every module, and the map pages in the browser (with HTML and CSS).
 - **C# (.NET 8)**: the launcher window, and the small audio helper that APRS, JS8 and FT8 use for the sound card.
 - **Inno Setup script (Pascal-style)**: the setup files' screens and logic.
-- **PowerShell**: the build script.
+- **PowerShell / Python / Bash**: the build scripts and the Linux `install.sh`.
 - **JSON**: radio profiles, module manifests and settings.
 
 The bundled outside programs (dump1090, dump978, rtl_tcp) are written in C. They aren't part of this project's code.

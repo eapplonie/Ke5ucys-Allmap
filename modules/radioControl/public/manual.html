@@ -84,5 +84,7 @@
   <li><strong>PKT rate</strong> (menu 073) and <strong>PKT 1200 level</strong> (menu 071, the DATA-jack packet transmit level, factory 50) come from CHIRP's FT-857 map. They are included because CHIRP's settings block lines up with six YO3GGX-published addresses at the same offset, and the saved backup shows the factory defaults around them.</li>
 </ul>
 
+<h2>On the Raspberry Pi</h2>
+<p>RTL-SDR dongles use the Pi's own <code>rtl_tcp</code> / <code>rtl_test</code> (the rtl-sdr package); the install script keeps the TV-tuner kernel driver off them. Serial ports show by their stable <code>/dev/serial/by-id/...</code> names (e.g. <em>QRP Labs QDX Transceiver-if00</em>), which don't change between boots the way <code>/dev/ttyACM0</code> can. No drivers to install.</p>
 </body>
 </html>

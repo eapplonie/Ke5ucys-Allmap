@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Pi Status panel - Ke5ucy's Allmap</title>
+<style>
+  body { font-family: Segoe UI, Arial, sans-serif; background: #0b1622; color: #cde; max-width: 820px; margin: 0 auto; padding: 24px 20px 60px; line-height: 1.5; }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  h2 { font-size: 16px; color: #66ccff; border-bottom: 1px solid #3a5a78; padding-bottom: 6px; margin-top: 28px; }
+  code { background: #16222f; border: 1px solid #3a5a78; border-radius: 3px; padding: 1px 5px; }
+  a { color: #66ccff; }
+</style>
+</head>
+<body>
+<h1>Pi Status panel</h1>
+<p>Part of <a href="/manual.html">Ke5ucy's Allmap</a>, Raspberry Pi / Linux only. Ported from DreadMap Pi. Updates every 3 seconds while the panel is open.</p>
+
+<h2>What it shows</h2>
+<ul>
+  <li>Model, OS and kernel, host name, uptime and IP address(es).</li>
+  <li><strong>CPU temp</strong> with a bar (yellow from 70 °C, red from 85 °C).</li>
+  <li><strong>CPU</strong> - busy % since the last update (like <code>top</code>), and the 1/5/15-minute load.</li>
+  <li><strong>RAM</strong> - in use / total (in use = total minus what Linux reports as available), <strong>Swap</strong>, and <strong>SD card</strong> use.</li>
+  <li><strong>Power / throttling</strong> - from <code>vcgencmd get_throttled</code>: under-voltage, frequency capped, throttled or temperature limit. Red = happening now, yellow = happened since boot (often a weak power supply), green = OK.</li>
+</ul>
+
+<h2>Fan</h2>
+<p>Whichever fan the Pi has:</p>
+<ul>
+  <li><strong>Pi 5 stock fan</strong> - shows its level (0-4) and speed in rpm. <em>Auto</em> leaves it to the kernel. <em>Off</em> or <em>Level 1-4</em> holds that level: the kernel keeps re-deciding the level, so it's written again every half second until Auto is picked. Going back to Auto sets the level that matches the current temperature, since the kernel doesn't always step it down by itself.</li>
+  <li><strong>Argon FAN HAT</strong> (I2C address 0x1a) - shows its speed in %. <em>Auto</em> is Allmap's own curve (20 % up to 45 °C, 40 % at 55, 70 % at 65, 100 % from 75), because nothing else drives this fan. <em>Manual</em> shows a 0-100 % slider.</li>
+</ul>
+<p>The fan setting is saved and applied again after a restart or reboot.</p>
+
+<h2>Reboot / Shut down</h2>
+<p>Both ask first. Reboot takes about a minute; the page comes back when the Pi is up. Shut down leaves it off until its power is cycled - wait for the green light to stop before pulling power.</p>
+<p>The stock fan level, reboot and shut down need root; the install script allows exactly those commands (<code>/etc/sudoers.d/ke5ucys-allmap</code>), nothing else.</p>
+</body>
+</html>

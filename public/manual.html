@@ -29,6 +29,7 @@
 
 <div class="tabBar">
   <button class="tabBtn" data-tab="install">Install &amp; Update</button>
+  <button class="tabBtn" data-tab="pi">Raspberry Pi</button>
   <button class="tabBtn" data-tab="launcher">Launcher</button>
   <button class="tabBtn" data-tab="map">The Map</button>
   <button class="tabBtn" data-tab="panels">Panels</button>
@@ -77,6 +78,38 @@
 ode.exe</code> together. The version number comes from <code>VERSION.txt</code>; tag the GitHub release with the same number (e.g. <code>v0.1.0</code>).</p>
 </div>
 
+<div class="tabPanel" id="tab-pi">
+<h2 id="pi">Raspberry Pi (headless)</h2>
+<p>The same program runs on a Raspberry Pi (tested on a Pi 5 with 1 GB, Raspberry Pi OS / Debian 13, 64-bit) with no screen on the Pi: open the map from any computer or phone on the same network at <code>http://&lt;pi address&gt;</code>. Everything on the map and every module works as on Windows; the Windows launcher's job is done by the Pi's <em>System</em> panel, and there are three more Pi-only panels.</p>
+<h3>Install</h3>
+<ol>
+  <li>Get <code>Ke5ucys-Allmap-&lt;version&gt;-linux-arm64.tar.gz</code> from the GitHub release onto the Pi (or copy it over).</li>
+  <li><code>tar -xzf Ke5ucys-Allmap-*-linux-arm64.tar.gz</code>, then <code>cd ke5ucys-allmap-*</code> and <code>./install.sh</code> as your normal user (it uses sudo).</li>
+  <li>Tick the modules and radio profiles (all ticked to start with), and it does the rest: installs what it needs (Node.js, rtl-sdr, ALSA tools, i2c-tools, NetworkManager), keeps the TV-tuner driver off RTL-SDR dongles, adds your user to the serial / sound / I2C groups, copies the program to <code>/opt/ke5ucys-allmap</code> and starts it as the <code>ke5ucys-allmap</code> service (at boot, restarted after a crash), on port 80.</li>
+  <li>Reboot once after the first install so the new group memberships apply.</li>
+</ol>
+<p>Running <code>./install.sh</code> again offers <strong>Update</strong> (keeps all settings, logs, heard stations, module data and maps; base map and data files are only put in when missing), <strong>Change</strong> (module and radio-profile lists again; an unticked module's data is moved to <code>removed-module-data</code> and put back if it's ticked later) and <strong>Uninstall</strong> (asks <em>Also delete my data?</em>, default no). Also <code>./install.sh --update</code>, <code>./install.sh --uninstall [--delete-data]</code> and <code>./install.sh --yes</code> (everything ticked, no questions).</p>
+<p>Root is only allowed for the exact commands the panels need - <code>nmcli</code>, reboot, power off, and the stock fan level (<code>/etc/sudoers.d/ke5ucys-allmap</code>).</p>
+<h3>Pi panels</h3>
+<p>Always on (no Stop); the Module Manager lists them under <em>Pi</em> with Hide/Show and Manual.</p>
+<ul>
+  <li><a href="/modules/piSystem/manual.html">System</a> - the launcher: port, start offline, restart, modules loaded at the next start, export/import settings and map data, folder browser, updates.</li>
+  <li><a href="/modules/piStatus/manual.html">Pi Status</a> - model, uptime, addresses, CPU temperature and load, throttling, fan (stock or Argon HAT, Auto or manual), RAM, swap, SD card, reboot, shut down.</li>
+  <li><a href="/modules/piNetwork/manual.html">Network</a> - up to 10 saved Wi-Fi networks in order, scan, fallback hotspot, connect now, current connection.</li>
+  <li><a href="/modules/piTerminal/manual.html">Terminal</a> - a real shell on the Pi in the browser.</li>
+</ul>
+<h3>What's different on the Pi</h3>
+<ul>
+  <li><strong>Sound cards</strong> are the Pi's (ALSA), named like <code>QDX Transceiver: USB Audio (Transceiver,0)</code> - the part in brackets stays the same across reboots. Several modules can listen to the same sound card at once, as on Windows. Input levels are the sound card's own (some, like the QDX's, have none - set the level on the radio).</li>
+  <li><strong>Audio Routing</strong> plays the Pi's radio audio on the computer you're viewing from (streamed to the browser).</li>
+  <li><strong>Serial ports</strong> show by their stable <code>/dev/serial/by-id/...</code> names instead of COM numbers.</li>
+  <li><strong>ADS-B</strong> uses readsb (1090) and dump978 built for the Pi, fed from Radio Control's rtl_tcp like on Windows.</li>
+  <li><strong>Drivers</strong>: none to install - Linux has the RTL-SDR, CP210x, FTDI, CH340 and Prolific drivers built in.</li>
+</ul>
+<h3>Building the Linux release</h3>
+<p><code>python installer/build-linux.py</code> on the Windows PC writes <code>installer/output/Ke5ucys-Allmap-&lt;version&gt;-linux-arm64.tar.gz</code>: the program files git tracks (minus Windows-only parts), production <code>node_modules</code>, the base map, reference data, <code>install.sh</code> and the service file, plus the Pi-built readsb / dump978 / uat2json from <code>installer/cache/linux-arm64/</code>.</p>
+</div>
+
 <div class="tabPanel" id="tab-launcher">
 <h2 id="launcher">Launcher</h2>
 <p><code>Ke5ucy's Allmap.exe</code> is the only executable - it opens the launcher window and does nothing else automatically. The launcher:</p>
@@ -96,6 +129,7 @@ ode.exe</code> together. The version number comes from <code>VERSION.txt</code>;
 <div class="tabPanel" id="tab-map">
 <h2 id="map">The Map</h2>
 <p>Offline vector tiles (OpenStreetMap-derived, via Protomaps/PMTiles) - world, US overview, and one bundled street-level extract. No internet needed at runtime for the map itself.</p>
+<p>The map opens where you last left it - its position and zoom are saved every time it stops moving, so reloading the page (or starting/stopping a module, which reloads it) never moves it. A fresh install opens on the whole world.</p>
 
 <h3>Map panel (top-right)</h3>
 <ul>

@@ -1,0 +1,53 @@
+<div id="piSystemPanel" class="floatPanel" style="top: 8px; right: 590px; width: 280px;">
+  <h2 id="piSystemPanelHeader">System <span class="collapseArrow">&#9660;</span></h2>
+  <div class="floatPanelBody" style="font-size:11px;">
+    <div id="sysVersion" style="color:var(--dim); margin-bottom:6px;">loading...</div>
+
+    <div class="sysHead">Server</div>
+    <label><span>Port</span><span><input id="sysPort" type="number" min="1" max="65535" style="width:70px;"> <button id="sysPortSave" class="sysBtnS">Set</button></span></label>
+    <label><span>Start in offline mode</span><input id="sysStartOffline" type="checkbox"></label>
+    <button id="sysRestart" class="sysBtn" style="color:#ffcf6e;">Restart server</button>
+
+    <div class="sysHead">Modules loaded at the next start</div>
+    <div id="sysModules"></div>
+    <div id="sysModNote" style="color:var(--dim); display:none;">Changed - press Restart server to apply.</div>
+
+    <div class="sysHead">Settings</div>
+    <div style="display:flex; gap:6px;">
+      <button id="sysSetExport" class="sysBtn">Export settings</button>
+      <button id="sysSetImport" class="sysBtn">Import settings</button>
+    </div>
+    <div class="sysHead">Map data</div>
+    <div style="display:flex; gap:6px;">
+      <button id="sysMapExport" class="sysBtn">Export map data</button>
+      <button id="sysMapImport" class="sysBtn">Import map data</button>
+    </div>
+
+    <div class="sysHead">Folders</div>
+    <div style="display:flex; gap:4px; align-items:center;">
+      <select id="sysFolder" style="flex:1; font-size:11px;"></select>
+      <button id="sysUpload" class="sysBtnS">Upload</button>
+    </div>
+    <div id="sysPath" style="color:var(--dim); margin:3px 0; word-break:break-all;"></div>
+    <div id="sysFiles" style="max-height:150px; overflow-y:auto; border:1px solid var(--border); border-radius:3px;"></div>
+
+    <div class="sysHead">Updates</div>
+    <div style="display:flex; gap:6px;">
+      <button id="sysUpdCheck" class="sysBtn">Check for update</button>
+      <button id="sysUpdInstall" class="sysBtn" style="display:none; color:#6effb0;">Install update</button>
+    </div>
+    <a href="/manual.html" target="_blank" class="sysBtn" style="display:block; text-align:center; text-decoration:none; margin-top:6px; color:var(--accent);">Manual</a>
+    <div id="sysMsg" style="color:var(--dim); margin-top:6px; min-height:13px;"></div>
+    <input id="sysFileInput" type="file" style="display:none;">
+  </div>
+  <style>
+    #piSystemPanel .sysHead { font-size:11px; color:var(--dim); text-transform:uppercase; letter-spacing:0.05em; margin:8px 0 3px; }
+    #piSystemPanel .sysBtn { flex:1; width:100%; background:var(--bg); color:var(--accent); border:1px solid var(--border); padding:4px; cursor:pointer; border-radius:3px; font-size:11px; box-sizing:border-box; }
+    #piSystemPanel .sysBtnS { background:var(--bg); color:var(--accent); border:1px solid var(--border); padding:2px 8px; cursor:pointer; border-radius:3px; font-size:11px; }
+    #piSystemPanel input[type="number"] { background:var(--bg); color:var(--text); border:1px solid var(--border); padding:2px 4px; font-size:11px; }
+    #piSystemPanel .sysFile { display:flex; justify-content:space-between; align-items:center; gap:4px; padding:2px 4px; border-bottom:1px solid #1a2a38; }
+    #piSystemPanel .sysFile a, #piSystemPanel .sysFile .n { color:var(--text); text-decoration:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; cursor:pointer; }
+    #piSystemPanel .sysFile .d { color:#ff9a9a; cursor:pointer; padding:0 3px; }
+    #piSystemPanel .sysMod { display:flex; justify-content:space-between; margin-bottom:2px; }
+  </style>
+</div>

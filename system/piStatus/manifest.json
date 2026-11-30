@@ -1,0 +1,11 @@
+{
+  "id": "piStatus",
+  "name": "Pi Status",
+  "entry": "server.js",
+  "publicDir": "public",
+  "routePrefix": "/api/system/piStatus",
+  "panelUrl": "/modules/piStatus/panel.html",
+  "scriptUrl": "/modules/piStatus/panel.js",
+  "resizable": false,
+  "manualUrl": "/modules/piStatus/manual.html"
+}

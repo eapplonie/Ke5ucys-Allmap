@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Network panel - Ke5ucy's Allmap</title>
+<style>
+  body { font-family: Segoe UI, Arial, sans-serif; background: #0b1622; color: #cde; max-width: 820px; margin: 0 auto; padding: 24px 20px 60px; line-height: 1.5; }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  h2 { font-size: 16px; color: #66ccff; border-bottom: 1px solid #3a5a78; padding-bottom: 6px; margin-top: 28px; }
+  code { background: #16222f; border: 1px solid #3a5a78; border-radius: 3px; padding: 1px 5px; }
+  a { color: #66ccff; }
+</style>
+</head>
+<body>
+<h1>Network panel</h1>
+<p>Part of <a href="/manual.html">Ke5ucy's Allmap</a>, Raspberry Pi / Linux only. Ported from DreadMap Pi. Uses NetworkManager (<code>nmcli</code>), which Raspberry Pi OS runs.</p>
+
+<h2>Now</h2>
+<p>The top lines show the Wi-Fi connection (network name, signal %, IP address) - or that the hotspot is on - and the Ethernet port's state and IP.</p>
+
+<h2>Saved Wi-Fi networks</h2>
+<ul>
+  <li>Up to 10, tried top to bottom: each is a real NetworkManager connection (<code>allmap-wifi-0</code> to <code>allmap-wifi-9</code>) with a priority, so the Pi connects to the highest one it can reach, at boot and whenever the connection drops.</li>
+  <li><strong>+ Add</strong> adds an empty row; type the network name and password. ▲ moves a network up (tried earlier), ✕ removes it. Leave the password empty for an open network.</li>
+  <li><strong>Scan</strong> lists the networks the Pi can see, strongest first; click one to add it, then type its password.</li>
+  <li><strong>Save</strong> applies the list (it shows <em>Save *</em> while there are unsaved changes).</li>
+</ul>
+
+<h2>Fallback hotspot</h2>
+<p>The Pi's own Wi-Fi network, so it can still be reached when none of the saved networks is around (in the field, for instance). It comes on after about 2 minutes without a Wi-Fi connection. While it's on, the Pi keeps trying the saved networks and switches back - hotspot off - as soon as one works. Connect a phone or laptop to it and open the Pi's address (NetworkManager's hotspot address, usually <code>http://10.42.0.1</code>).</p>
+<ul>
+  <li><strong>Name</strong> and <strong>Password</strong> (8 characters or more), then <strong>Save hotspot</strong>.</li>
+  <li><strong>Connect now</strong> tries the saved networks straight away (dropping the hotspot if one connects) instead of waiting for the next check.</li>
+</ul>
+
+<h2>Coming from DreadMap</h2>
+<p>On first start, DreadMap's Wi-Fi profiles (<code>dreadmap-wifi-*</code>, <code>dreadmap-hotspot</code>) are renamed to Allmap's and their names and passwords read back, so the saved list and hotspot carry over.</p>
+<p>Changing connections needs root; the install script allows <code>/usr/bin/nmcli</code> only.</p>
+</body>
+</html>

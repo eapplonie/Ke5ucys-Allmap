@@ -34,5 +34,7 @@
 <h2>Important: this module will ask for network/firewall access even in offline mode</h2>
 <p>The bundled <code>dump1090.exe</code> (a Windows fork with its own built-in aircraft/airport database updater, a feature this module doesn't use at all) will, on its own, try to download a large aircraft registration database from <code>s3.opensky-network.org</code> the first time it runs if those CSV files are missing. This module ships with minimal placeholder CSV files already in place specifically to prevent that download from ever happening. Windows Firewall may still prompt the first time <code>dump1090.exe</code> runs with <code>--net</code> though, because it opens local TCP listening ports (30002/30003) for its own SBS/raw feed - which this module only ever reads from on localhost, nothing leaves the machine through them.</p>
 
+<h2>On the Raspberry Pi</h2>
+<p>1090 MHz uses readsb (built for the Pi) instead of dump1090: Allmap connects to Radio Control's rtl_tcp for the chosen radio, tunes it to 1090 MHz at 2.4 MS/s and feeds the samples to readsb. 978 MHz uses dump978 / uat2json built for the Pi the same way as on Windows, and tunes its radio to 978 MHz at 2.083 MS/s. Pick the radios here exactly as on Windows.</p>
 </body>
 </html>

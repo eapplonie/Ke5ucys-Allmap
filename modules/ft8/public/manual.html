@@ -74,5 +74,7 @@
   <tr><td><code>GET /api/modules/ft8/calls</code></td><td>heard stations with grid and map position</td></tr>
 </table>
 <p>Saved in <code>modules/ft8/data/</code>: <code>settings.json</code>, <code>heard.json</code>, <code>known-grids.json</code>, <code>hashes.json</code> (the callsign hash table, so &lt;...&gt; calls still resolve after a restart), <code>ft8.adi</code>, <code>logs/</code>.</p>
+<h2>On the Raspberry Pi</h2>
+<p>Sound cards are the Pi's (ALSA), named like <code>QDX Transceiver: USB Audio (Transceiver,0)</code>. A Pi 5 decodes a busy 15-second FT8 slot in about 1.6 seconds, so it keeps up. JS8, FT8, APRS and Audio Routing can all listen to the same sound card at once.</p>
 </body>
 </html>
