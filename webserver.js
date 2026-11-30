@@ -9,6 +9,13 @@ const CONFIG_DIR = path.join(__dirname, 'config');
 const SETTINGS_PATH = path.join(CONFIG_DIR, 'settings.json');
 if (!fs.existsSync(CONFIG_DIR)) fs.mkdirSync(CONFIG_DIR, { recursive: true });
 
+// A stop signal (systemd stopping/restarting the service, Ctrl+C) exits
+// normally, so every module's process.on('exit') cleanup runs - otherwise
+// node dies without it and leaves its child programs (rtl_tcp...) running,
+// and systemd waits ~90 s before force-killing them.
+process.on('SIGTERM', () => process.exit(0));
+process.on('SIGINT', () => process.exit(0));
+
 const serverlog = require('./serverlog');
 serverlog.installConsoleCapture();
 

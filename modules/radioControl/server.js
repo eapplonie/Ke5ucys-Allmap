@@ -143,11 +143,17 @@ async function connectRtlSdr(deviceIndex, gain) {
     port,
     conn: {
       type: 'rtl-sdr',
+      // rtl_tcp (Linux) often ignores the normal stop signal, which left a
+      // gain change / disconnect stuck waiting forever - force-kill it if it
+      // hasn't quit within 1.5 s.
       stop: () => new Promise((resolve) => {
-        if (proc.exitCode !== null) return resolve();
-        proc.once('exit', () => resolve());
-        try { proc.kill(); } catch (_) { resolve(); }
+        if (proc.exitCode !== null || proc.signalCode !== null) return resolve();
+        const force = setTimeout(() => { try { proc.kill('SIGKILL'); } catch (_) {} }, 1500);
+        proc.once('exit', () => { clearTimeout(force); resolve(); });
+        try { proc.kill(); } catch (_) { clearTimeout(force); resolve(); }
       }),
+      // Server shutting down: no time to wait, kill it outright.
+      killNow: () => { try { proc.kill('SIGKILL'); } catch (_) {} },
       onExit: (cb) => proc.once('exit', cb)
     }
   };
@@ -1136,7 +1142,7 @@ router.delete('/radios/:id', async (req, res) => {
 });
 
 process.on('exit', () => {
-  new Set(liveConnections.values()).forEach((conn) => { try { conn.stop(); } catch (_) {} }); // a COM port used by several radios is stopped once
+  new Set(liveConnections.values()).forEach((conn) => { try { if (conn.killNow) conn.killNow(); else conn.stop(); } catch (_) {} }); // a COM port used by several radios is stopped once
 });
 
 // Lets another module read the current radio list in-process (lazy-required

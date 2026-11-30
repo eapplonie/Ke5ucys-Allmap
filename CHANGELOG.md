@@ -8,6 +8,8 @@
 - Modules remember whether they were running: a module running when Allmap stopped (close, restart, reboot, update) starts running again at the next start, if still loaded. Before, every module started stopped every time.
 - ADS-B: the saved 1090/978 radios reconnect by themselves after a restart (retries for 3 minutes until Radio Control is up and has them). Before, it tried once at boot, before the server or Radio Control were up, so the radios had to be picked again.
 - ADS-B (Windows): the gain set in Radio Control is the only gain the 1090 radio gets. Before, dump1090 sent its own gain (dump1090.cfg's `gain = 0`) to the dongle when it connected, overriding Radio Control's. dump1090 now connects through a pass-through that drops rtl_tcp gain commands.
+- Radio Control: saving a new gain (or disconnecting) an RTL-SDR no longer gets stuck. On the Pi rtl_tcp ignored the normal stop signal and the save waited forever; it's now force-killed if it hasn't quit in 1.5 s.
+- Pi: restarting/stopping the service no longer takes ~90 s. Allmap now shuts its rtl_tcp processes down itself instead of leaving them for systemd to force-kill after its timeout.
 - GPS manual: the "Making your own TTGO GPS" section (pushed in af322ae) removed again; the TTGO GPS write-up goes on GitHub as its own document instead, not in the software.
 
 ## 0.2.0 (2026-11-29)
