@@ -26,7 +26,7 @@
   <li><strong>GPS source</strong>:
     <ul>
       <li><em>USB GPS</em> - NMEA from a USB GPS at 9600 baud. Found automatically by its USB vendor ID (u-blox, 1546), so it doesn't matter which COM number Windows gives it.</li>
-      <li><em>TTGO GPS (network)</em> - a TTGO GPS board (TTGOgpsBase) sending its fix once a second as a UDP broadcast on port 8267. No wiring to this PC needed - it just has to be on the same network.</li>
+      <li><em>TTGO GPS (network)</em> - a TTGO GPS board (see <em>Making your own TTGO GPS</em> below) sending its fix once a second as a UDP broadcast on port 8267. No wiring to this PC needed - it just has to be on the same network.</li>
       <li><em>Find device...</em> - lists every serial port plugged in (with manufacturer and USB IDs; u-blox ones are marked <em>likely GPS</em>). Click one to use it for USB GPS, or <em>Reset to auto-detect</em>. Use this when your GPS isn't a u-blox, or auto-detect picks the wrong one.</li>
     </ul>
     Both sources run all the time, so switching between them is instant.</li>
@@ -42,6 +42,131 @@
 
 <h2>Center on my position</h2>
 <p>The crosshair button at the bottom right of the map flies to your live GPS position, or to the last known position when there is no live fix.</p>
+
+<h2>Making your own TTGO GPS</h2>
+<p>A TTGO T-Display with a GPS module wired to it becomes a GPS that Allmap hears over Wi-Fi. It can sit anywhere with a good view of the sky and needs no cable to the PC or Pi. Anything that sends the same message works too, such as another ESP32 or a different GPS module; see <em>What Allmap listens for</em> below.</p>
+
+<h3>Parts</h3>
+<ul>
+  <li>TTGO T-Display (ESP32)</li>
+  <li>GPS module with serial (UART) output, for example a GT-U7</li>
+  <li>Optional: a single-cell Li-ion battery to run it without USB</li>
+</ul>
+
+<h3>Wiring</h3>
+<table>
+  <tr><th>GPS module</th><th>T-Display</th></tr>
+  <tr><td>TXD</td><td>GPIO13</td></tr>
+  <tr><td>RXD</td><td>GPIO12</td></tr>
+  <tr><td>VCC</td><td>3V3</td></tr>
+  <tr><td>GND</td><td>GND</td></tr>
+</table>
+
+<h3>Flashing it</h3>
+<ol>
+  <li>Install the Arduino IDE and add the ESP32 boards (Boards Manager: <em>esp32</em> by Espressif).</li>
+  <li>Install the <em>TinyGPSPlus</em> library (Library Manager).</li>
+  <li>Paste the sketch below into a new sketch. Put your Wi-Fi name and password at the top, and give the board a name.</li>
+  <li>Choose board <em>ESP32 Dev Module</em>, pick the board's COM port, and press Upload.</li>
+  <li>In Allmap, start the GPS module and set <em>GPS source</em> to <em>TTGO GPS (network)</em>. The board must be on the same network as the PC or Pi.</li>
+</ol>
+<p>A GPS that has just been powered on can take a few minutes outdoors to get its first fix. Until then, Allmap shows <em>connected, no fix</em>.</p>
+
+<pre style="background:#16222f; border:1px solid #3a5a78; border-radius:4px; padding:10px 12px; overflow-x:auto; font-size:13px; line-height:1.4;"><code style="border:0; padding:0; background:none;">// TTGO GPS for Ke5ucy's Allmap: sends its GPS fix once a second
+// as a UDP broadcast on port 8267 (Allmap's "TTGO GPS (network)" source).
+#include &lt;WiFi.h&gt;
+#include &lt;WiFiUdp.h&gt;
+#include &lt;TinyGPSPlus.h&gt;
+
+#define WIFI_SSID     "your-network"
+#define WIFI_PASSWORD "your-password"
+#define DEVICE_NAME   "TTGOgps"      // shown in Allmap's GPS panel
+
+#define GPS_RX_PIN 13                // GPS module TXD
+#define GPS_TX_PIN 12                // GPS module RXD
+#define GPS_BAUD   9600
+#define BATTERY_ADC_PIN    34        // T-Display's built-in battery sense
+#define BATTERY_ADC_EN_PIN 14
+#define ALLMAP_PORT 8267
+
+TinyGPSPlus gps;
+HardwareSerial gpsSerial(1);
+WiFiUDP udp;
+uint32_t lastSend = 0;
+
+void setup() {
+  Serial.begin(115200);
+  gpsSerial.begin(GPS_BAUD, SERIAL_8N1, GPS_RX_PIN, GPS_TX_PIN);
+  pinMode(BATTERY_ADC_EN_PIN, OUTPUT);
+  digitalWrite(BATTERY_ADC_EN_PIN, HIGH);
+  WiFi.mode(WIFI_STA);
+  WiFi.setAutoReconnect(true);
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+}
+
+void loop() {
+  while (gpsSerial.available() &gt; 0) {
+    char c = gpsSerial.read();
+    Serial.write(c);                 // the GPS's raw output, for checking wiring
+    gps.encode(c);
+  }
+
+  if (millis() - lastSend &lt; 1000) return;
+  lastSend = millis();
+  if (WiFi.status() != WL_CONNECTED) return;
+
+  bool fix = gps.location.isValid() &amp;&amp; gps.location.age() &lt; 2000;
+  int sats = gps.satellites.isValid() ? (int)gps.satellites.value() : 0;
+
+  char timeUtc[24] = "";
+  if (gps.date.isValid() &amp;&amp; gps.time.isValid()) {
+    snprintf(timeUtc, sizeof(timeUtc), "%04d-%02d-%02dT%02d:%02d:%02dZ",
+             gps.date.year(), gps.date.month(), gps.date.day(),
+             gps.time.hour(), gps.time.minute(), gps.time.second());
+  }
+
+  uint32_t sum = 0;
+  for (int i = 0; i &lt; 8; i++) sum += analogRead(BATTERY_ADC_PIN);
+  float volts = (sum / 8.0f / 4095.0f) * 2.0f * 3.3f * 1.1f;
+  int percent = constrain((int)((volts - 3.3f) / 0.9f * 100.0f), 0, 100);
+
+  char body[320];
+  int len = snprintf(body, sizeof(body),
+      "{\"name\":\"%s\",\"fix\":%s,\"lat\":%.6f,\"lon\":%.6f,\"alt\":%.1f,"
+      "\"speed_mph\":%.1f,\"sats_used\":%d,\"time_utc\":\"%s\","
+      "\"battery_percent\":%d,\"battery_voltage\":%.2f}",
+      DEVICE_NAME, fix ? "true" : "false",
+      fix ? gps.location.lat() : 0.0, fix ? gps.location.lng() : 0.0,
+      gps.altitude.isValid() ? gps.altitude.meters() : 0.0,
+      gps.speed.isValid() ? gps.speed.mph() : 0.0,
+      sats, timeUtc, percent, volts);
+
+  udp.beginPacket(IPAddress(255, 255, 255, 255), ALLMAP_PORT);
+  udp.write((const uint8_t *)body, len);
+  udp.endPacket();
+}</code></pre>
+
+<h3>If it doesn't show up</h3>
+<ul>
+  <li><strong>Allmap says not connected:</strong> the board isn't on the same network, or it never joined Wi-Fi (check the name and password). Allmap is only listening while the GPS module is started.</li>
+  <li><strong>No satellites at all:</strong> open the Serial Monitor at 115200. The sketch prints everything the GPS module sends, lines like <code>$GPGGA</code> and <code>$GPRMC</code>. If nothing prints, TX and RX are swapped or the baud rate is wrong. It isn't a reception problem.</li>
+  <li><strong>Battery reads 100% on USB:</strong> that's normal. The reading is only meaningful when it runs from the battery.</li>
+</ul>
+
+<h3>What Allmap listens for</h3>
+<p>Once a second, a UDP broadcast to port 8267 containing one JSON object:</p>
+<table>
+  <tr><th>Field</th><th>Meaning</th></tr>
+  <tr><td><code>name</code></td><td>Board name, shown in the panel</td></tr>
+  <tr><td><code>fix</code></td><td><code>true</code> / <code>false</code></td></tr>
+  <tr><td><code>lat</code>, <code>lon</code></td><td>Decimal degrees</td></tr>
+  <tr><td><code>alt</code></td><td>Altitude in metres</td></tr>
+  <tr><td><code>speed_mph</code></td><td>Speed</td></tr>
+  <tr><td><code>sats_used</code></td><td>Satellites used</td></tr>
+  <tr><td><code>time_utc</code></td><td>GPS time, <code>YYYY-MM-DDTHH:MM:SSZ</code> (used for JS8 clock sync)</td></tr>
+  <tr><td><code>battery_percent</code></td><td>Optional, shown in the panel</td></tr>
+</table>
+<p>Only <code>fix</code>, <code>lat</code> and <code>lon</code> are needed for a position. The other fields are optional.</p>
 
 <h2>Activity log</h2>
 <p>GPS lock acquired / lost (and disconnects) show in the Activity log under the <em>gps</em> filter. Source and port changes go in the Modules log.</p>
