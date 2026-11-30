@@ -66,8 +66,23 @@ const DEFAULTS = {
   alerts: { directed: true, inbox: true, ack: true, cq: false, hb: false, call_new: false, sound: true },
   display: { show: true, labels: true, qsoLines: true, qsoLineMin: 10, relayPaths: true, txGlow: true, heardMeRing: true, heardMeColor: '#ff9a3c',
     gridOverlay: false, snrColors: true, stationAgeMin: 60, showSnr: true },
+  highlight: { myCall: true, myColor: '#ff5050', stations: [] },
   ui: {}
 };
+// Band activity highlights: { myCall, myColor, stations: [{ call, color }] }.
+function cleanHighlight(h) {
+  const color = (c, d) => (/^#[0-9a-f]{6}$/i.test(String(c || '')) ? String(c).toLowerCase() : d);
+  h = h && typeof h === 'object' ? h : {};
+  const seen = new Set();
+  return {
+    myCall: h.myCall !== false,
+    myColor: color(h.myColor, '#ff5050'),
+    stations: (Array.isArray(h.stations) ? h.stations : [])
+      .map((s) => ({ call: String((s && s.call) || '').toUpperCase().replace(/[^A-Z0-9/]/g, ''), color: color(s && s.color, '#66ccff') }))
+      .filter((s) => s.call && !seen.has(s.call) && seen.add(s.call))
+      .slice(0, 50)
+  };
+}
 function merge(base, over) {
   const out = Array.isArray(base) ? base.slice() : Object.assign({}, base);
   for (const k of Object.keys(over || {})) {
@@ -712,6 +727,7 @@ router.put('/settings', (req, res) => {
   next.heartbeat.intervalMin = Math.max(1, Math.min(240, Math.round(Number(next.heartbeat.intervalMin) || 30)));
   next.clock.driftMs = Math.max(-60000, Math.min(60000, Math.round(Number(next.clock.driftMs) || 0)));
   for (const k of ['groups', 'autoWhitelist', 'autoBlacklist']) next[k] = (Array.isArray(next[k]) ? next[k] : String(next[k] || '').split(/[\s,]+/)).map((x) => String(x).toUpperCase().trim()).filter(Boolean);
+  next.highlight = cleanHighlight(next.highlight);
   next.heartbeat.blacklist = (Array.isArray(next.heartbeat.blacklist) ? next.heartbeat.blacklist : String(next.heartbeat.blacklist || '').split(/[\s,]+/)).map((x) => String(x).toUpperCase().trim()).filter(Boolean);
   const changed = Object.keys(b).filter((k) => k !== 'ui');
   const hbChanged = b.heartbeat && (b.heartbeat.enabled !== undefined || b.heartbeat.intervalMin !== undefined);

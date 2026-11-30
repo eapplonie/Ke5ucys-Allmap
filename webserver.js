@@ -24,7 +24,8 @@ const DEFAULT_SETTINGS = {
   panels: { mapPanel: null, activityPanel: null, serverPanel: null, modulesPanel: null },
   panelVisible: { activity: true, server: true, modules: true },
   uiScale: 100,
-  moduleEnabled: {}
+  moduleEnabled: {},
+  moduleRunning: {}
 };
 
 function loadSettings() {
@@ -107,14 +108,15 @@ let loadedModules = [];
 //     writes this. Starting/stopping a module from inside the app must never
 //     change it - checking a box just means "this module is ALLOWED to be
 //     used if you start it," not "this module runs automatically."
-//   - moduleRunning (below) - the live, in-memory, per-boot running state,
-//     driven only by this app's own Start/Stop. It is NOT persisted and NOT
-//     seeded from moduleEnabled - every mounted module starts out stopped
-//     every single time the server boots, full stop, even if it was running
-//     when the server last stopped and even though it's enabled/mounted.
-//     "The launcher doesn't start modules, it just lets them be used if
-//     they're selected" - nothing here is allowed to auto-start a module.
-const moduleRunning = {};
+//   - moduleRunning - the running state, driven only by this app's own
+//     Start/Stop, and saved (settings.moduleRunning) like all other config:
+//     a module that was running when the server stopped is running again
+//     after a restart, if it's still loaded. Never seeded from moduleEnabled.
+const moduleRunning = Object.assign({}, settings.moduleRunning || {});
+function saveModuleRunning() {
+  settings.moduleRunning = Object.assign({}, moduleRunning);
+  saveSettings(settings);
+}
 
 app.get('/api/modules', (req, res) => {
   res.json(loadedModules.map((m) => Object.assign({}, m, { running: moduleRunning[m.id] === true })));
@@ -129,6 +131,7 @@ app.post('/api/modules/:id/start', (req, res) => {
     return res.status(409).json({ error: `module "${req.params.id}" was not loaded at startup - restart the server with it selected` });
   }
   moduleRunning[req.params.id] = true;
+  saveModuleRunning();
   res.json({ id: req.params.id, running: true });
 });
 
@@ -137,6 +140,7 @@ app.post('/api/modules/:id/stop', (req, res) => {
     return res.status(409).json({ error: `module "${req.params.id}" was not loaded at startup` });
   }
   moduleRunning[req.params.id] = false;
+  saveModuleRunning();
   res.json({ id: req.params.id, running: false });
 });
 

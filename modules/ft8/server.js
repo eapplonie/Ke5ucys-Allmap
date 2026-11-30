@@ -65,8 +65,23 @@ const DEFAULTS = {
   alerts: { myCall: true, cq: false, newCall: false, sound: true },
   display: { show: true, labels: true, qsoLines: true, txGlow: true, heardMeRing: true, heardMeColor: '#ff9a3c',
     gridOverlay: false, snrColors: true, stationAgeMin: 60 },
+  highlight: { myCall: true, myColor: '#ff5050', stations: [] },
   ui: {}
 };
+// Band activity highlights: { myCall, myColor, stations: [{ call, color }] }.
+function cleanHighlight(h) {
+  const color = (c, d) => (/^#[0-9a-f]{6}$/i.test(String(c || '')) ? String(c).toLowerCase() : d);
+  h = h && typeof h === 'object' ? h : {};
+  const seen = new Set();
+  return {
+    myCall: h.myCall !== false,
+    myColor: color(h.myColor, '#ff5050'),
+    stations: (Array.isArray(h.stations) ? h.stations : [])
+      .map((s) => ({ call: String((s && s.call) || '').toUpperCase().replace(/[^A-Z0-9/]/g, ''), color: color(s && s.color, '#66ccff') }))
+      .filter((s) => s.call && !seen.has(s.call) && seen.add(s.call))
+      .slice(0, 50)
+  };
+}
 function merge(base, over) {
   const out = Array.isArray(base) ? base.slice() : Object.assign({}, base);
   for (const k of Object.keys(over || {})) {
@@ -669,6 +684,7 @@ router.put('/settings', (req, res) => {
   next.decodeLo = Math.max(100, Math.min(2900, Math.round(Number(next.decodeLo) || 200)));
   next.decodeHi = Math.max(next.decodeLo + 100, Math.min(4900, Math.round(Number(next.decodeHi) || 3000)));
   next.clock.driftMs = Math.max(-60000, Math.min(60000, Math.round(Number(next.clock.driftMs) || 0)));
+  next.highlight = cleanHighlight(next.highlight);
   const changed = Object.keys(b).filter((k) => k !== 'ui');
   settings = next;
   saveSettings();

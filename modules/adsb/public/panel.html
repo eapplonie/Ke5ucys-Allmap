@@ -38,6 +38,13 @@
       <a href="#" id="adsbResetColorsLink" style="color:var(--dim); font-size:11px;">Reset colors</a>
     </div>
 
+    <div style="font-size:11px; color:var(--dim); margin:8px 0 4px; text-transform:uppercase; letter-spacing:0.05em; border-top:1px solid var(--border); padding-top:6px;">Alerts</div>
+    <div id="adsbAlertList"></div>
+    <button type="button" id="adsbAlertAdd" class="adsbAlBtn" style="margin-top:4px;">+ Add alert</button>
+    <div class="adsbAlRow" style="margin-top:6px;"><span class="adsbAlLbl">Output</span><select id="adsbAlertOut" class="adsbAlIn" style="flex:1 1 auto;"></select></div>
+    <div class="adsbAlRow"><span class="adsbAlLbl">Volume</span><input type="range" id="adsbAlertVol" min="0" max="100" value="80" style="flex:1 1 auto;"><button type="button" id="adsbAlertTest" class="adsbAlBtn">Test</button></div>
+    <div id="adsbAlertNote" style="font-size:10px; color:var(--dim);"></div>
+
     <div id="adsbLegendHeader" style="display:flex; justify-content:space-between; align-items:center; cursor:pointer; margin-top:8px; border-top:1px solid var(--border); padding-top:6px;">
       <span style="color:var(--dim); font-size:11px; text-transform:uppercase; letter-spacing:0.05em;">Aircraft type legend</span>
       <span id="adsbLegendToggleIcon" class="collapseArrow">&#9660;</span>

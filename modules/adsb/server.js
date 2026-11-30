@@ -12,7 +12,7 @@
 // call just 404s like any other module-to-module dependency would, instead of force-
 // loading it regardless of whether the user selected it.
 //
-// 1090MHz points dump1090.exe at `--device tcp://localhost:<radio's port>` (dump1090's
+// 1090MHz points dump1090.exe at `--device tcp://localhost:<port>` (dump1090's
 // own built-in remote-RTLSDR-over-TCP support) instead of a local USB index. 978MHz
 // points its existing rtl_tcp-output bridge at that same kind of port instead of
 // spawning its own rtl_tcp.exe - Radio Control's rtl_tcp instance IS the one it reads
@@ -76,6 +76,43 @@ function iqBridge(port, freqHz, rateHz, sink, keepGoing) {
   sink.on('error', () => {});
   open();
   return { destroy() { dead = true; if (retry) clearTimeout(retry); if (sock) sock.destroy(); } };
+}
+
+// Windows: dump1090 talks rtl_tcp itself and, on connect, sends its own gain
+// (dump1090.cfg's gain) to the dongle, overriding the gain Radio Control
+// started rtl_tcp with. So it connects through this pass-through instead,
+// which drops every rtl_tcp gain command (gain mode, gain, IF gain, AGC, gain
+// by index) and passes everything else (frequency, sample rate...) both ways.
+// The gain set in Radio Control is the only gain the dongle ever gets.
+const RTL_GAIN_CMDS = new Set([0x03, 0x04, 0x06, 0x08, 0x0D]);
+function gainFilterProxy(rtlPort) {
+  return new Promise((resolve, reject) => {
+    const socks = new Set();
+    const server = net.createServer((client) => {
+      const up = net.createConnection(rtlPort, '127.0.0.1');
+      socks.add(client); socks.add(up);
+      let pending = Buffer.alloc(0);
+      client.on('data', (chunk) => {
+        pending = Buffer.concat([pending, chunk]);
+        const pass = [];
+        let i = 0;
+        for (; i + 5 <= pending.length; i += 5) {
+          if (!RTL_GAIN_CMDS.has(pending[i])) pass.push(pending.subarray(i, i + 5));
+        }
+        pending = Buffer.from(pending.subarray(i));
+        if (pass.length) up.write(Buffer.concat(pass));
+      });
+      up.pipe(client);
+      const end = () => { client.destroy(); up.destroy(); socks.delete(client); socks.delete(up); };
+      client.on('error', end); client.on('close', end);
+      up.on('error', end); up.on('close', end);
+    });
+    server.on('error', reject);
+    server.listen(0, '127.0.0.1', () => resolve({
+      port: server.address().port,
+      close() { server.close(); for (const s of socks) s.destroy(); socks.clear(); }
+    }));
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -283,12 +320,22 @@ async function startDump1090(id, port, isRetry) {
     if (wantRadioId1090 !== id) return;
 
     lastError1090 = null;
+    let gainProxy = null;
+    if (!platform.IS_LINUX) {
+      try { gainProxy = await gainFilterProxy(port); } catch (e) {
+        lastError1090 = `could not open the gain pass-through: ${e.message}`;
+        moduleslog.log('adsb', 'error', `1090MHz: ${lastError1090}`);
+        return;
+      }
+      if (wantRadioId1090 !== id) { gainProxy.close(); return; }
+    }
     let output = '';
     const proc = platform.IS_LINUX
       ? spawn(READSB, ['--device-type', 'ifile', '--ifile', '-', '--iformat', 'UC8', '--net',
           '--net-ro-port', String(RAW_PORT), '--net-sbs-port', String(SBS_PORT), '--quiet'],
           { cwd: DUMP1090_CWD, stdio: ['pipe', 'pipe', 'pipe'] })
-      : spawn(DUMP1090_EXE, ['--net', '--device', `tcp://localhost:${port}`], { cwd: DUMP1090_CWD, windowsHide: true });
+      : spawn(DUMP1090_EXE, ['--net', '--device', `tcp://localhost:${gainProxy.port}`], { cwd: DUMP1090_CWD, windowsHide: true });
+    if (gainProxy) { proc.once('close', () => gainProxy.close()); proc.once('error', () => gainProxy.close()); }
     proc1090 = proc; // before the bridge: it keeps going only while this is the current 1090 process
     if (platform.IS_LINUX) {
       proc._bridge = iqBridge(port, 1090000000, 2400000, proc.stdin, () => proc1090 === proc);
@@ -472,27 +519,42 @@ async function start978(id, port) {
 // principle beyond what this module already did before - left as a separate,
 // later change (per direct instruction).
 // ---------------------------------------------------------------------------
-async function bootReconnect() {
+// At boot the web server isn't listening yet and Radio Control may still be
+// starting / reconnecting its radios, so keep trying (every 5 s for up to
+// 3 minutes) until each saved radio is found connected and started.
+const BOOT_RETRY_MS = 5000, BOOT_RETRY_FOR_MS = 180000;
+async function bootReconnect(startedAt) {
   // No req object to read a host from at boot time - Radio Control is always
   // the same process, so localhost + this module's own known port works.
   // (webserver.js listens on a port passed as argv[2]; read the same way.)
   const ownPort = parseInt(process.env.ALLMAP_PORT, 10) || parseInt(process.argv[2], 10) || 3100;
   const host = `localhost:${ownPort}`;
-  let radios;
-  try { radios = await fetchRadios(host); } catch (_) { return; } // Radio Control not available - nothing to reconnect to
-
-  if (settings.radioId1090) {
-    const r = radios.find((x) => x.id === settings.radioId1090);
-    if (r) startDump1090(r.id, r.port);
-    else moduleslog.log('adsb', 'error', `1090MHz: previously-selected radio is no longer connected in Radio Control`);
+  const want1090 = settings.radioId1090 && !radioId1090 && !wantRadioId1090; // wantRadioId1090 set = already starting / retrying on its own
+  const want978 = settings.radioId978 && !radioId978;
+  if (!want1090 && !want978) return; // nothing saved, or already running (picked by hand meanwhile)
+  const giveUp = Date.now() - startedAt > BOOT_RETRY_FOR_MS;
+  let radios = null;
+  try { radios = await fetchRadios(host); } catch (_) { /* server or Radio Control not up yet */ }
+  if (radios) {
+    const ready = (id) => radios.find((x) => x.id === id && x.connected !== false);
+    if (want1090) {
+      const r = ready(settings.radioId1090);
+      if (r) startDump1090(r.id, r.port);
+      else if (giveUp) moduleslog.log('adsb', 'error', `1090MHz: previously-selected radio is no longer connected in Radio Control`);
+    }
+    if (want978) {
+      const r = ready(settings.radioId978);
+      if (r) start978(r.id, r.port);
+      else if (giveUp) moduleslog.log('adsb', 'error', `978MHz: previously-selected radio is no longer connected in Radio Control`);
+    }
+  } else if (giveUp) {
+    moduleslog.log('adsb', 'error', 'Could not reach Radio Control to reconnect the saved radios - is it loaded and running?');
   }
-  if (settings.radioId978) {
-    const r = radios.find((x) => x.id === settings.radioId978);
-    if (r) start978(r.id, r.port);
-    else moduleslog.log('adsb', 'error', `978MHz: previously-selected radio is no longer connected in Radio Control`);
+  if (!giveUp && ((settings.radioId1090 && !radioId1090 && !wantRadioId1090) || (settings.radioId978 && !radioId978))) {
+    setTimeout(() => bootReconnect(startedAt), BOOT_RETRY_MS);
   }
 }
-bootReconnect();
+setTimeout(() => bootReconnect(Date.now()), 2000);
 
 // ---------------------------------------------------------------------------
 // Online (adsb.lol) - supplements the local SDR feed, only hit when the
@@ -583,6 +645,64 @@ router.post('/stale-timeout', (req, res) => {
   saveSettings({ staleSeconds: seconds });
   moduleslog.log('adsb', 'config', `Aircraft drop-from-table timeout changed to ${seconds}s`);
   res.json({ accepted: true, staleSeconds: seconds });
+});
+
+// ---------------------------------------------------------------------------
+// Alerts: rules saved here (settings.json "alerts"), checked and played in the
+// browser. Uploaded sounds live in data/sounds/.
+// ---------------------------------------------------------------------------
+const SOUNDS_DIR = path.join(DATA_DIR, 'sounds');
+const BUILTIN_SOUNDS = ['chime', 'beep', 'double', 'ping', 'siren'];
+const ALERT_CATS = ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'B1', 'B2', 'B3', 'B6', 'C1', 'C2'];
+function listSounds() {
+  try { return fs.readdirSync(SOUNDS_DIR).filter((f) => /\.(wav|mp3)$/i.test(f)).sort(); } catch (_) { return []; }
+}
+function cleanAlert(a) {
+  a = a && typeof a === 'object' ? a : {};
+  const num = (v) => (v === '' || v === null || v === undefined || !Number.isFinite(Number(v)) ? null : Math.round(Number(v)));
+  const sounds = listSounds();
+  let sound = String(a.sound || '');
+  if (!(sound === '' || (sound.startsWith('builtin:') && BUILTIN_SOUNDS.includes(sound.slice(8))) || (sound.startsWith('file:') && sounds.includes(sound.slice(5))))) sound = '';
+  return {
+    id: String(a.id || '').replace(/[^a-z0-9]/gi, '').slice(0, 20) || Math.random().toString(36).slice(2, 10),
+    on: a.on !== false,
+    name: String(a.name || '').slice(0, 40),
+    calls: (Array.isArray(a.calls) ? a.calls : String(a.calls || '').split(/[\s,]+/)).map((c) => String(c).toUpperCase().replace(/[^A-Z0-9]/g, '')).filter(Boolean).slice(0, 100),
+    freqs: (Array.isArray(a.freqs) ? a.freqs : []).map(String).filter((f) => f === '1090' || f === '978'),
+    cats: (Array.isArray(a.cats) ? a.cats : []).map(String).filter((c) => ALERT_CATS.includes(c)),
+    altMode: ['above', 'below', 'between'].includes(a.altMode) ? a.altMode : '',
+    altA: num(a.altA),
+    altB: num(a.altB),
+    sound,
+    glow: !!a.glow,
+    color: /^#[0-9a-f]{6}$/i.test(String(a.color || '')) ? String(a.color).toLowerCase() : '#ff5050'
+  };
+}
+router.get('/alerts', (req, res) => {
+  res.json({ alerts: Array.isArray(settings.alerts) ? settings.alerts : [], sounds: listSounds(), builtin: BUILTIN_SOUNDS });
+});
+router.put('/alerts', (req, res) => {
+  const list = Array.isArray((req.body || {}).alerts) ? req.body.alerts.slice(0, 50).map(cleanAlert) : null;
+  if (!list) return res.status(400).json({ error: 'alerts must be a list' });
+  saveSettings({ alerts: list });
+  moduleslog.log('adsb', 'config', `Alerts saved (${list.length})`);
+  res.json({ alerts: list, sounds: listSounds(), builtin: BUILTIN_SOUNDS });
+});
+router.post('/sounds', express.raw({ type: '*/*', limit: '10mb' }), (req, res) => {
+  const name = path.basename(String(req.query.name || '')).replace(/[^\w.\- ]/g, '_');
+  if (!/\.(wav|mp3)$/i.test(name)) return res.status(400).json({ error: 'pick a .wav or .mp3 file' });
+  if (!Buffer.isBuffer(req.body) || !req.body.length) return res.status(400).json({ error: 'empty file' });
+  try {
+    fs.mkdirSync(SOUNDS_DIR, { recursive: true });
+    fs.writeFileSync(path.join(SOUNDS_DIR, name), req.body);
+  } catch (e) { return res.status(500).json({ error: e.message }); }
+  moduleslog.log('adsb', 'config', `Alert sound uploaded: ${name}`);
+  res.json({ name, sounds: listSounds() });
+});
+router.get('/sounds/:name', (req, res) => {
+  const name = path.basename(req.params.name);
+  if (!listSounds().includes(name)) return res.status(404).end();
+  res.sendFile(path.join(SOUNDS_DIR, name));
 });
 
 router.post('/select1090', async (req, res) => {

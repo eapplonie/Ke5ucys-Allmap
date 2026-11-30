@@ -141,7 +141,7 @@
     api('GET', '/activity?ageMin=' + ((settings && settings.display.stationAgeMin) || 15)).then(function (list) {
       $('j8Act').innerHTML = list.map(function (a) {
         var near = settings && Math.abs(a.offset - settings.offsetHz) <= 10;
-        return '<div class="jRow' + (near ? ' sel' : '') + '" data-o="' + a.offset + '" data-c="' + esc(a.call || '') + '" title="Click: move your offset here. Right-click: message ' + esc(a.call || 'this station') + '"><span class="o">' + a.offset + '</span><span class="t">' + ago(a.utc) + '</span><span class="n">' + snrStr(a.snr) + '</span><span class="x">' + esc(a.text) + '</span></div>';
+        return '<div class="jRow' + (near ? ' sel' : '') + '"' + hlStyle(hlColor(a.text, a.call)) + ' data-o="' + a.offset + '" data-c="' + esc(a.call || '') + '" title="Click: move your offset here. Right-click: message ' + esc(a.call || 'this station') + '"><span class="o">' + a.offset + '</span><span class="t">' + ago(a.utc) + '</span><span class="n">' + snrStr(a.snr) + '</span><span class="x">' + esc(a.text) + '</span></div>';
       }).join('') || '<div class="jNote" style="padding:4px;">Nothing heard yet.</div>';
       $('j8SumAct').textContent = list.length + ' signal' + (list.length === 1 ? '' : 's');
     }).catch(function () {});
@@ -159,6 +159,59 @@
   $('j8Act').addEventListener('click', function (e) {
     var row = e.target.closest('.jRow'); if (!row) return;
     setOffset(Number(row.dataset.o));
+  });
+
+  // ---------- band activity highlights: my call + stations picked here ----------
+  function hasCall(text, call, c) {
+    if (!c) return false;
+    if (call && String(call).toUpperCase() === c) return true;
+    var t = String(text || '').toUpperCase(), i = -1;
+    while ((i = t.indexOf(c, i + 1)) !== -1) {
+      if (!/[A-Z0-9]/.test(t.charAt(i - 1)) && !/[A-Z0-9]/.test(t.charAt(i + c.length))) return true;
+    }
+    return false;
+  }
+  function hlColor(text, call) {
+    var h = settings && settings.highlight; if (!h) return '';
+    var me = String(settings.callsign || '').toUpperCase().trim();
+    if (h.myCall && me && hasCall(text, call, me)) return h.myColor;
+    var st = h.stations || [];
+    for (var i = 0; i < st.length; i++) if (hasCall(text, call, st[i].call)) return st[i].color;
+    return '';
+  }
+  function hlStyle(color) { return color ? ' style="background:' + color + '40; box-shadow:inset 3px 0 0 ' + color + ';"' : ''; }
+  function renderHl() {
+    var h = (settings && settings.highlight) || { stations: [] };
+    $('j8HlMe').checked = !!h.myCall; $('j8HlMeColor').value = h.myColor || '#ff5050';
+    $('j8HlList').innerHTML = (h.stations || []).map(function (s, i) {
+      return '<span class="jHlTag" style="border-color:' + s.color + '; background:' + s.color + '30;"><input type="color" value="' + s.color + '" data-i="' + i + '" title="Change color">' +
+        esc(s.call) + ' <b data-x="' + i + '" title="Remove">&times;</b></span>';
+    }).join('');
+  }
+  function saveHl(patch) {
+    return save({ highlight: patch }).then(function () { renderHl(); pollActivity(); }).catch(function (e) { flash('j8SendErr', e.message); });
+  }
+  function stationsCopy() { return ((settings.highlight || {}).stations || []).map(function (s) { return { call: s.call, color: s.color }; }); }
+  $('j8HlMe').addEventListener('change', function () { saveHl({ myCall: this.checked }); });
+  $('j8HlMeColor').addEventListener('change', function () { saveHl({ myColor: this.value }); });
+  function addHl() {
+    var call = $('j8HlCall').value.toUpperCase().replace(/[^A-Z0-9/]/g, ''); if (!call) return;
+    var st = stationsCopy().filter(function (s) { return s.call !== call; });
+    st.push({ call: call, color: $('j8HlColor').value });
+    $('j8HlCall').value = '';
+    saveHl({ stations: st });
+  }
+  $('j8HlAdd').addEventListener('click', addHl);
+  $('j8HlCall').addEventListener('keydown', function (e) { if (e.key === 'Enter') addHl(); });
+  $('j8HlList').addEventListener('change', function (e) {
+    if (e.target.dataset.i === undefined) return;
+    var st = stationsCopy(); st[Number(e.target.dataset.i)].color = e.target.value;
+    saveHl({ stations: st });
+  });
+  $('j8HlList').addEventListener('click', function (e) {
+    if (e.target.dataset.x === undefined) return;
+    var st = stationsCopy(); st.splice(Number(e.target.dataset.x), 1);
+    saveHl({ stations: st });
   });
 
   // ---------- heard stations ----------
@@ -509,7 +562,7 @@
     var a = s.alerts;
     $('j8AlDirected').checked = !!a.directed; $('j8AlInbox').checked = !!a.inbox; $('j8AlAck').checked = !!a.ack; $('j8AlCq').checked = !!a.cq;
     $('j8AlHb').checked = !!a.hb; $('j8AlNew').checked = !!a.call_new; $('j8AlSound').checked = !!a.sound; $('j8LogAll').checked = !!s.logging.all;
-    applySections(); renderSchedule(); renderBands(); drawOffsetMarker(); renderSummaries();
+    applySections(); renderSchedule(); renderBands(); drawOffsetMarker(); renderSummaries(); renderHl();
   }
   function renderSummaries() {
     if (!settings) return;
@@ -527,7 +580,7 @@
   // ---------- status ----------
   function renderStatus() {
     var s = status, st = settings;
-    var rx = !s.running ? 'module stopped' : !st.audioIn ? 'no input picked' : !st.rxEnabled ? 'off' : s.rx.on ? 'decoding - ' + s.rx.decodes + ' heard' : (s.rx.error || 'starting');
+    var rx = !s.running ? 'module stopped' : !st.audioIn ? 'no input picked' : !st.rxEnabled ? 'off' : s.rx.on ? 'decoding' : (s.rx.error || 'starting');
     $('j8StRx').textContent = rx;
     $('j8StLevel').style.width = Math.min(100, s.rx.peak || 0) + '%';
     $('j8StLevel').style.background = (s.rx.peak || 0) > 95 ? '#ff6b6b' : (s.rx.peak || 0) < 3 ? '#ffcc33' : '#6effb0';

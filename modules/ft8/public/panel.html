@@ -41,6 +41,11 @@
   #ft8Panel .jWf canvas { display: block; width: 100%; height: 110px; image-rendering: pixelated; }
   #ft8Panel .jWfScale { display: flex; justify-content: space-between; font-size: 9px; color: var(--dim); margin-top: 1px; }
   #ft8Panel .jNote { font-size: 10px; color: var(--dim); }
+  #ft8Panel .jHl { margin-top: 6px; }
+  #ft8Panel .jHlColor { width: 28px; height: 20px; padding: 0; border: 1px solid var(--border); background: none; cursor: pointer; flex: 0 0 auto; }
+  #ft8Panel .jHlTag { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; border: 1px solid; border-radius: 3px; padding: 0 4px; margin: 2px 4px 2px 0; }
+  #ft8Panel .jHlTag input[type=color] { width: 14px; height: 14px; padding: 0; border: 0; background: none; cursor: pointer; }
+  #ft8Panel .jHlTag b { cursor: pointer; color: var(--dim); }
   #ft8Panel .jErr { font-size: 10px; color: #ff9a9a; min-height: 12px; }
   #ft8Panel .jPend { border: 1px solid #7a5a2a; background: #2a2014; border-radius: 3px; padding: 4px 6px; margin-top: 4px; font-size: 11px; display: flex; gap: 6px; align-items: center; }
   .ft8-wrap { display: flex; flex-direction: column; align-items: center; cursor: pointer; }
@@ -127,6 +132,12 @@
       <div class="jSecBody">
         <div class="jRows jAct" id="f8Act" style="height:170px;"></div>
         <div style="display:flex; gap:6px; margin-top:4px; align-items:center;"><button class="jBtn sm" id="f8ClearAct">Clear band activity</button><span class="jNote">Double-click a line to call that station. Right-click for more.</span></div>
+        <div class="jHl">
+          <div style="display:flex; gap:6px; align-items:center;"><label class="jChk"><input type="checkbox" id="f8HlMe"> Highlight my call</label><input type="color" id="f8HlMeColor" class="jHlColor" title="Color for lines with my call"></div>
+          <div class="jNote">Highlight other stations:</div>
+          <div id="f8HlList"></div>
+          <div style="display:flex; gap:4px; align-items:center;"><input class="jIn" id="f8HlCall" placeholder="Callsign" style="flex:1 1 auto;"><input type="color" id="f8HlColor" class="jHlColor" value="#66ccff" title="Color"><button class="jBtn sm" id="f8HlAdd">Add</button></div>
+        </div>
       </div>
     </div>
 

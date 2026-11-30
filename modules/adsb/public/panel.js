@@ -60,7 +60,22 @@
       // Ring color comes from a CSS custom property set directly on the icon
       // element (see applyFreqRing) rather than a fixed color per class, so
       // it's user-selectable/persisted instead of hardcoded.
-      '.adsb-plane-wrap.adsb-freq-ring .adsb-plane-icon::before { content:""; position:absolute; top:-3px; left:-3px; right:-3px; bottom:-3px; border-radius:50%; border:2px solid var(--adsb-freq-ring-color, currentColor); pointer-events:none; }';
+      '.adsb-plane-wrap.adsb-freq-ring .adsb-plane-icon::before { content:""; position:absolute; top:-3px; left:-3px; right:-3px; bottom:-3px; border-radius:50%; border:2px solid var(--adsb-freq-ring-color, currentColor); pointer-events:none; }' +
+      // alerts: map-edge glow + the Alerts section's own controls
+      '.adsb-alert-glow { position:absolute; top:0; left:0; right:0; bottom:0; pointer-events:none; z-index:4; display:none; box-shadow: inset 0 0 34px 12px var(--adsb-glow, #ff5050); animation: adsbGlowPulse 1.6s ease-in-out infinite; }' +
+      '@keyframes adsbGlowPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }' +
+      '#adsbOptionsPanel .adsbAlRow { display:flex; align-items:center; gap:4px; margin:3px 0; font-size:11px; }' +
+      '#adsbOptionsPanel .adsbAlLbl { flex:0 0 52px; color:var(--dim); font-size:10px; }' +
+      '#adsbOptionsPanel .adsbAlIn { background:#16222f; color:#cde; border:1px solid var(--border); font-size:11px; padding:2px 3px; min-width:0; }' +
+      '#adsbOptionsPanel .adsbAlBtn { background:#16222f; color:#cde; border:1px solid var(--border); border-radius:3px; font-size:11px; padding:2px 8px; cursor:pointer; }' +
+      '#adsbOptionsPanel .adsbAlItem { border:1px solid var(--border); border-radius:3px; margin:3px 0; }' +
+      '#adsbOptionsPanel .adsbAlHead { display:flex; align-items:center; gap:5px; padding:3px 5px; cursor:pointer; font-size:11px; }' +
+      '#adsbOptionsPanel .adsbAlHead .nm { flex:1 1 auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }' +
+      '#adsbOptionsPanel .adsbAlHead .snd { color:var(--dim); font-size:10px; white-space:nowrap; max-width:70px; overflow:hidden; text-overflow:ellipsis; }' +
+      '#adsbOptionsPanel .adsbAlSw { width:10px; height:10px; border-radius:2px; flex:0 0 auto; }' +
+      '#adsbOptionsPanel .adsbAlBody { padding:4px 6px 6px; border-top:1px solid var(--border); }' +
+      '#adsbOptionsPanel .adsbAlCats { display:grid; grid-template-columns:1fr 1fr; gap:0 6px; }' +
+      '#adsbOptionsPanel label.adsbAlChk { display:inline-flex; justify-content:flex-start; align-items:center; gap:3px; margin:0 6px 0 0; font-size:10px; cursor:pointer; white-space:nowrap; overflow:hidden; }';
     document.head.appendChild(style);
 
     // --- legend ---
@@ -488,7 +503,8 @@
           if (!seen[hex] && Date.now() - m.lastSeen > STALE_PRUNE_MS) removeMarker(hex);
         });
         refreshHeardTable();
-      }).catch(function () {});
+        checkAlerts(planes);
+      }).catch(function () { setGlow(null); });
     }
 
     var onlineBusy = false;
@@ -522,6 +538,303 @@
         refreshHeardTable();
       }).catch(function () { onlineBusy = false; });
     }
+
+    // --- alerts ---
+    // The rules are saved on the Allmap machine (GET/PUT /alerts); they're
+    // checked here, in the browser, against what the radios hear (/data - your
+    // own SDRs only, not online data), and the sound plays in this browser.
+    // An alert fires once when a matching plane shows up; it's over when that
+    // plane has been gone or stopped matching for ALERT_OVER_MS, and the next
+    // time it matches it fires again.
+    var alerts = [], alertSoundFiles = [], alertBuiltins = [], openAlertId = null;
+    var alertState = {}; // alert id -> { hex: last time it matched }
+    var ALERT_OVER_MS = 60000;
+    var OUT_KEY = 'adsbAlertOutputLabel', VOL_KEY = 'adsbAlertVolume'; // per browser: each machine has its own outputs
+    var CAT_ORDER = ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'B1', 'B2', 'B3', 'B6', 'C1', 'C2'];
+    var CAT_SHORT = { A4: 'High-vortex', A6: 'High perf.', B2: 'Balloon/blimp', C1: 'Emergency veh.', C2: 'Service veh.' }; // fit the 2-column list; full name on hover
+    var BUILTIN_NAMES = { chime: 'Chime', beep: 'Beep', double: 'Double beep', ping: 'Ping', siren: 'Siren' };
+
+    function escHtml(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    function setAlertNote(msg) { document.getElementById('adsbAlertNote').textContent = msg || ''; }
+
+    var glowEl = document.createElement('div');
+    glowEl.className = 'adsb-alert-glow';
+    map.getContainer().appendChild(glowEl);
+    function setGlow(color) {
+      if (!color) { glowEl.style.display = 'none'; return; }
+      glowEl.style.setProperty('--adsb-glow', color);
+      glowEl.style.display = 'block';
+    }
+
+    // Built-in sounds are made here as little WAV files, so they play through
+    // the same <audio> path (and picked output) as uploaded ones.
+    function makeWav(fn, seconds) {
+      var rate = 22050, n = Math.floor(rate * seconds), buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+      function str(o, s) { for (var i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); }
+      str(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); str(8, 'WAVE'); str(12, 'fmt '); v.setUint32(16, 16, true);
+      v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true);
+      v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, 'data'); v.setUint32(40, n * 2, true);
+      for (var i = 0; i < n; i++) { var s = Math.max(-1, Math.min(1, fn(i / rate))); v.setInt16(44 + i * 2, Math.round(s * 26000), true); }
+      return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+    }
+    function burst(t, f, start, len) { // sine burst with short fades so it doesn't click
+      if (t < start || t > start + len) return 0;
+      var x = t - start, env = Math.min(1, x / 0.01, (len - x) / 0.04);
+      return Math.sin(2 * Math.PI * f * x) * env;
+    }
+    var BUILTIN_MAKERS = {
+      chime: function () { return makeWav(function (t) { return 0.6 * burst(t, 880, 0, 0.6) * Math.exp(-4 * t) + 0.6 * burst(t, 1318, 0.18, 0.6) * Math.exp(-4 * Math.max(0, t - 0.18)); }, 0.85); },
+      beep: function () { return makeWav(function (t) { return 0.7 * burst(t, 1000, 0, 0.25); }, 0.3); },
+      double: function () { return makeWav(function (t) { return 0.7 * (burst(t, 1000, 0, 0.14) + burst(t, 1000, 0.24, 0.14)); }, 0.42); },
+      ping: function () { return makeWav(function (t) { return 0.8 * burst(t, 1760, 0, 0.7) * Math.exp(-7 * t); }, 0.7); },
+      siren: function () { return makeWav(function (t) { var env = Math.min(1, t / 0.02, (1.5 - t) / 0.08); return 0.6 * env * Math.sin(2 * Math.PI * 750 * t - 150 * Math.cos(4 * Math.PI * t)); }, 1.5); }
+    };
+    var builtinUrls = {};
+    function soundUrl(sound) {
+      if (!sound) return '';
+      if (sound.indexOf('builtin:') === 0) {
+        var k = sound.slice(8);
+        if (!builtinUrls[k] && BUILTIN_MAKERS[k]) builtinUrls[k] = BUILTIN_MAKERS[k]();
+        return builtinUrls[k] || '';
+      }
+      if (sound.indexOf('file:') === 0) return API + '/sounds/' + encodeURIComponent(sound.slice(5));
+      return '';
+    }
+    function soundLabel(sound) {
+      if (!sound) return 'no sound';
+      if (sound.indexOf('builtin:') === 0) return BUILTIN_NAMES[sound.slice(8)] || sound.slice(8);
+      return sound.slice(5);
+    }
+
+    // Output picking needs a secure page (https, or the Allmap PC itself at
+    // localhost) and a browser with setSinkId; otherwise the default output.
+    function canPickOutput() {
+      return window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.enumerateDevices && typeof HTMLMediaElement.prototype.setSinkId === 'function';
+    }
+    function applySink(el) {
+      var label = localStorage.getItem(OUT_KEY) || '';
+      if (!label || !canPickOutput()) return Promise.resolve();
+      return navigator.mediaDevices.enumerateDevices().then(function (devs) {
+        var d = devs.filter(function (x) { return x.kind === 'audiooutput' && x.label === label; })[0];
+        return d ? el.setSinkId(d.deviceId) : null;
+      }).catch(function () {});
+    }
+    function playSound(sound) {
+      var url = soundUrl(sound);
+      if (!url) return;
+      var el = new Audio(url);
+      el.volume = Number(localStorage.getItem(VOL_KEY) || 80) / 100;
+      applySink(el).then(function () { return el.play(); }).then(function () {
+        if (/browser rule/.test(document.getElementById('adsbAlertNote').textContent)) setAlertNote('');
+      }).catch(function () {
+        setAlertNote('Click anywhere on this page once so alerts can play sound (browser rule).');
+      });
+    }
+    function fillOutputs() {
+      var sel = document.getElementById('adsbAlertOut');
+      if (!canPickOutput()) {
+        sel.innerHTML = '<option value="">this device\'s default output</option>';
+        sel.disabled = true;
+        setAlertNote(window.isSecureContext ? 'This browser can\'t pick an output; alerts play on its default output.'
+          : 'Opened over http from another device, the browser can\'t pick an output; alerts play on this device\'s default output.');
+        return;
+      }
+      if (!sel.options.length) sel.innerHTML = '<option value="">default output</option>';
+      navigator.mediaDevices.enumerateDevices().then(function (devs) {
+        var outs = devs.filter(function (d) { return d.kind === 'audiooutput'; });
+        var saved = localStorage.getItem(OUT_KEY) || '';
+        var named = outs.some(function (d) { return d.label; });
+        var h = '<option value="">default output</option>';
+        outs.forEach(function (d, i) {
+          if (!d.label) return;
+          h += '<option value="' + escHtml(d.label) + '"' + (d.label === saved ? ' selected' : '') + '>' + escHtml(d.label) + '</option>';
+        });
+        if (!named && outs.length) h += '<option value="__names">Show output names...</option>';
+        sel.innerHTML = h;
+      }).catch(function () {});
+    }
+    document.getElementById('adsbAlertOut').addEventListener('change', function (e) {
+      if (e.target.value === '__names') {
+        // device names are hidden until the page has had audio permission once (browser privacy rule)
+        navigator.mediaDevices.getUserMedia({ audio: true }).then(function (s) { s.getTracks().forEach(function (t) { t.stop(); }); fillOutputs(); })
+          .catch(function () { setAlertNote('Permission refused - only the default output can be used.'); fillOutputs(); });
+        return;
+      }
+      localStorage.setItem(OUT_KEY, e.target.value);
+    });
+    var volEl = document.getElementById('adsbAlertVol');
+    volEl.value = localStorage.getItem(VOL_KEY) || 80;
+    volEl.addEventListener('change', function () { localStorage.setItem(VOL_KEY, volEl.value); });
+    document.getElementById('adsbAlertTest').addEventListener('click', function () {
+      var a = alerts.filter(function (x) { return x.id === openAlertId && x.sound; })[0];
+      playSound(a ? a.sound : 'builtin:chime');
+    });
+    if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', fillOutputs);
+
+    function alertMatches(a, p) {
+      if (a.calls.length) {
+        var f = String(p.flight || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (a.calls.indexOf(f) === -1) return false;
+      }
+      if (a.freqs.length && a.freqs.indexOf(String(p.freq)) === -1) return false;
+      if (a.cats.length && a.cats.indexOf(p.category) === -1) return false;
+      if (a.altMode) {
+        var alt = p.altitude;
+        if (typeof alt !== 'number') return false;
+        if (a.altMode === 'above' && a.altA != null && !(alt > a.altA)) return false;
+        if (a.altMode === 'below' && a.altA != null && !(alt < a.altA)) return false;
+        if (a.altMode === 'between' && a.altA != null && a.altB != null && !(alt >= Math.min(a.altA, a.altB) && alt <= Math.max(a.altA, a.altB))) return false;
+      }
+      return true;
+    }
+    function checkAlerts(planes) {
+      var now = Date.now(), glow = null;
+      alerts.forEach(function (a) {
+        if (!a.on) { alertState[a.id] = {}; return; }
+        var st = alertState[a.id] || (alertState[a.id] = {});
+        var isNew = false, matchedNow = false;
+        planes.forEach(function (p) {
+          if (!alertMatches(a, p)) return;
+          matchedNow = true;
+          if (!st[p.hex]) isNew = true;
+          st[p.hex] = now;
+        });
+        Object.keys(st).forEach(function (hex) { if (now - st[hex] > ALERT_OVER_MS) delete st[hex]; });
+        if (isNew) playSound(a.sound); // once per alert per poll, even if several planes showed up at once
+        if (matchedNow && a.glow && !glow) glow = a.color;
+      });
+      setGlow(glow);
+    }
+
+    function alertSummary(a) {
+      if (a.name) return a.name;
+      var parts = [];
+      if (a.calls.length) parts.push(a.calls.join(' '));
+      if (a.freqs.length) parts.push(a.freqs.join('/'));
+      if (a.cats.length) parts.push(a.cats.map(function (c) { return AIRCRAFT_CATEGORY_LABEL[c] || c; }).join(', '));
+      if (a.altMode && a.altA != null) parts.push(a.altMode === 'between' ? a.altA + '-' + (a.altB == null ? '?' : a.altB) + ' ft' : a.altMode + ' ' + a.altA + ' ft');
+      return parts.join(', ') || 'Any plane';
+    }
+    function soundOptions(sel) {
+      var h = '<option value="">No sound</option>';
+      alertBuiltins.forEach(function (k) { h += '<option value="builtin:' + k + '"' + (sel === 'builtin:' + k ? ' selected' : '') + '>' + escHtml(BUILTIN_NAMES[k] || k) + '</option>'; });
+      alertSoundFiles.forEach(function (f) { h += '<option value="file:' + escHtml(f) + '"' + (sel === 'file:' + f ? ' selected' : '') + '>' + escHtml(f) + '</option>'; });
+      return h + '<option value="__upload">Upload wav/mp3...</option>';
+    }
+    function renderAlerts() {
+      var box = document.getElementById('adsbAlertList');
+      box.innerHTML = alerts.map(function (a) {
+        var open = a.id === openAlertId;
+        var h = '<div class="adsbAlItem" data-id="' + a.id + '">' +
+          '<div class="adsbAlHead"><input type="checkbox" data-f="on"' + (a.on ? ' checked' : '') + ' title="Alert on/off">' +
+          '<span class="nm">' + escHtml(alertSummary(a)) + '</span><span class="snd">' + escHtml(soundLabel(a.sound)) + '</span>' +
+          (a.glow ? '<span class="adsbAlSw" style="background:' + a.color + '" title="Glow"></span>' : '<span class="snd">no glow</span>') +
+          '<span class="collapseArrow">' + (open ? '&#9660;' : '&#9654;') + '</span></div>';
+        if (open) {
+          h += '<div class="adsbAlBody">' +
+            '<div class="adsbAlRow"><span class="adsbAlLbl">Name</span><input class="adsbAlIn" data-f="name" style="flex:1 1 auto;" value="' + escHtml(a.name) + '" placeholder="(optional)"></div>' +
+            '<div class="adsbAlRow"><span class="adsbAlLbl">Callsigns</span><input class="adsbAlIn" data-f="calls" style="flex:1 1 auto;" value="' + escHtml(a.calls.join(' ')) + '" placeholder="any - e.g. SWA1234 N123AB"></div>' +
+            '<div class="adsbAlRow"><span class="adsbAlLbl">Frequency</span>' +
+              '<label class="adsbAlChk"><input type="checkbox" data-f="freq" data-v="1090"' + (!a.freqs.length || a.freqs.indexOf('1090') !== -1 ? ' checked' : '') + '>1090</label>' +
+              '<label class="adsbAlChk"><input type="checkbox" data-f="freq" data-v="978"' + (!a.freqs.length || a.freqs.indexOf('978') !== -1 ? ' checked' : '') + '>978</label></div>' +
+            '<div class="adsbAlRow" style="align-items:flex-start;"><span class="adsbAlLbl">Type<br><span style="font-size:9px;">none = any</span></span><div class="adsbAlCats" style="flex:1 1 auto;">' +
+              CAT_ORDER.map(function (c) { return '<label class="adsbAlChk" title="' + escHtml(AIRCRAFT_CATEGORY_LABEL[c]) + ' (' + c + ')"><input type="checkbox" data-f="cat" data-v="' + c + '"' + (a.cats.indexOf(c) !== -1 ? ' checked' : '') + '>' + escHtml(CAT_SHORT[c] || AIRCRAFT_CATEGORY_LABEL[c]) + '</label>'; }).join('') +
+            '</div></div>' +
+            '<div class="adsbAlRow"><span class="adsbAlLbl">Altitude</span><select class="adsbAlIn" data-f="altMode">' +
+              [['', 'any'], ['above', 'above'], ['below', 'below'], ['between', 'between']].map(function (o) { return '<option value="' + o[0] + '"' + (a.altMode === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
+              (a.altMode ? '<input type="number" class="adsbAlIn" data-f="altA" style="width:58px;" value="' + (a.altA == null ? '' : a.altA) + '">' : '') +
+              (a.altMode === 'between' ? '-<input type="number" class="adsbAlIn" data-f="altB" style="width:58px;" value="' + (a.altB == null ? '' : a.altB) + '">' : '') +
+              (a.altMode ? ' ft' : '') + '</div>' +
+            '<div class="adsbAlRow"><span class="adsbAlLbl">Sound</span><select class="adsbAlIn" data-f="sound" style="flex:1 1 auto;">' + soundOptions(a.sound) + '</select>' +
+              '<button type="button" class="adsbAlBtn" data-f="play" title="Play it">&#9654;</button></div>' +
+            '<div class="adsbAlRow"><span class="adsbAlLbl">Glow</span><label class="adsbAlChk"><input type="checkbox" data-f="glow"' + (a.glow ? ' checked' : '') + '>map edge</label>' +
+              '<input type="color" data-f="color" value="' + a.color + '"></div>' +
+            '<div class="adsbAlRow" style="justify-content:flex-end;"><button type="button" class="adsbAlBtn" data-f="delete">Delete</button></div>' +
+            '</div>';
+        }
+        return h + '</div>';
+      }).join('') || '<div style="font-size:10px; color:var(--dim);">No alerts yet.</div>';
+    }
+    function saveAlerts() {
+      return fetch(API + '/alerts', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ alerts: alerts }) })
+        .then(function (r) { return r.json(); })
+        .then(function (r) {
+          if (r.error) throw new Error(r.error);
+          alerts = r.alerts; alertSoundFiles = r.sounds || alertSoundFiles; alertBuiltins = r.builtin || alertBuiltins;
+          renderAlerts();
+        }).catch(function (e) { setAlertNote('Saving alerts failed: ' + e.message); });
+    }
+    function loadAlerts() {
+      fetch(API + '/alerts').then(function (r) { return r.json(); }).then(function (r) {
+        if (!r || !Array.isArray(r.alerts)) return;
+        alerts = r.alerts; alertSoundFiles = r.sounds || []; alertBuiltins = r.builtin || [];
+        renderAlerts();
+      }).catch(function () {});
+    }
+    var uploadInput = document.createElement('input');
+    uploadInput.type = 'file'; uploadInput.accept = '.wav,.mp3,audio/wav,audio/mpeg'; uploadInput.style.display = 'none';
+    document.body.appendChild(uploadInput);
+    var uploadFor = null;
+    uploadInput.addEventListener('cancel', function () { renderAlerts(); });
+    uploadInput.addEventListener('change', function () {
+      var file = uploadInput.files[0], a = uploadFor;
+      uploadInput.value = '';
+      if (!file || !a) { renderAlerts(); return; }
+      setAlertNote('Uploading ' + file.name + '...');
+      fetch(API + '/sounds?name=' + encodeURIComponent(file.name), { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file })
+        .then(function (r) { return r.json(); })
+        .then(function (r) {
+          if (r.error) throw new Error(r.error);
+          alertSoundFiles = r.sounds; a.sound = 'file:' + r.name; setAlertNote('');
+          return saveAlerts();
+        }).catch(function (e) { setAlertNote('Upload failed: ' + e.message); renderAlerts(); });
+    });
+    var listEl = document.getElementById('adsbAlertList');
+    function alertFor(el) {
+      var item = el.closest('.adsbAlItem');
+      return item ? alerts.filter(function (x) { return x.id === item.dataset.id; })[0] : null;
+    }
+    listEl.addEventListener('click', function (e) {
+      var a = alertFor(e.target); if (!a) return;
+      var f = e.target.dataset.f;
+      if (f === 'play') { playSound(a.sound); return; }
+      if (f === 'delete') { alerts = alerts.filter(function (x) { return x !== a; }); delete alertState[a.id]; saveAlerts(); return; }
+      if (e.target.closest('.adsbAlHead') && e.target.tagName !== 'INPUT') {
+        openAlertId = openAlertId === a.id ? null : a.id;
+        renderAlerts();
+      }
+    });
+    listEl.addEventListener('change', function (e) {
+      var a = alertFor(e.target); if (!a) return;
+      var t = e.target, f = t.dataset.f;
+      if (f === 'on') a.on = t.checked;
+      else if (f === 'name') a.name = t.value;
+      else if (f === 'calls') a.calls = t.value.toUpperCase().split(/[\s,]+/).map(function (c) { return c.replace(/[^A-Z0-9]/g, ''); }).filter(Boolean);
+      else if (f === 'freq') {
+        var item = t.closest('.adsbAlItem');
+        var on = Array.prototype.filter.call(item.querySelectorAll('input[data-f="freq"]'), function (x) { return x.checked; }).map(function (x) { return x.dataset.v; });
+        a.freqs = on.length === 1 ? on : []; // both (or neither) = any
+      } else if (f === 'cat') {
+        a.cats = Array.prototype.filter.call(t.closest('.adsbAlItem').querySelectorAll('input[data-f="cat"]'), function (x) { return x.checked; }).map(function (x) { return x.dataset.v; });
+      } else if (f === 'altMode') a.altMode = t.value;
+      else if (f === 'altA') a.altA = t.value === '' ? null : Math.round(Number(t.value));
+      else if (f === 'altB') a.altB = t.value === '' ? null : Math.round(Number(t.value));
+      else if (f === 'sound') {
+        if (t.value === '__upload') { uploadFor = a; uploadInput.click(); return; }
+        a.sound = t.value;
+      } else if (f === 'glow') a.glow = t.checked;
+      else if (f === 'color') a.color = t.value;
+      else return;
+      saveAlerts();
+    });
+    document.getElementById('adsbAlertAdd').addEventListener('click', function () {
+      var id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      alerts.push({ id: id, on: true, name: '', calls: [], freqs: [], cats: [], altMode: '', altA: null, altB: null, sound: 'builtin:chime', glow: false, color: '#ff5050' });
+      openAlertId = id;
+      saveAlerts();
+    });
+    fillOutputs();
+    loadAlerts();
 
     pollSdr();
     setInterval(pollSdr, 2000);

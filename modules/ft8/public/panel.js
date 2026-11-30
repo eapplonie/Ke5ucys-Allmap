@@ -149,8 +149,9 @@
     }).catch(function () {});
   }
   function lineHtml(d) {
-    var cls = 'jRow' + (d.tx ? ' tx' : d.toMe ? ' me' : d.cq ? ' cq' : '');
-    return '<div class="' + cls + '" data-seq="' + d.seq + '" title="' + (d.tx ? 'my transmission' : 'Double-click: call ' + esc(d.from || '') + '. Right-click: more') + '">' +
+    var hlOn = !!(settings && settings.highlight && settings.highlight.myCall);
+    var cls = 'jRow' + (d.tx ? ' tx' : d.toMe && hlOn ? ' me' : d.cq ? ' cq' : '');
+    return '<div class="' + cls + '"' + (d.tx ? '' : hlStyle(hlColor(d.text, d.from))) + ' data-seq="' + d.seq + '" title="' + (d.tx ? 'my transmission' : 'Double-click: call ' + esc(d.from || '') + '. Right-click: more') + '">' +
       '<span class="t">' + esc(d.utc) + '</span><span class="n">' + (d.tx ? 'Tx' : snrStr(d.snr)) + '</span><span class="d">' + (d.dt == null ? '' : d.dt.toFixed(1)) + '</span><span class="f">' + d.freq + '</span><span class="x">' + esc(d.text) + '</span></div>';
   }
   function renderList(el, list) {
@@ -184,6 +185,59 @@
     }).then(function (r) { if (r && r.note) flash('f8TxErr', r.note); pollStatus(); openSection('qso'); })
       .catch(function (e) { openSection('qso'); flash('f8TxErr', e.message); });
   }
+  // ---------- band activity highlights: my call + stations picked here ----------
+  function hasCall(text, call, c) {
+    if (!c) return false;
+    if (call && String(call).toUpperCase() === c) return true;
+    var t = String(text || '').toUpperCase(), i = -1;
+    while ((i = t.indexOf(c, i + 1)) !== -1) {
+      if (!/[A-Z0-9]/.test(t.charAt(i - 1)) && !/[A-Z0-9]/.test(t.charAt(i + c.length))) return true;
+    }
+    return false;
+  }
+  function hlColor(text, call) {
+    var h = settings && settings.highlight; if (!h) return '';
+    var me = String(settings.callsign || '').toUpperCase().trim();
+    if (h.myCall && me && hasCall(text, call, me)) return h.myColor;
+    var st = h.stations || [];
+    for (var i = 0; i < st.length; i++) if (hasCall(text, call, st[i].call)) return st[i].color;
+    return '';
+  }
+  function hlStyle(color) { return color ? ' style="background:' + color + '40; box-shadow:inset 3px 0 0 ' + color + ';"' : ''; }
+  function renderHl() {
+    var h = (settings && settings.highlight) || { stations: [] };
+    $('f8HlMe').checked = !!h.myCall; $('f8HlMeColor').value = h.myColor || '#ff5050';
+    $('f8HlList').innerHTML = (h.stations || []).map(function (s, i) {
+      return '<span class="jHlTag" style="border-color:' + s.color + '; background:' + s.color + '30;"><input type="color" value="' + s.color + '" data-i="' + i + '" title="Change color">' +
+        esc(s.call) + ' <b data-x="' + i + '" title="Remove">&times;</b></span>';
+    }).join('');
+  }
+  function saveHl(patch) {
+    return save({ highlight: patch }).then(function () { renderHl(); renderAct(); renderRxf(); }).catch(function (e) { flash('f8TxErr', e.message); });
+  }
+  function stationsCopy() { return ((settings.highlight || {}).stations || []).map(function (s) { return { call: s.call, color: s.color }; }); }
+  $('f8HlMe').addEventListener('change', function () { saveHl({ myCall: this.checked }); });
+  $('f8HlMeColor').addEventListener('change', function () { saveHl({ myColor: this.value }); });
+  function addHl() {
+    var call = $('f8HlCall').value.toUpperCase().replace(/[^A-Z0-9/]/g, ''); if (!call) return;
+    var st = stationsCopy().filter(function (s) { return s.call !== call; });
+    st.push({ call: call, color: $('f8HlColor').value });
+    $('f8HlCall').value = '';
+    saveHl({ stations: st });
+  }
+  $('f8HlAdd').addEventListener('click', addHl);
+  $('f8HlCall').addEventListener('keydown', function (e) { if (e.key === 'Enter') addHl(); });
+  $('f8HlList').addEventListener('change', function (e) {
+    if (e.target.dataset.i === undefined) return;
+    var st = stationsCopy(); st[Number(e.target.dataset.i)].color = e.target.value;
+    saveHl({ stations: st });
+  });
+  $('f8HlList').addEventListener('click', function (e) {
+    if (e.target.dataset.x === undefined) return;
+    var st = stationsCopy(); st.splice(Number(e.target.dataset.x), 1);
+    saveHl({ stations: st });
+  });
+
   ['f8Act', 'f8Rxf'].forEach(function (id) {
     $(id).addEventListener('dblclick', function (e) { var row = e.target.closest('.jRow'); if (row) answer(byseq[row.dataset.seq]); });
     $(id).addEventListener('contextmenu', function (e) {
@@ -446,7 +500,7 @@
     $('f8Lookup').checked = s.lookupGrids !== false;
     var a = s.alerts; $('f8AlMe').checked = !!a.myCall; $('f8AlCq').checked = !!a.cq; $('f8AlNew').checked = !!a.newCall; $('f8AlSound').checked = !!a.sound;
     $('f8LogAll').checked = !!s.logging.all;
-    applySections(); renderBands(); renderSchedule(); drawMarkers(); renderSummaries();
+    applySections(); renderBands(); renderSchedule(); drawMarkers(); renderSummaries(); renderHl();
   }
   function renderSummaries() {
     if (!settings) return;
@@ -463,7 +517,7 @@
   // ---------- status ----------
   function renderStatus() {
     var s = status, st = settings;
-    $('f8StRx').textContent = !s.running ? 'module stopped' : !st.audioIn ? 'no input picked' : !st.rxEnabled ? 'off' : s.rx.on ? 'decoding - ' + s.rx.decodes + ' decodes' : (s.rx.error || 'starting');
+    $('f8StRx').textContent = !s.running ? 'module stopped' : !st.audioIn ? 'no input picked' : !st.rxEnabled ? 'off' : s.rx.on ? 'decoding' : (s.rx.error || 'starting');
     $('f8StLevel').style.width = Math.min(100, s.rx.peak || 0) + '%';
     $('f8StLevel').style.background = (s.rx.peak || 0) > 95 ? '#ff6b6b' : (s.rx.peak || 0) < 3 ? '#ffcc33' : '#6effb0';
     $('f8StTx').textContent = !s.tx.allowed ? 'not allowed' : s.tx.busy ? 'TRANSMITTING' : s.tx.on ? 'Tx on (' + (s.qso.txPeriod ? 'odd' : 'even') + ')' : 'Tx off';

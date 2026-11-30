@@ -1,0 +1,22 @@
+# Changelog
+
+## Unreleased (next version)
+
+- JS8 and FT8: the Receive status reads just "decoding" (no more "decoding - 2279 heard" / "N decodes" count). Manuals updated to match.
+- JS8 and FT8: Band activity highlights. "Highlight my call" (on by default, red, color pickable) colors every line with your callsign; "Highlight other stations" adds any callsigns with their own colors (change color / remove from the list). FT8 applies them to Rx frequency too. Saved in each module's settings; manuals updated.
+- ADS-B: Alerts. Any number of alerts, each with an on/off box, matching by callsign(s), frequency (1090/978), aircraft type (broadcast category) and/or altitude (above/below/between); none filled in = any plane. Each plays a built-in sound (Chime, Beep, Double beep, Ping, Siren) or an uploaded wav/mp3, and/or makes the map edge glow in a picked color while a match is being received. Fires once per plane; again after it has been gone/not matching for 60 s. Sound plays in the browser, with an output picker and volume saved per browser. Manual updated.
+- Modules remember whether they were running: a module running when Allmap stopped (close, restart, reboot, update) starts running again at the next start, if still loaded. Before, every module started stopped every time.
+- ADS-B: the saved 1090/978 radios reconnect by themselves after a restart (retries for 3 minutes until Radio Control is up and has them). Before, it tried once at boot, before the server or Radio Control were up, so the radios had to be picked again.
+- ADS-B (Windows): the gain set in Radio Control is the only gain the 1090 radio gets. Before, dump1090 sent its own gain (dump1090.cfg's `gain = 0`) to the dongle when it connected, overriding Radio Control's. dump1090 now connects through a pass-through that drops rtl_tcp gain commands.
+- GPS manual: the "Making your own TTGO GPS" section (pushed in af322ae) removed again; the TTGO GPS write-up goes on GitHub as its own document instead, not in the software.
+
+## 0.2.0 (2026-11-29)
+
+- Raspberry Pi (headless) version: install.sh (install / update / change / uninstall), Pi panels System, Pi Status, Network, Terminal.
+- Map keeps its position on reload and module start/stop (no more jumping to Denver).
+- ADS-B: the 1090 radio box no longer flips to "None" while running.
+- Pi: modules find their own server on port 80.
+
+## 0.1.0
+
+- First release.

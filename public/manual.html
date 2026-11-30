@@ -171,7 +171,7 @@ ode.exe</code> together. The version number comes from <code>VERSION.txt</code>;
 <p>Position, collapsed state, and (for resizable panels) size all persist server-side (<code>config/settings.json</code>), so they survive a reload and are the same for whoever connects.</p>
 
 <h3>Module Manager panel</h3>
-<p>Lists every module the server actually loaded at boot. Each row has a <strong>Stop</strong>/<strong>Start</strong> button (live, takes effect immediately - a stopped module's routes 404 and its panel/script won't load on the next reload) and a <strong>Hide</strong>/<strong>Show</strong> button next to it, which just toggles that module's own panel's visibility on the page without touching whether it's running. Hide/Show state persists per-module. A module with no panel gets no Hide/Show button.</p>
+<p>Lists every module the server actually loaded at boot. Each row has a <strong>Stop</strong>/<strong>Start</strong> button (live, takes effect immediately - a stopped module's routes 404 and its panel/script won't load on the next reload). Started/stopped is remembered: a module that was running when Allmap stopped (closed, restarted, rebooted, updated) starts running again by itself at the next start, if it's still loaded; a stopped one stays stopped. ADS-B then reconnects its saved 1090/978 radios once Radio Control has them (it keeps trying for 3 minutes). Each row also has a <strong>Hide</strong>/<strong>Show</strong> button next to it, which just toggles that module's own panel's visibility on the page without touching whether it's running. Hide/Show state persists per-module. A module with no panel gets no Hide/Show button.</p>
 </div>
 
 <div class="tabPanel" id="tab-logs">
