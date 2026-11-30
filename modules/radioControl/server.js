@@ -120,9 +120,15 @@ function identifySdrDevices() {
   return devices;
 }
 
-async function connectRtlSdr(deviceIndex, gain) {
+// ppm: frequency correction (the dongle's crystal error); biasT: 4.5 V up the
+// coax for a powered LNA/filter (only dongles that have it - never with an
+// antenna or splitter that shorts DC).
+async function connectRtlSdr(deviceIndex, gain, ppm, biasT) {
   const port = nextPort++;
-  const proc = spawn(RTL_TCP_EXE, ['-d', String(deviceIndex), '-g', String(gain), '-p', String(port)],
+  const args = ['-d', String(deviceIndex), '-g', String(gain), '-p', String(port)];
+  if (Number.isFinite(ppm) && ppm !== 0) args.push('-P', String(Math.round(ppm)));
+  if (biasT === true) args.push('-T');
+  const proc = spawn(RTL_TCP_EXE, args,
     { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true, cwd: RTL_CWD });
 
   let stderrBuf = '';
@@ -628,7 +634,7 @@ async function reconnectOne(r) {
     try {
       return isSerialLike
         ? await acquirePort(r)
-        : await connectRtlSdr(r.deviceIndex, r.gain);
+        : await connectRtlSdr(r.deviceIndex, r.gain, r.ppm, r.biasT);
     } catch (e) {
       if (attempt === RECONNECT_ATTEMPTS) throw e;
       await sleep(RECONNECT_DELAY_MS);
@@ -861,7 +867,26 @@ router.post('/radios/:id/reconnect', async (req, res) => {
 // reconnect needed. Changing anything that actually identifies the
 // connection itself (comPath/deviceIndex/baudRate/gain) re-opens it with
 // the new settings if it's currently connected, same as a fresh connect.
-const RECONNECT_AFFECTING_FIELDS = ['comPath', 'deviceIndex', 'baudRate', 'gain'];
+const RECONNECT_AFFECTING_FIELDS = ['comPath', 'deviceIndex', 'baudRate', 'gain', 'ppm', 'biasT'];
+
+// ADS-B decoder settings saved on an RTL-SDR radio (ADS-B reads them from the
+// radio list and applies them to its decoder; changing them never re-opens
+// rtl_tcp). null/absent = the decoder's default.
+function cleanAdsbOptions(o) {
+  o = o && typeof o === 'object' ? o : {};
+  const num = (v, lo, hi) => { const n = parseFloat(v); return Number.isFinite(n) && n >= lo && n <= hi ? n : null; };
+  const bool = (v) => (v === true || v === false ? v : null);
+  const out = {
+    locSource: ['none', 'manual', 'gps'].includes(o.locSource) ? o.locSource : 'none',
+    lat: num(o.lat, -90, 90), lon: num(o.lon, -180, 180),
+    digitalAgc: bool(o.digitalAgc), phaseEnhance: bool(o.phaseEnhance), dcFilter: bool(o.dcFilter),
+    preamble: num(o.preamble, 40, 400)
+  };
+  if (out.lat === null || out.lon === null || out.locSource !== 'manual') out.lat = out.lon = null;
+  if (out.locSource === 'manual' && out.lat === null) out.locSource = 'none';
+  if (out.preamble !== null) out.preamble = Math.round(out.preamble);
+  return out;
+}
 router.put('/radios/:id', async (req, res) => {
   const radio = radios.find((r) => r.id === req.params.id);
   if (!radio) return res.status(404).json({ error: 'not found' });
@@ -870,12 +895,19 @@ router.put('/radios/:id', async (req, res) => {
   if (typeof body.name === 'string' && body.name.trim()) radio.name = body.name.trim();
   if (['rts', 'dtr', 'vox', 'cat'].includes(body.pttMethod)) radio.pttMethod = body.pttMethod;
   if (typeof body.catProfile === 'string' || body.catProfile === null) radio.catProfile = body.catProfile || null;
+  if (radio.type === 'rtl-sdr' && body.adsb !== undefined) radio.adsb = cleanAdsbOptions(body.adsb);
+  if (body.ppm !== undefined) body.ppm = Math.round(parseFloat(body.ppm)) || 0;
+  if (body.biasT !== undefined) body.biasT = body.biasT === true;
+  if (body.ppm !== undefined && radio.ppm === undefined && body.ppm === 0) radio.ppm = 0;
+  if (body.biasT !== undefined && radio.biasT === undefined && body.biasT === false) radio.biasT = false;
 
   const needsReconnect = RECONNECT_AFFECTING_FIELDS.some((f) => body[f] !== undefined && body[f] !== radio[f]);
   if (needsReconnect) {
     if (radio.type === 'rtl-sdr') {
       if (body.deviceIndex !== undefined) radio.deviceIndex = parseInt(body.deviceIndex, 10);
       if (body.gain !== undefined) radio.gain = parseFloat(body.gain);
+      if (body.ppm !== undefined) radio.ppm = body.ppm;
+      if (body.biasT !== undefined) radio.biasT = body.biasT;
     } else if (radio.type === 'serial' || radio.type === 'digirig') {
       if (body.comPath !== undefined) radio.comPath = body.comPath;
       if (body.baudRate !== undefined) radio.baudRate = parseInt(body.baudRate, 10);

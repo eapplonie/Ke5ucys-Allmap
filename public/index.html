@@ -5,7 +5,9 @@
 <title>Ke5ucy's Allmap</title>
 <link href="lib/maplibre-gl.css" rel="stylesheet" />
 <style>
-  :root { --bg:#0b1622; --panel:#16222f; --border:#3a5a78; --text:#cde; --dim:#8fa8bd; --accent:#66ccff; }
+  :root { --bg:#0b1622; --panel:#16222f; --border:#3a5a78; --text:#cde; --dim:#8fa8bd; --accent:#66ccff; color-scheme: dark; }
+  /* checkboxes/radios/sliders in the accent color (color-scheme draws their unchecked state dark) */
+  .floatPanel input[type="checkbox"], .floatPanel input[type="radio"], .floatPanel input[type="range"] { accent-color: var(--accent); }
   html, body, #map { margin: 0; padding: 0; height: 100%; width: 100%; }
   html, body { overflow: hidden; }
   body { font-family: Segoe UI, Arial, sans-serif; }
@@ -40,6 +42,14 @@
      one-off sizing choice. */
   .floatPanel input, .floatPanel select { box-sizing: border-box; max-width: 100%; }
   .floatPanel select { background: var(--bg); color: var(--text); border: 1px solid var(--border); padding: 2px 4px; }
+  /* Every text-type input box in every panel (base, module or Pi panel) gets the
+     theme colors - a browser's default white box never shows in a panel. */
+  .floatPanel input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="button"]):not([type="submit"]),
+  .floatPanel textarea {
+    background: var(--bg); color: var(--text); border: 1px solid var(--border); padding: 2px 4px; border-radius: 2px;
+  }
+  .floatPanel input::placeholder, .floatPanel textarea::placeholder { color: var(--dim); opacity: 1; }
+  .floatPanel input:disabled, .floatPanel select:disabled, .floatPanel textarea:disabled { opacity: 0.5; }
   .floatPanel input[type="color"] {
     -webkit-appearance: none; appearance: none; border: none; padding: 0;
     width: 36px; height: 20px; border-radius: 3px; background: none; cursor: pointer;

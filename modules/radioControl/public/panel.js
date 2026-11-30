@@ -4,6 +4,15 @@
 
   function start() {
     var API = '/api/modules/radioControl';
+    // Which decoder settings apply depends on the OS (Windows dump1090 / Pi readsb).
+    var platformLinux = false;
+    fetch('/api/platform').then(function (r) { return r.json(); }).then(function (p) { platformLinux = !!p.linux; }).catch(function () {});
+    // Windows dump1090 defaults (what ADS-B uses when a setting is left on Default).
+    var ADSB_DEFAULTS = { phaseEnhance: true, dcFilter: true };
+    var INPUT_CSS = 'background:var(--bg); color:var(--text); border:1px solid var(--border); font-size:11px; padding:3px; box-sizing:border-box;';
+    // GPS is its own optional module - only offered as a location source when it's loaded.
+    var gpsLoaded = false;
+    fetch('/api/modules').then(function (r) { return r.json(); }).then(function (l) { gpsLoaded = l.some(function (m) { return m.id === 'gps'; }); }).catch(function () {});
 
     var listEl = document.getElementById('radioControlList');
     var addBtn = document.getElementById('radioControlAddBtn');
@@ -76,7 +85,8 @@
         row2.style.cssText = 'display:flex; justify-content:space-between; align-items:center; font-size:11px;';
         var span = document.createElement('span');
         span.textContent = labelText;
-        el.style.cssText = 'width:60%; background:#16222f; color:#cde; border:1px solid var(--border); font-size:11px; padding:3px; box-sizing:border-box;';
+        if (el.type === 'checkbox') el.style.cssText = 'margin:0;';
+        else if (el.tagName === 'INPUT' || el.tagName === 'SELECT') el.style.cssText = 'width:60%; ' + INPUT_CSS;
         row2.appendChild(span);
         row2.appendChild(el);
         form.appendChild(row2);
@@ -89,7 +99,7 @@
       field('Name', nameInputEdit);
 
       var body = { name: null }; // filled from inputs on Save
-      var pttSelectEdit, profileSelectEdit, baudSelectEdit, gainSelectEdit;
+      var pttSelectEdit, profileSelectEdit, baudSelectEdit, gainSelectEdit, ppmEdit, biasTEdit, adsbEdit = {};
 
       if (radio.type === 'serial' || radio.type === 'digirig') {
         pttSelectEdit = document.createElement('select');
@@ -129,6 +139,118 @@
         gainSelectEdit = makeGainSlider(radio.gain);
         field('Gain', gainSelectEdit.el);
         gainSelectEdit.el.style.cssText = 'display:flex; align-items:center; gap:6px; width:60%;';
+
+        ppmEdit = document.createElement('input');
+        ppmEdit.type = 'number'; ppmEdit.step = '1'; ppmEdit.min = '-200'; ppmEdit.max = '200';
+        ppmEdit.value = radio.ppm || 0;
+        ppmEdit.title = 'Frequency correction for this dongle\'s crystal error (parts per million)';
+        field('PPM correction', ppmEdit);
+
+        biasTEdit = document.createElement('input');
+        biasTEdit.type = 'checkbox';
+        biasTEdit.checked = radio.biasT === true;
+        biasTEdit.title = 'Sends 4.5 V up the antenna cable to power an LNA/filter. Only on dongles that have it, and never with an antenna or splitter that shorts DC.';
+        biasTEdit.addEventListener('change', function () {
+          if (!biasTEdit.checked) return;
+          var ok = window.confirm('Turn on Bias-T power for "' + radio.name + '"?\n\n' +
+            'WARNING: this puts about 4.5 V DC on the antenna connector to power an LNA or filter.\n' +
+            '- Only RTL-SDR dongles with a bias-T (e.g. RTL-SDR Blog V3/V4) support it.\n' +
+            '- Anything on the cable that shorts DC (many antennas, splitters, some filters) can be damaged, or can damage the dongle.\n' +
+            '- Only turn it on if what is connected is made to be powered this way.\n\nTurn it on?');
+          if (!ok) biasTEdit.checked = false;
+        });
+        field('Bias-T power', biasTEdit);
+
+        // ADS-B decoder settings - used when ADS-B decodes 1090 MHz from this radio.
+        var a = radio.adsb || {};
+        var hdr = document.createElement('div');
+        hdr.textContent = 'ADS-B decoder (when ADS-B uses this radio for 1090)';
+        hdr.style.cssText = 'color:var(--dim); font-size:10px; margin-top:4px; border-top:1px solid var(--border); padding-top:4px;';
+        form.appendChild(hdr);
+        function triSelect(cur, defLabel) {
+          var sel = document.createElement('select');
+          [['', 'Default (' + defLabel + ')'], ['on', 'On'], ['off', 'Off']].forEach(function (o) {
+            var opt = document.createElement('option'); opt.value = o[0]; opt.textContent = o[1];
+            if ((cur === true && o[0] === 'on') || (cur === false && o[0] === 'off') || ((cur !== true && cur !== false) && o[0] === '')) opt.selected = true;
+            sel.appendChild(opt);
+          });
+          return sel;
+        }
+        // Receiver location: none, set by hand / picked on the map, or the GPS module's position.
+        var curSrc = a.locSource || (typeof a.lat === 'number' ? 'manual' : 'none');
+        adsbEdit.locSource = document.createElement('select');
+        [['none', 'None'], ['manual', 'Set it (type or pick on map)'], ['gps', 'GPS module']].forEach(function (o) {
+          var opt = document.createElement('option'); opt.value = o[0]; opt.textContent = o[1];
+          if (o[0] === 'gps' && !gpsLoaded) { opt.disabled = true; opt.textContent = 'GPS module (not loaded)'; }
+          if (o[0] === curSrc) opt.selected = true;
+          adsbEdit.locSource.appendChild(opt);
+        });
+        adsbEdit.locSource.title = 'Where the antenna is. Lets the decoder place a plane from one position message instead of waiting for a pair, so planes show up sooner. Optional.';
+        field('Receiver location', adsbEdit.locSource);
+
+        var locRow = document.createElement('div');
+        locRow.style.cssText = 'display:flex; gap:4px; justify-content:flex-end;';
+        adsbEdit.lat = document.createElement('input'); adsbEdit.lat.type = 'number'; adsbEdit.lat.step = 'any'; adsbEdit.lat.placeholder = 'latitude';
+        adsbEdit.lon = document.createElement('input'); adsbEdit.lon.type = 'number'; adsbEdit.lon.step = 'any'; adsbEdit.lon.placeholder = 'longitude';
+        adsbEdit.lat.style.cssText = adsbEdit.lon.style.cssText = 'width:30%; min-width:0; ' + INPUT_CSS;
+        if (typeof a.lat === 'number') adsbEdit.lat.value = a.lat;
+        if (typeof a.lon === 'number') adsbEdit.lon.value = a.lon;
+        var pickBtn = document.createElement('button');
+        pickBtn.textContent = 'Pick on map';
+        pickBtn.style.cssText = 'background:var(--bg); color:#66ccff; border:1px solid var(--border); padding:2px 6px; cursor:pointer; border-radius:3px; font-size:10px; white-space:nowrap;';
+        var picking = false;
+        function onPick(e) {
+          adsbEdit.lat.value = e.lngLat.lat.toFixed(5);
+          adsbEdit.lon.value = e.lngLat.lng.toFixed(5);
+          stopPick();
+        }
+        function stopPick() { picking = false; pickBtn.textContent = 'Pick on map'; window.map.getCanvas().style.cursor = ''; window.map.off('click', onPick); }
+        pickBtn.addEventListener('click', function (ev) {
+          ev.preventDefault();
+          if (picking) { stopPick(); return; }
+          picking = true; pickBtn.textContent = 'Click the map... (cancel)';
+          window.map.getCanvas().style.cursor = 'crosshair';
+          window.map.on('click', onPick);
+        });
+        locRow.appendChild(adsbEdit.lat); locRow.appendChild(adsbEdit.lon); locRow.appendChild(pickBtn);
+        form.appendChild(locRow);
+
+        var gpsNote = document.createElement('div');
+        gpsNote.style.cssText = 'color:var(--dim); font-size:10px; text-align:right;';
+        form.appendChild(gpsNote);
+        function showLocFields() {
+          var src = adsbEdit.locSource.value;
+          locRow.style.display = src === 'manual' ? 'flex' : 'none';
+          if (src !== 'manual' && picking) stopPick();
+          gpsNote.style.display = src === 'gps' ? '' : 'none';
+          if (src === 'gps') {
+            gpsNote.textContent = 'GPS: checking...';
+            fetch('/api/modules/gps/status').then(function (r) { return r.json(); }).then(function (g) {
+              if (g.error) gpsNote.textContent = 'GPS module is stopped - the decoder runs without a location until it is started and has a fix.';
+              else if (g.hasFix && typeof g.lat === 'number') gpsNote.textContent = 'GPS fix: ' + g.lat.toFixed(4) + ', ' + g.lon.toFixed(4) + ' (used when the decoder starts; a move of more than about 1 km restarts it)';
+              else gpsNote.textContent = 'GPS has no fix yet - the decoder runs without a location until it does.';
+            }).catch(function () { gpsNote.textContent = 'GPS module not reachable.'; });
+          }
+        }
+        adsbEdit.locSource.addEventListener('change', showLocFields);
+        showLocFields();
+        form.__cleanup = function () { if (picking) stopPick(); };
+        if (platformLinux) {
+          adsbEdit.digitalAgc = triSelect(a.digitalAgc, 'off');
+          adsbEdit.digitalAgc.title = 'The RTL2832 chip\'s own digital AGC (not the tuner gain).';
+          field('Digital AGC', adsbEdit.digitalAgc);
+          adsbEdit.preamble = document.createElement('input');
+          adsbEdit.preamble.type = 'number'; adsbEdit.preamble.min = '40'; adsbEdit.preamble.max = '400'; adsbEdit.preamble.step = '1';
+          adsbEdit.preamble.placeholder = 'default';
+          if (a.preamble) adsbEdit.preamble.value = a.preamble;
+          adsbEdit.preamble.title = 'readsb preamble threshold (40-400). Lower decodes weaker messages and uses more CPU. Empty = 42 on a Pi 4/5, 58 on smaller Pis.';
+          field('Preamble threshold', adsbEdit.preamble);
+        } else {
+          adsbEdit.phaseEnhance = triSelect(a.phaseEnhance, ADSB_DEFAULTS.phaseEnhance ? 'on' : 'off');
+          field('Phase enhance', adsbEdit.phaseEnhance);
+          adsbEdit.dcFilter = triSelect(a.dcFilter, ADSB_DEFAULTS.dcFilter ? 'on' : 'off');
+          field('DC filter', adsbEdit.dcFilter);
+        }
       }
 
       var errEl = document.createElement('div');
@@ -143,7 +265,7 @@
       var cancelEditBtn = document.createElement('button');
       cancelEditBtn.textContent = 'Cancel';
       cancelEditBtn.style.cssText = 'flex:1; background:var(--bg); color:var(--dim); border:1px solid var(--border); padding:4px; cursor:pointer; border-radius:3px; font-size:11px;';
-      cancelEditBtn.addEventListener('click', function () { form.remove(); editingOpenForId = null; });
+      cancelEditBtn.addEventListener('click', function () { if (form.__cleanup) form.__cleanup(); form.remove(); editingOpenForId = null; });
 
       saveBtn.addEventListener('click', function () {
         var payload = { name: nameInputEdit.value.trim() };
@@ -151,6 +273,23 @@
         if (profileSelectEdit) payload.catProfile = profileSelectEdit.value || null;
         if (baudSelectEdit) payload.baudRate = parseInt(baudSelectEdit.value, 10);
         if (gainSelectEdit) payload.gain = gainSelectEdit.value();
+        if (ppmEdit) payload.ppm = parseInt(ppmEdit.value, 10) || 0;
+        if (biasTEdit) payload.biasT = biasTEdit.checked;
+        if (adsbEdit.locSource) {
+          var tri = function (sel) { return !sel ? null : sel.value === 'on' ? true : sel.value === 'off' ? false : null; };
+          var src = adsbEdit.locSource.value;
+          var la = adsbEdit.lat.value.trim(), lo = adsbEdit.lon.value.trim();
+          if (src === 'manual' && (la === '' || lo === '' || isNaN(parseFloat(la)) || isNaN(parseFloat(lo)))) {
+            errEl.textContent = 'Enter the receiver latitude and longitude, or pick it on the map.'; errEl.style.display = 'block'; return;
+          }
+          if (form.__cleanup) form.__cleanup();
+          payload.adsb = {
+            locSource: src,
+            lat: src === 'manual' ? parseFloat(la) : null, lon: src === 'manual' ? parseFloat(lo) : null,
+            digitalAgc: tri(adsbEdit.digitalAgc), phaseEnhance: tri(adsbEdit.phaseEnhance), dcFilter: tri(adsbEdit.dcFilter),
+            preamble: adsbEdit.preamble && adsbEdit.preamble.value.trim() !== '' ? parseInt(adsbEdit.preamble.value, 10) : null
+          };
+        }
 
         saveBtn.disabled = true;
         saveBtn.textContent = 'Saving...';

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (next version)
+## 0.3.0 (2026-11-30)
 
 - JS8 and FT8: the Receive status reads just "decoding" (no more "decoding - 2279 heard" / "N decodes" count). Manuals updated to match.
 - JS8 and FT8: Band activity highlights. "Highlight my call" (on by default, red, color pickable) colors every line with your callsign; "Highlight other stations" adds any callsigns with their own colors (change color / remove from the list). FT8 applies them to Rx frequency too. Saved in each module's settings; manuals updated.
@@ -9,11 +9,15 @@
 - ADS-B: the saved 1090/978 radios reconnect by themselves after a restart (retries for 3 minutes until Radio Control is up and has them). Before, it tried once at boot, before the server or Radio Control were up, so the radios had to be picked again.
 - ADS-B (Windows): the gain set in Radio Control is the gain the 1090 radio gets. Before, dump1090.cfg had `gain = 0` left over from DreadMap and dump1090 used it instead; now ADS-B writes the radio's Radio Control gain into dump1090.cfg right before dump1090 starts (0 = auto).
 - ADS-B: follows its radios when Radio Control re-opens them on a new port (gain change, disconnect/reconnect) and restarts the decoder there within 5 s. Before, ADS-B kept reading the old port and got nothing ("SDR wedged" on the Pi) until the radio was picked again.
-- ADS-B (Pi): readsb is force-stopped after 2 s when switching (it could take 30+ s to quit). On a Pi with 4+ cores readsb uses preamble threshold 42 instead of 58, decoding weaker, more distant messages.
+- ADS-B (Pi): readsb is force-stopped after 2 s when switching (it could take 30+ s to quit). On a Pi with 4+ cores readsb uses preamble threshold 42 by default instead of 58.
 - ADS-B: turning online data on/off no longer makes planes your radio hears disappear for a moment; they stay and switch back to the radio's copy. A plane also no longer vanishes when an online response leaves it out while the radio still has it.
-- ADS-B manual: new Gain section (how to find the best gain; auto was by far the worst in testing).
+- ADS-B manual: new Gain section (how to find the best gain, with the test results from a Windows PC and a Pi 5; auto was by far the worst).
 - Radio Control: saving a new gain (or disconnecting) an RTL-SDR no longer gets stuck. On the Pi rtl_tcp ignored the normal stop signal and the save waited forever; it's now force-killed if it hasn't quit in 1.5 s.
 - Pi: restarting/stopping the service no longer takes ~90 s. Allmap now shuts its rtl_tcp processes down itself instead of leaving them for systemd to force-kill after its timeout.
+- Radio Control: RTL-SDR radios have PPM correction and Bias-T power (asks to confirm, with a warning, before turning it on), and an ADS-B decoder section: receiver location (none, typed in / picked on the map, or the GPS module's position when that module is loaded), phase enhance and DC filter (Windows), preamble threshold and digital AGC (Pi). ADS-B restarts its decoder with them within 5 s of saving.
+- Input boxes in every panel use the theme colors (no more white boxes).
+- ADS-B (Windows): phase enhance is on by default. Tested on a Nano 2 it roughly doubled planes and range (11 planes / 108 km vs 5-6 / 43-48 km).
+- ADS-B manual: decoder settings test results (Windows and Pi 5).
 - GPS manual: the "Making your own TTGO GPS" section (pushed in af322ae) removed again; the TTGO GPS write-up goes on GitHub as its own document instead, not in the software.
 
 ## 0.2.0 (2026-11-29)

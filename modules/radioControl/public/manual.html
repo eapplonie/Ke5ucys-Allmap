@@ -26,7 +26,27 @@
   <li>Name it, then click <strong>Connect &amp; Add</strong>. It only appears in the list if the connection actually succeeds.</li>
 </ol>
 <p>Click <strong>Disconnect</strong> on a radio to release it - any module currently using it will lose its connection.</p>
-<p>Click <strong>Edit</strong> on a radio to rename it or change its settings (for an RTL-SDR, the same gain slider); saving a gain change reconnects it with the new gain.</p>
+<p>Click <strong>Edit</strong> on a radio to rename it or change its settings. Saving a gain, PPM or bias-T change reconnects the radio with the new settings. For an RTL-SDR the settings are:</p>
+<ul>
+  <li><strong>Gain</strong> - the same slider as when adding it.</li>
+  <li><strong>PPM correction</strong> - frequency correction for the dongle's crystal error, in parts per million (0 = none). Mostly matters for narrow signals; ADS-B is wide enough that a few ppm of drift doesn't cost planes.</li>
+  <li><strong>Bias-T power</strong> - sends about 4.5 V up the antenna cable to power an LNA or filter. Only dongles with a bias-T (e.g. RTL-SDR Blog V3/V4) have it. Anything on the cable that shorts DC (many antennas, splitters, some filters) can be damaged or damage the dongle, so ticking it asks you to confirm with that warning first.</li>
+  <li><strong>ADS-B decoder</strong> - used when the <a href="/modules/adsb/manual.html">ADS-B module</a> decodes 1090 MHz from this radio. ADS-B restarts its decoder with the new settings within about 5 seconds of saving. Default uses the value that tested best (see the ADS-B manual's Gain and decoder settings section).
+    <ul>
+      <li><em>Receiver location</em> - where the antenna is. Lets the decoder place a plane from one position message instead of waiting for a pair, so planes show up sooner. Optional, choose one:
+        <ul>
+          <li><em>None</em> - the decoder works without it (the default).</li>
+          <li><em>Set it</em> - type the latitude and longitude, or click <em>Pick on map</em> and then click the antenna's spot on the map.</li>
+          <li><em>GPS module</em> - uses the <a href="/modules/gps/manual.html">GPS module</a>'s position. Only offered when the GPS module is loaded; while it's stopped or has no fix, the decoder runs without a location. The position is rounded to about 1 km, and a move further than that restarts the decoder with the new position.</li>
+        </ul>
+      </li>
+      <li><em>Phase enhance</em> (Windows) - dump1090 corrects messages that arrive between samples. Default on.</li>
+      <li><em>DC filter</em> (Windows) - default on. With it off, the bundled dump1090 decodes nothing over rtl_tcp.</li>
+      <li><em>Preamble threshold</em> (Pi) - readsb's message detection threshold, 40-400. Lower decodes weaker messages and uses more CPU. Empty = 42 on a Pi 4/5, 58 on smaller Pis.</li>
+      <li><em>Digital AGC</em> (Pi) - the RTL2832 chip's own digital AGC (not the tuner gain). Default off.</li>
+    </ul>
+  </li>
+</ul>
 
 <h2>How it works (RTL-SDR)</h2>
 <p>Connecting an RTL-SDR radio spawns <code>rtl_tcp.exe</code> (the standard rtl-sdr tool for exactly this) bound to the chosen device, serving raw I/Q samples over a plain TCP port assigned to that radio. A consuming module never touches the USB device directly - it just points its own decoder at that radio's TCP port. If the server restarts, every connected radio is automatically reconnected on startup; one that can't reconnect (device unplugged, etc.) is dropped from the list rather than shown as broken.</p>

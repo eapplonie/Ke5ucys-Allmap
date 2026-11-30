@@ -57,14 +57,17 @@ platform.killStray(platform.IS_LINUX ? ['readsb', 'dump978', 'uat2json'] : ['dum
 // own 5-byte commands: 0x01 frequency, 0x02 sample rate), drops rtl_tcp's
 // 12-byte greeting and streams the 8-bit IQ samples into `sink` (a decoder's
 // stdin). Reconnects while keepGoing() says so. Returns { destroy() }.
-function iqBridge(port, freqHz, rateHz, sink, keepGoing) {
+function iqBridge(port, freqHz, rateHz, sink, keepGoing, digitalAgc) {
   let sock = null, retry = null, dead = false;
   const cmd = (c, v) => { const b = Buffer.alloc(5); b[0] = c; b.writeUInt32BE(v >>> 0, 1); return b; };
   function open() {
     if (dead || !keepGoing()) return;
     let skipped = 0;
     sock = net.createConnection(port, '127.0.0.1');
-    sock.on('connect', () => { sock.write(cmd(0x02, rateHz)); sock.write(cmd(0x01, freqHz)); });
+    sock.on('connect', () => {
+      sock.write(cmd(0x02, rateHz)); sock.write(cmd(0x01, freqHz));
+      sock.write(cmd(0x08, digitalAgc ? 1 : 0)); // RTL2832 digital AGC (radio's ADS-B setting)
+    });
     sock.on('data', (chunk) => {
       if (skipped < 12) { const n = Math.min(12 - skipped, chunk.length); skipped += n; chunk = chunk.subarray(n); }
       if (chunk.length && sink.writable) sink.write(chunk);
@@ -78,20 +81,60 @@ function iqBridge(port, freqHz, rateHz, sink, keepGoing) {
   return { destroy() { dead = true; if (retry) clearTimeout(retry); if (sock) sock.destroy(); } };
 }
 
+// Decoder settings come from the radio in Radio Control: its gain plus the
+// ADS-B decoder options saved on it (radio.adsb). null/absent = default here.
+const DUMP1090_DEFAULTS = { phaseEnhance: true, dcFilter: true }; // tested 2026-11-30: phase enhance ~doubled planes; DC filter off = no decodes at all
+const READSB_DEFAULT_PREAMBLE = os.cpus().length >= 4 ? 42 : 58; // readsb's own fast-CPU / standard values
+
 // Windows: dump1090 talks rtl_tcp itself and, on connect, sends the gain in
 // its own dump1090.cfg to the dongle, overriding the gain Radio Control
-// started rtl_tcp with. So right before dump1090 starts, that cfg's gain is
-// set to the radio's Radio Control gain (0 = auto): Radio Control's gain is
-// the gain the dongle gets.
+// started rtl_tcp with. So right before dump1090 starts, the cfg gets the
+// radio's Radio Control gain (0 = auto) and its decoder options.
 const DUMP1090_CFG = path.join(BIN_DIR, '1090', 'dump1090.cfg');
-function setDump1090Gain(gain) {
-  const g = Number(gain) > 0 ? String(Number(gain)) : 'auto';
+function setCfgLine(cfg, key, val) {
+  const re = new RegExp('^' + key.replace(/-/g, '\\-') + '[ \\t]*=.*$', 'm');
+  return re.test(cfg) ? cfg.replace(re, `${key} = ${val}`) : cfg + `\n${key} = ${val}\n`;
+}
+function writeDump1090Cfg(radio, loc) {
+  const o = (radio && radio.adsb) || {};
+  const pick = (k) => (o[k] === true || o[k] === false ? o[k] : DUMP1090_DEFAULTS[k]);
   let cfg = fs.readFileSync(DUMP1090_CFG, 'utf8');
-  cfg = /^gain\s*=.*$/m.test(cfg) ? cfg.replace(/^gain\s*=.*$/m, `gain = ${g}`) : cfg + `
-gain = ${g}
-`;
+  cfg = setCfgLine(cfg, 'gain', radio && Number(radio.gain) > 0 ? String(Number(radio.gain)) : 'auto');
+  cfg = setCfgLine(cfg, 'phase-enhance', pick('phaseEnhance'));
+  cfg = setCfgLine(cfg, 'DC-filter', pick('dcFilter'));
+  if (loc) cfg = setCfgLine(cfg, 'homepos', `${loc.lat},${loc.lon}`);
   fs.writeFileSync(DUMP1090_CFG, cfg);
 }
+// Linux: readsb's options from the same settings.
+function readsbOptionArgs(radio, loc) {
+  const o = (radio && radio.adsb) || {};
+  const args = ['--preamble-threshold', String(o.preamble || READSB_DEFAULT_PREAMBLE)];
+  if (loc) args.push('--lat', String(loc.lat), '--lon', String(loc.lon));
+  return args;
+}
+// Receiver location for the decoder: typed in / picked on the map ('manual'),
+// the GPS module's current fix ('gps' - only if that module is loaded, running
+// and has a fix; rounded to ~1 km so GPS jitter doesn't restart anything), or
+// none. GPS is its own optional module, reached over HTTP like any other.
+const ownPort = () => parseInt(process.env.ALLMAP_PORT, 10) || parseInt(process.argv[2], 10) || 3100;
+async function resolveLocation(radio) {
+  const o = (radio && radio.adsb) || {};
+  const src = o.locSource || (typeof o.lat === 'number' ? 'manual' : 'none');
+  if (src === 'manual' && typeof o.lat === 'number' && typeof o.lon === 'number') return { lat: o.lat, lon: o.lon };
+  if (src === 'gps') {
+    try {
+      const r = await fetch(`http://localhost:${ownPort()}/api/modules/gps/status`);
+      const g = r.ok ? await r.json() : null;
+      if (g && g.hasFix && typeof g.lat === 'number' && typeof g.lon === 'number') {
+        return { lat: Math.round(g.lat * 100) / 100, lon: Math.round(g.lon * 100) / 100 };
+      }
+    } catch (_) {}
+  }
+  return null;
+}
+// What the running decoder was started with - a change (gain, port, location
+// or any decoder option) restarts it (see the radio watcher below).
+const decoderSig = (r, loc) => JSON.stringify([r.port, r.gain, r.ppm, r.biasT, r.adsb || null, loc || null]);
 
 // ---------------------------------------------------------------------------
 // Settings - just which Radio Control radio is picked for each band, plus the
@@ -142,6 +185,7 @@ const SBS_RECONNECT_DELAY_MS = 1500;
 let proc1090 = null;
 let radioId1090 = null; // the Radio Control radio currently in use for 1090MHz
 let port1090 = null; // that radio's rtl_tcp port when 1090 was started
+let sig1090 = null; // its gain/port/decoder settings then
 let wantRadioId1090 = null;
 let starting1090 = false;
 let lastError1090 = null;
@@ -286,7 +330,7 @@ async function stopDump1090() {
   radioId1090 = null;
 }
 
-async function startDump1090(id, port, isRetry, gain) {
+async function startDump1090(id, port, isRetry, radio) {
   if (starting1090) return;
   starting1090 = true;
   try {
@@ -302,21 +346,22 @@ async function startDump1090(id, port, isRetry, gain) {
 
     lastError1090 = null;
     port1090 = port;
+    const loc = await resolveLocation(radio);
+    if (wantRadioId1090 !== id) return;
+    sig1090 = radio ? decoderSig(radio, loc) : null;
     if (!platform.IS_LINUX) {
-      try { setDump1090Gain(gain); } catch (e) { moduleslog.log('adsb', 'error', `1090MHz: could not set dump1090's gain: ${e.message}`); }
+      try { writeDump1090Cfg(radio, loc); } catch (e) { moduleslog.log('adsb', 'error', `1090MHz: could not write dump1090's settings: ${e.message}`); }
     }
     let output = '';
     const proc = platform.IS_LINUX
       ? spawn(READSB, ['--device-type', 'ifile', '--ifile', '-', '--iformat', 'UC8', '--net',
           '--net-ro-port', String(RAW_PORT), '--net-sbs-port', String(SBS_PORT), '--quiet',
-          // Lower preamble threshold = weaker (farther) messages get decoded, for more
-          // CPU. readsb's default is 58; 42 is its own value for fast CPUs (Pi 4/5).
-          ...(os.cpus().length >= 4 ? ['--preamble-threshold', '42'] : [])],
+          ...readsbOptionArgs(radio, loc)],
           { cwd: DUMP1090_CWD, stdio: ['pipe', 'pipe', 'pipe'] })
       : spawn(DUMP1090_EXE, ['--net', '--device', `tcp://localhost:${port}`], { cwd: DUMP1090_CWD, windowsHide: true });
     proc1090 = proc; // before the bridge: it keeps going only while this is the current 1090 process
     if (platform.IS_LINUX) {
-      proc._bridge = iqBridge(port, 1090000000, 2400000, proc.stdin, () => proc1090 === proc);
+      proc._bridge = iqBridge(port, 1090000000, 2400000, proc.stdin, () => proc1090 === proc, !!(radio && radio.adsb && radio.adsb.digitalAgc));
       proc.once('close', () => proc._bridge.destroy());
       proc.on('error', (e) => { output += e.message + '\n'; });
     }
@@ -339,7 +384,7 @@ async function startDump1090(id, port, isRetry, gain) {
           wantRadioId1090 = null;
           return;
         }
-        restartTimer1090 = setTimeout(() => { startDump1090(id, port, true, gain); }, CRASH_RESTART_DELAY_MS);
+        restartTimer1090 = setTimeout(() => { startDump1090(id, port, true, radio); }, CRASH_RESTART_DELAY_MS);
       }
     });
   } finally {
@@ -519,7 +564,7 @@ async function bootReconnect(startedAt) {
     const ready = (id) => radios.find((x) => x.id === id && x.connected !== false);
     if (want1090) {
       const r = ready(settings.radioId1090);
-      if (r) startDump1090(r.id, r.port, false, r.gain);
+      if (r) startDump1090(r.id, r.port, false, r);
       else if (giveUp) moduleslog.log('adsb', 'error', `1090MHz: previously-selected radio is no longer connected in Radio Control`);
     }
     if (want978) {
@@ -548,9 +593,12 @@ setInterval(async () => {
   try { radios = await fetchRadios(`localhost:${ownPort}`); } catch (_) { return; }
   const now = (id) => radios.find((x) => x.id === id && x.connected !== false && x.port);
   const r1 = id1090 && now(id1090);
-  if (r1 && r1.port !== port1090 && !starting1090) {
-    moduleslog.log('adsb', 'config', `1090MHz: radio "${r1.name}" moved to port ${r1.port} - following it`);
-    startDump1090(r1.id, r1.port, false, r1.gain);
+  const loc1 = r1 ? await resolveLocation(r1) : null;
+  if (r1 && !starting1090 && (r1.port !== port1090 || decoderSig(r1, loc1) !== sig1090)) {
+    moduleslog.log('adsb', 'config', r1.port !== port1090
+      ? `1090MHz: radio "${r1.name}" moved to port ${r1.port} - following it`
+      : `1090MHz: radio "${r1.name}" settings changed - restarting the decoder with them`);
+    startDump1090(r1.id, r1.port, false, r1);
   }
   const r2 = id978 && now(id978);
   if (r2 && r2.port !== port978 && !starting978) {
@@ -717,7 +765,7 @@ router.post('/select1090', async (req, res) => {
   if (radioId978 === radioId) {
     return res.status(400).json({ error: 'that radio is already in use for 978MHz - pick a different one' });
   }
-  startDump1090(radio.id, radio.port, false, radio.gain);
+  startDump1090(radio.id, radio.port, false, radio);
   saveSettings({ radioId1090: radio.id });
   moduleslog.log('adsb', 'config', `1090MHz now using radio "${radio.name}"`);
   res.json({ accepted: true, radioId: radio.id });
