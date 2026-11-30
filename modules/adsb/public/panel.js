@@ -478,7 +478,8 @@
           }
           var o = onlineCopy(p.hex);
           // SDR stopped getting positions and the online copy is current: let online drive it
-          if (!sdrFresh(p.hex) && o) return;
+          var cur = aircraftMarkers[p.hex];
+          if (!sdrFresh(p.hex) && o && cur && cur.source === 'online') return;
           var q = { hex: p.hex, flight: p.flight, lat: p.lat, lon: p.lon, altitude: p.altitude, speed: p.speed, track: p.track, squawk: p.squawk, category: p.category, freq: p.freq, messages: p.messages };
           if (o) {
             if (!(typeof q.speed === 'number' && q.speed > 0)) q.speed = o.speed;
@@ -532,8 +533,9 @@
         });
         Object.keys(aircraftMarkers).forEach(function (hex) {
           var m = aircraftMarkers[hex];
-          if (m.source !== 'online') return;
-          if (!seen[hex]) removeMarker(hex);
+          if (m.source !== 'online' || seen[hex]) return;
+          // still heard by the radio: hand it back instead of removing it
+          if (sdrFix[hex]) m.source = 'sdr'; else removeMarker(hex);
         });
         refreshHeardTable();
       }).catch(function () { onlineBusy = false; });
@@ -853,8 +855,12 @@
       saveSettings({ adsbOnline: onlineVisible });
       if (!onlineVisible) {
         onlineLatest = {};
+        // Only planes that only online data has go away - one your radio
+        // hears stays on the map (handed back to the radio's copy).
         Object.keys(aircraftMarkers).forEach(function (hex) {
-          if (aircraftMarkers[hex].source === 'online') removeMarker(hex);
+          var m = aircraftMarkers[hex];
+          if (m.source !== 'online') return;
+          if (sdrFix[hex]) m.source = 'sdr'; else removeMarker(hex);
         });
         refreshHeardTable();
       } else {

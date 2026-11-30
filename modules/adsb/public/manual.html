@@ -25,6 +25,9 @@
   <li><strong>Aircraft heard</strong> - a sortable table (Flight/Hex/Freq/Alt/Spd/Trk/Squawk/Pos - click a header to sort, click again to reverse; with nothing sorted, shows the most-active aircraft first). Click a row to center the map on it and highlight it; right-click a row or a map marker for a Follow/Unfollow option (the map re-centers on it continuously while followed).</li>
 </ul>
 
+<h2>Gain</h2>
+<p>The gain is set on the radio in <a href="/modules/radioControl/manual.html">Radio Control</a>, and ADS-B always uses that gain, on Windows and on the Pi. If you change it while ADS-B is running, ADS-B follows the radio and restarts its decoder with the new gain within about 5 seconds. The best gain depends on your dongle, antenna and how close the strongest planes are. More isn't always better: too much gain lets nearby planes drown out distant ones. In testing with a Nano 2, auto gain picked up far fewer planes than any fixed gain, 49.6 was best on one setup and 40.2 on another. Try a few fixed values from about 40 to 49.6 for a few minutes each, and keep the one that shows the most planes with positions and the farthest range.</p>
+
 <h2>Alerts</h2>
 <p>The <strong>Alerts</strong> section of the ADS-B panel plays a sound and/or makes the edge of the map glow when your own radios pick up a plane you're watching for. Only what your radios hear counts, not online data. You can have as many alerts as you want; each one is a row with an on/off checkbox, its name (or a summary of what it matches), its sound and its glow color. Click a row to open its settings; <em>+ Add alert</em> adds one.</p>
 <ul>
@@ -53,6 +56,6 @@
 <p>The bundled <code>dump1090.exe</code> (a Windows fork with its own built-in aircraft/airport database updater, a feature this module doesn't use at all) will, on its own, try to download a large aircraft registration database from <code>s3.opensky-network.org</code> the first time it runs if those CSV files are missing. This module ships with minimal placeholder CSV files already in place specifically to prevent that download from ever happening. Windows Firewall may still prompt the first time <code>dump1090.exe</code> runs with <code>--net</code> though, because it opens local TCP listening ports (30002/30003) for its own SBS/raw feed - which this module only ever reads from on localhost, nothing leaves the machine through them.</p>
 
 <h2>On the Raspberry Pi</h2>
-<p>1090 MHz uses readsb (built for the Pi) instead of dump1090: Allmap connects to Radio Control's rtl_tcp for the chosen radio, tunes it to 1090 MHz at 2.4 MS/s and feeds the samples to readsb. 978 MHz uses dump978 / uat2json built for the Pi the same way as on Windows, and tunes its radio to 978 MHz at 2.083 MS/s. Pick the radios here exactly as on Windows.</p>
+<p>1090 MHz uses readsb (built for the Pi) instead of dump1090: Allmap connects to Radio Control's rtl_tcp for the chosen radio, tunes it to 1090 MHz at 2.4 MS/s and feeds the samples to readsb. On a Pi with 4 or more cores (Pi 4/5), readsb runs with a lower preamble threshold (42 instead of 58), so it decodes weaker, more distant messages at the cost of some CPU. 978 MHz uses dump978 / uat2json built for the Pi the same way as on Windows, and tunes its radio to 978 MHz at 2.083 MS/s. Pick the radios here exactly as on Windows.</p>
 </body>
 </html>
