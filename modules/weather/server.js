@@ -235,8 +235,18 @@ async function hfStart() {
   }
   // HF rig (CAT through Radio Control) or a plain sound-card radio: audio in
   hf.input = 'audio';
-  // (a bare number is a list position saved by an earlier version, not a sound card)
-  if (!s.audioIn || /^\d+$/.test(s.audioIn)) return hfStatus('setup', 'Pick the sound card the radio\'s audio comes in on');
+  // A bare number is a list position saved by an earlier version: turn it into
+  // the sound card at that position (the one that was picked) and keep that.
+  if (/^\d+$/.test(s.audioIn || '')) {
+    try {
+      const devs = await audio.listDevices();
+      const d = (devs.in || [])[+s.audioIn];
+      s.audioIn = d ? d.name : '';
+      saveSettings();
+      if (d) log('config', `HF: sound card set to "${d.name}"`);
+    } catch (_) { s.audioIn = ''; }
+  }
+  if (!s.audioIn) return hfStatus('setup', 'Pick the sound card the radio\'s audio comes in on');
   if ((radio.type === 'serial' || radio.type === 'digirig') && s.catTune) {
     if (!radio.connected) { hfStatus('waiting', `${radio.name} is not connected in Radio Control`); return hfRetry(10000); }
     try { await catTune(radio, rc.prefix, s.dialHz); } catch (e) { hfStatus('error', `Tuning ${radio.name}: ${e.message}`); return hfRetry(30000); }
