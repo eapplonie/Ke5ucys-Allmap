@@ -32,17 +32,17 @@
 
   function fillRadios() {
     return api('GET', '/radios').then(function (list) {
-      radios = list;
+      radios = list.filter(function (r) { return r.connected; });   // only radios that can be used right now
       var sel = $('wxHfRadio'), cur = settings ? settings.hf.radioId : '';
-      sel.innerHTML = '<option value="">- pick a radio -</option>' + list.map(function (r) {
+      sel.innerHTML = '<option value="">- pick a radio -</option>' + radios.map(function (r) {
         var kind = r.type === 'rtl-sdr' ? 'SDR' : r.type === 'soundcard' ? 'sound card' : 'rig (CAT)';
-        return '<option value="' + esc(r.id) + '">' + esc(r.name) + ' (' + kind + (r.connected ? '' : ', not connected') + ')</option>';
+        return '<option value="' + esc(r.id) + '">' + esc(r.name) + ' (' + kind + ')</option>';
       }).join('');
       sel.value = cur;
       fillFisbRadios();
       var ss = $('wxSatRadio');
       ss.innerHTML = '<option value="">- pick an RTL-SDR -</option>' + radios.filter(function (r) { return r.type === 'rtl-sdr'; }).map(function (r) {
-        return '<option value="' + esc(r.id) + '">' + esc(r.name) + (r.connected ? '' : ' (not connected)') + '</option>';
+        return '<option value="' + esc(r.id) + '">' + esc(r.name) + '</option>';
       }).join('');
       ss.value = settings ? settings.sat.radioId : '';
     }).catch(function (e) { $('wxHfRadio').innerHTML = '<option value="">' + esc(e.message) + '</option>'; });
@@ -50,7 +50,7 @@
   function fillFisbRadios() {
     var sel = $('wxFisbRadio');
     sel.innerHTML = '<option value="">- pick an RTL-SDR -</option>' + radios.filter(function (r) { return r.type === 'rtl-sdr'; }).map(function (r) {
-      return '<option value="' + esc(r.id) + '">' + esc(r.name) + (r.connected ? '' : ' (not connected)') + '</option>';
+      return '<option value="' + esc(r.id) + '">' + esc(r.name) + '</option>';
     }).join('');
     sel.value = settings ? settings.fisb.radioId : '';
   }
