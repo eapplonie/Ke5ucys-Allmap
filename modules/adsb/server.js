@@ -616,6 +616,7 @@ async function start978(id, port) {
 // 3 minutes) until each saved radio is found connected and started.
 const BOOT_RETRY_MS = 5000, BOOT_RETRY_FOR_MS = 180000;
 async function bootReconnect(startedAt) {
+  if (!moduleOn) return;
   // No req object to read a host from at boot time - Radio Control is always
   // the same process, so localhost + this module's own known port works.
   // (webserver.js listens on a port passed as argv[2]; read the same way.)
@@ -646,7 +647,28 @@ async function bootReconnect(startedAt) {
     setTimeout(() => bootReconnect(startedAt), BOOT_RETRY_MS);
   }
 }
-setTimeout(() => bootReconnect(Date.now()), 2000);
+
+// Module Manager Start / Stop. Stopping ADS-B stops its decoders and drops
+// their planes; the saved 1090 / 978 radios are kept and started again on
+// Start. Nothing is started at boot unless the module is running.
+const OWN = `http://localhost:${parseInt(process.env.ALLMAP_PORT, 10) || parseInt(process.argv[2], 10) || 3100}`;
+let moduleOn = false;
+async function checkRunning() {
+  try {
+    const mods = await (await fetch(`${OWN}/api/modules`)).json();
+    const me = mods.find((x) => x.id === 'adsb');
+    const now = !!(me && me.running);
+    if (now === moduleOn) return;
+    moduleOn = now;
+    if (now) { bootReconnect(Date.now()); return; }
+    await stopDump1090();
+    await stop978();
+    for (const [hex, entry] of aircraftState) if (entry.freq === '978') aircraftState.delete(hex);
+    moduleslog.log('adsb', 'config', 'Stopped - decoders closed');
+  } catch (_) { /* server still starting */ }
+}
+setInterval(checkRunning, 3000);
+setTimeout(checkRunning, 1500);
 
 // Radio Control re-opens a radio on a NEW rtl_tcp port whenever it's edited
 // (gain, device) or disconnected/reconnected. Follow it: every 5 s, if the
@@ -654,7 +676,7 @@ setTimeout(() => bootReconnect(Date.now()), 2000);
 // its decoder was started with, restart that decoder on the new port.
 setInterval(async () => {
   const id1090 = radioId1090 || wantRadioId1090, id978 = radioId978;
-  if (!id1090 && !id978) return;
+  if (!moduleOn || (!id1090 && !id978)) return;
   const ownPort = parseInt(process.env.ALLMAP_PORT, 10) || parseInt(process.argv[2], 10) || 3100;
   let radios;
   try { radios = await fetchRadios(`localhost:${ownPort}`); } catch (_) { return; }

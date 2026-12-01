@@ -722,6 +722,7 @@ async function reopenRtl(radio) {
   if (conn) await disconnectConnection(conn);
   try {
     const result = await connectRtlSdr(resolveRtlIndex(radio), radio.gain, radio.ppm, radio.biasT);
+    if (!moduleOn) { await disconnectConnection(result.conn); throw new Error('module stopped'); }
     radio.port = result.port;
     radio.connected = true;
     liveConnections.set(radio.id, result.conn);
@@ -736,6 +737,7 @@ async function reopenRtl(radio) {
   }
 }
 function rtlRetryLater(radio) {
+  if (!moduleOn) { rtlLost.delete(radio.id); return; }
   if (rtlLost.get(radio.id)) return; // already scheduled
   rtlLost.set(radio.id, setTimeout(async () => {
     rtlLost.set(radio.id, null);
@@ -748,7 +750,7 @@ function rtlRetryLater(radio) {
   }, RTL_RETRY_MS));
 }
 async function rtlNotResponding(radio, why) {
-  if (radio.type !== 'rtl-sdr' || radio.wantConnected === false || rtlLost.has(radio.id)) return;
+  if (!moduleOn || radio.type !== 'rtl-sdr' || radio.wantConnected === false || rtlLost.has(radio.id)) return;
   rtlLost.set(radio.id, null);
   if (await reopenRtl(radio)) {
     rtlLost.delete(radio.id);
@@ -759,7 +761,44 @@ async function rtlNotResponding(radio, why) {
   rtlRetryLater(radio);
 }
 
-reconnectAll();
+// Module Manager Start / Stop. Stopping Radio Control closes every radio it
+// opened (rtl_tcp, COM ports), so nothing keeps using them - ADS-B, APRS etc.
+// stop getting data. Which radios the user wants connected (wantConnected) is
+// kept, and Start opens those again. Nothing is opened at boot unless the
+// module is running.
+const OWN = `http://localhost:${parseInt(process.env.ALLMAP_PORT, 10) || parseInt(process.argv[2], 10) || 3100}`;
+let moduleOn = false;
+let lifecycle = Promise.resolve(); // opening and closing never overlap
+async function closeAll() {
+  for (const t of rtlLost.values()) if (t) clearTimeout(t);
+  rtlLost.clear();
+  for (const r of radios) {
+    if (r.type === 'soundcard') continue;
+    if (isSerialLikeRadio(r)) await releaseRadioPort(r);
+    else {
+      const conn = liveConnections.get(r.id);
+      liveConnections.delete(r.id); // first, so it isn't logged as an unexpected disconnect
+      await disconnectConnection(conn);
+    }
+    r.connected = false;
+    delete r.port;
+  }
+  persist();
+}
+async function checkRunning() {
+  try {
+    const mods = await (await fetch(`${OWN}/api/modules`)).json();
+    const me = mods.find((x) => x.id === 'radioControl');
+    const now = !!(me && me.running);
+    if (now === moduleOn) return;
+    moduleOn = now;
+    lifecycle = lifecycle.then(() => (now ? reconnectAll() : closeAll()))
+      .then(() => moduleslog.log('radioControl', 'config', now ? 'Started - radios opened' : 'Stopped - all radios closed'))
+      .catch((e) => moduleslog.log('radioControl', 'error', `${now ? 'Start' : 'Stop'}: ${e.message}`));
+  } catch (_) { /* server still starting */ }
+}
+setInterval(checkRunning, 3000);
+setTimeout(checkRunning, 1500);
 
 router.get('/devices', async (req, res) => {
   const type = req.query.type || 'rtl-sdr';
