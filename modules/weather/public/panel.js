@@ -58,7 +58,7 @@
     return api('GET', '/audio-devices').then(function (d) {
       var sel = $('wxHfAudio');
       sel.innerHTML = '<option value="">- pick the sound card -</option>' + (d.in || []).map(function (x) {
-        return '<option value="' + esc(x.id) + '">' + esc(x.name) + '</option>';
+        return '<option value="' + esc(x.name) + '">' + esc(x.name) + '</option>';   // the name is what the sound card is opened by
       }).join('');
       sel.value = settings ? settings.hf.audioIn : '';
     }).catch(function () {});
