@@ -186,7 +186,7 @@ function makeDecoders() {
   if (s.mode === 'wefax') {
     hf.fax = new WefaxDecoder({ rate: AUDIO_RATE, ioc: s.ioc, lpm: s.lpm, slantPpm: s.slantPpm }, {
       onStatus: (t) => { hf.faxMsg = t; },
-      onStart: (m) => { hf.faxLines = []; hf.faxWidth = m.width; },
+      onStart: (m) => { hf.faxLines = []; hf.faxWidth = m.width; hf.faxStarted = m.started; },
       onLine: (px) => { hf.faxLines.push(px); },
       onDone: (img) => { saveFax(img); hf.faxLines = []; }
     });
@@ -318,6 +318,7 @@ function saveFax(img) {
   };
   const th = png.shrink(img.width, img.height, img.pixels, 6);
   fs.writeFile(path.join(IMG_DIR, id + '.thumb.png'), png.encode(th.width, th.height, th.pixels), () => {});
+  hf.lastFax = { id, title: meta.title, started: img.started };
   fs.writeFile(path.join(IMG_DIR, id + '.png'), png.encode(img.width, img.height, img.pixels), (err) => {
     if (err) return log('error', `Saving chart: ${err.message}`);
     products.images.push(meta);
@@ -680,6 +681,23 @@ router.get('/fax/live.png', (req, res) => {
   for (let y = 0; y < h; y++) full.set(lines[y], y * w);
   const sm = png.shrink(w, h, full, 3);
   res.set('Cache-Control', 'no-store').type('png').send(png.encode(sm.width, sm.height, sm.pixels));
+});
+
+// The chart coming in, full size, for the live window: its state, then its
+// lines from line `from` on as raw bytes (width bytes a line, 0 black - 255
+// white). `started` identifies the chart, so a window never mixes two.
+router.get('/fax/live.json', (req, res) => {
+  res.set('Cache-Control', 'no-store').json({
+    on: !!hf.fax, state: hf.fax ? hf.fax.state : 'off', msg: hf.faxMsg || '', width: hf.faxWidth || 0, lines: hf.faxLines.length,
+    started: hf.faxStarted || null, dialHz: settings.hf.dialHz, last: hf.lastFax || null
+  });
+});
+router.get('/fax/live.bin', (req, res) => {
+  if (!hf.faxStarted || String(req.query.started) !== String(hf.faxStarted)) return res.status(409).end();
+  const from = Math.max(0, +req.query.from || 0), lines = hf.faxLines;
+  const out = Buffer.alloc(Math.max(0, lines.length - from) * hf.faxWidth);
+  for (let y = from; y < lines.length; y++) out.set(lines[y], (y - from) * hf.faxWidth);
+  res.set('Cache-Control', 'no-store').type('application/octet-stream').send(out);
 });
 
 // FIS-B: text reports (?type=METAR etc.), geolocated METARs, radar images, ground stations

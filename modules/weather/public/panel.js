@@ -225,6 +225,9 @@
     var st = settings && settings.hf.station && schedules[settings.hf.station] ? settings.hf.station : 'NMC';
     window.open('/modules/weather/schedule.html?station=' + encodeURIComponent(st), 'wxSchedule', 'width=900,height=800');
   });
+  function watchFax() { window.open('/modules/weather/live.html', 'wxFaxLiveWin', 'width=1300,height=900'); }
+  $('wxFaxWatch').addEventListener('click', watchFax);
+  $('wxFaxLive').addEventListener('click', watchFax);
   $('wxFaxStop').addEventListener('click', function () { api('POST', '/fax/stop').catch(function (e) { setStatus(e.message, 'bad'); }); });
   function putFisb(patch) { return put({ fisb: patch }); }
   $('wxFisbOn').addEventListener('change', function (e) { putFisb({ enabled: e.target.checked }); });
@@ -264,6 +267,7 @@
       var receiving = !!(h.fax && h.fax.state !== 'idle');
       $('wxFaxStart').style.display = receiving ? 'none' : '';
       $('wxFaxStop').style.display = receiving ? '' : 'none';
+      $('wxFaxWatch').style.display = receiving ? '' : 'none';
       var live = $('wxFaxLive');
       if (h.fax && h.fax.lines > 2) {
         if (++liveTick % 3 === 0 || live.style.display === 'none') { live.src = API + '/fax/live.png?t=' + Date.now(); live.style.display = 'block'; }

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Radiofax - coming in</title>
+<style>
+  :root { --bg: #0f1923; --panel: #16222f; --border: #2a3d52; --text: #cde; --dim: #8fa8bd; --accent: #4ab3ff; color-scheme: dark; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 13px system-ui, sans-serif; }
+  #bar { position: sticky; top: 0; z-index: 2; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; padding: 6px 10px; background: var(--panel); border-bottom: 1px solid var(--border); }
+  #bar label { display: flex; gap: 4px; align-items: center; cursor: pointer; }
+  #state { color: #6effb0; }
+  #state.idle { color: var(--dim); }
+  #wrap { padding: 8px; }
+  canvas { display: block; background: transparent; image-rendering: pixelated; }
+  canvas.fit { width: 100%; height: auto; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div id="bar">
+  <b>Radiofax</b>
+  <span id="state" class="idle">connecting...</span>
+  <label title="Keep the newest line in view"><input type="checkbox" id="follow" checked> Follow</label>
+  <label title="Shrink the chart to the window's width (off = full size, one screen pixel a chart pixel)"><input type="checkbox" id="fit"> Fit width</label>
+  <span id="done"></span>
+</div>
+<div id="wrap"><canvas id="cv" width="1810" height="10"></canvas></div>
+<script>
+(function () {
+  var API = '/api/modules/weather';
+  var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  var chart = null, width = 0, have = 0, pixels = null, busy = false;
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function setState(t, idle) { var e = document.getElementById('state'); e.textContent = t; e.className = idle ? 'idle' : ''; }
+  // canvas grows in steps; resizing clears it, so everything is redrawn from `pixels`
+  function ensureHeight(h) {
+    if (h <= cv.height) return;
+    cv.height = Math.max(h, cv.height + 400);
+    if (have) draw(0, have);
+  }
+  function draw(from, to) {
+    if (to <= from) return;
+    var img = ctx.createImageData(width, to - from), d = img.data;
+    for (var i = 0, n = (to - from) * width; i < n; i++) { var v = pixels[from * width + i]; d[4 * i] = d[4 * i + 1] = d[4 * i + 2] = v; d[4 * i + 3] = 255; }
+    ctx.putImageData(img, 0, from);
+  }
+  function start(s) {
+    chart = s.started; width = s.width; have = 0;
+    pixels = new Uint8Array(width * 3000);
+    cv.width = width; cv.height = 400;
+    document.getElementById('done').innerHTML = '';
+  }
+  function poll() {
+    if (busy) return;
+    busy = true;
+    fetch(API + '/fax/live.json').then(function (r) { return r.json(); }).then(function (s) {
+      if (!s.on) { setState('Radiofax is not on (Weather panel: HF, mode Radiofax)', true); return; }
+      var receiving = s.state === 'picture' && s.started && s.width;
+      if (s.state === 'phasing') setState('Start tone heard - lining up (phasing)', false);
+      else if (!receiving) setState('Waiting for a chart (its start tone) on ' + (s.dialHz / 1000).toFixed(1) + ' kHz', true);
+      if (chart && (!receiving || s.started !== chart)) {
+        // the chart we were showing has ended
+        if (s.last && s.last.started === chart) document.getElementById('done').innerHTML = 'Done - saved as <a href="/modules/weather/viewer.html#img=' + esc(s.last.id) + '" target="_blank">' + esc(s.last.title) + '</a>';
+        else document.getElementById('done').textContent = 'That chart ended';
+        chart = null;
+      }
+      if (!receiving) return;
+      if (s.started !== chart) start(s);
+      setState('Receiving - ' + s.lines + ' lines (' + Math.round(s.lines / 120) + ' min) on ' + (s.dialHz / 1000).toFixed(1) + ' kHz', false);
+      if (s.lines <= have) return;
+      return fetch(API + '/fax/live.bin?from=' + have + '&started=' + chart).then(function (r) {
+        if (!r.ok) return null;
+        return r.arrayBuffer();
+      }).then(function (buf) {
+        if (!buf || !buf.byteLength) return;
+        var n = Math.floor(buf.byteLength / width);
+        if ((have + n) * width > pixels.length) { var p2 = new Uint8Array((have + n + 1000) * width); p2.set(pixels); pixels = p2; }
+        pixels.set(new Uint8Array(buf, 0, n * width), have * width);
+        ensureHeight(have + n);
+        draw(have, have + n);
+        have += n;
+        if (document.getElementById('follow').checked) {
+          var y = cv.getBoundingClientRect().top + window.scrollY + have * (cv.clientHeight / cv.height);
+          window.scrollTo({ top: Math.max(0, y - window.innerHeight + 60) });
+        }
+      });
+    }).catch(function () { setState('Allmap not reachable', true); }).then(function () { busy = false; });
+  }
+  document.getElementById('fit').onchange = function (e) { cv.classList.toggle('fit', e.target.checked); };
+  poll();
+  setInterval(poll, 1000);
+})();
+</script>
+</body>
+</html>

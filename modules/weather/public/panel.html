@@ -79,6 +79,7 @@
       <div style="display:flex; gap:6px; margin-bottom:6px;">
         <button id="wxFaxStart" class="wxBtn tip" title="Start a chart now - for tuning in after its start tone. Charts with a start tone begin by themselves.">Start chart now</button>
         <button id="wxFaxStop" class="wxBtn tip" style="display:none;" title="End the chart being received and save it">Stop chart</button>
+        <button id="wxFaxWatch" class="wxBtn tip" style="display:none;" title="Watch the chart coming in at full size, in its own window">Full size</button>
         <button id="wxFaxSched" class="wxBtn tip" title="The station's whole broadcast schedule in a new window: every chart's start time (UTC), its valid time and map area, the quiet gaps, and which chart is next">Schedule</button>
       </div>
     </div>
@@ -89,7 +90,7 @@
     </div>
     <div id="wxHfStatus" class="wxStatus"></div>
     <div class="wxMeter tip" title="Audio level going into the decoder"><div id="wxHfMeter"></div></div>
-    <img id="wxFaxLive" class="wxLive" alt="">
+    <img id="wxFaxLive" class="wxLive tip" alt="" style="cursor:zoom-in;" title="The chart coming in - click to watch it at full size">
     <pre id="wxHfText" class="wxText" style="display:none;"></pre>
     <div class="wxLbl tip tipEnd" title="The newest charts and text messages received here. Hover a chart to see its area on the map (schedule charts only); click one to open it.">Received</div>
     <div id="wxHfRecent"></div>
