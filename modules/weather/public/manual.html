@@ -63,7 +63,7 @@
 <ul>
   <li><strong>Record passes</strong>: every pass of the ticked satellites that rises at least <em>Min elevation</em> is recorded with the RTL-SDR picked, from when it rises until 30 s after it sets. During a pass that radio belongs to Weather; if another module has it, the panel says busy and keeps trying for the rest of the pass.</li>
   <li><strong>Satellites</strong>: Meteor-M2 3 and Meteor-M2 4, each with its frequency (137.9 or 137.1 MHz - pick the one it is transmitting on). <em>Symbol rate</em>: 72k is the usual one.</li>
-  <li><strong>Location</strong>: from the GPS module (live fix, else its last known position) with <em>Location from GPS</em> on; otherwise the latitude / longitude you type.</li>
+  <li><strong>Location</strong>: from the GPS module (live fix, else its last known position) with <em>Location from GPS</em> on - the latitude / longitude boxes then show that position and can't be typed in. With it off, or while the GPS module has no position (or isn't running), the position you type in the boxes is used.</li>
   <li><strong>Next passes</strong>: the coming passes (UTC) with highest elevation and length. Hover one to see its ground track on the map.</li>
   <li><strong>Record now</strong> records the first ticked satellite for 12 minutes right away (to test an antenna); <strong>Stop</strong> ends a recording and saves what came in.</li>
 </ul>
@@ -72,7 +72,7 @@
 <p>The decoding is all done here: QPSK demodulator (Doppler followed automatically), Viterbi, Reed-Solomon, the satellites' packet format and their JPEG-like picture compression. The status line shows <em>looking for the signal</em> until it locks, then frames and lines as they come in.</p>
 
 <h2>APRS weather</h2>
-<p>Weather stations the APRS module has heard (on the radio or APRS-IS), as blue dots with temperature and wind next to them. Click one for everything it reports (temperature, wind and gusts, humidity, pressure, rain, snow, sunlight). Stations not heard for longer than <em>Hide stations older than</em> are left off.</p>
+<p>This section is only in the panel while the APRS module is running. Weather stations the APRS module has heard (on the radio or APRS-IS), as blue dots with temperature and wind next to them. Click one for everything it reports (temperature, wind and gusts, humidity, pressure, rain, snow, sunlight). Stations not heard for longer than <em>Hide stations older than</em> are left off.</p>
 
 <h2>Received charts and text</h2>
 <p>The panel's <em>Received</em> list shows the newest six. <em>All charts and text...</em> opens the viewer in a new tab: charts (full size, download, delete), text messages, and FIS-B reports, with a filter. Charts and messages are kept 14 days.</p>

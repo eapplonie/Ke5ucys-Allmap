@@ -126,8 +126,7 @@
     $('wxSatMinEl').value = String(t.minEl);
     $('wxSatRate').value = String(t.symRate);
     $('wxSatGps').checked = !!t.useGps;
-    if (editing !== 'wxSatLat') $('wxSatLat').value = t.lat === null ? '' : t.lat;
-    if (editing !== 'wxSatLon') $('wxSatLon').value = t.lon === null ? '' : t.lon;
+    showLocation();
     var sb = $('wxSatSats');
     if (!sb.childElementCount || sb.getAttribute('data-k') !== Object.keys(t.sats).join(',')) {
       sb.setAttribute('data-k', Object.keys(t.sats).join(','));
@@ -433,7 +432,48 @@
   }
 
   var aprs = [], aprsHandlers = false;
-  function pollAprs() { api('GET', '/aprs').then(function (d) { aprs = d.stations || []; drawAprs(); }).catch(function () {}); }
+  // Other modules this panel leans on: APRS (its weather stations) and GPS
+  // (location for satellite passes). A section for a module that isn't
+  // running is hidden; the location boxes show the GPS position when it's used.
+  var mods = { aprs: false, gps: false }, gpsPos = null;
+  function pollModules() {
+    fetch('/api/modules').then(function (r) { return r.json(); }).then(function (list) {
+      var on = function (id) { var m = list.find(function (x) { return x.id === id; }); return !!(m && m.running); };
+      var was = mods.aprs;
+      mods.aprs = on('aprs'); mods.gps = on('gps');
+      var show = mods.aprs ? '' : 'none';
+      $('weatherPanel').querySelector('[data-sec="aprs"]').style.display = show;
+      $('weatherPanel').querySelector('[data-body="aprs"]').style.display = show;
+      if (was !== mods.aprs) { if (mods.aprs) pollAprs(); else { aprs = []; drawAprs(); } }
+      if (!mods.gps) { gpsPos = null; showLocation(); return; }
+      // same as the server: the live fix, else the GPS module's last known position
+      return fetch('/api/modules/gps/status').then(function (r) { return r.json(); }).then(function (st) {
+        if (st.hasFix && typeof st.lat === 'number') return { lat: st.lat, lon: st.lon, from: 'GPS fix' };
+        return fetch('/api/modules/gps/last-known').then(function (r) { return r.json(); }).then(function (lk) {
+          return typeof lk.lat === 'number' ? { lat: lk.lat, lon: lk.lon, from: 'GPS last known' } : null;
+        });
+      }).then(function (p) { gpsPos = p; showLocation(); });
+    }).catch(function () {});
+  }
+  function showLocation() {
+    if (!settings) return;
+    var t = settings.sat, la = $('wxSatLat'), lo = $('wxSatLon');
+    var fromGps = t.useGps && gpsPos;
+    la.disabled = lo.disabled = !!fromGps;
+    if (fromGps) {
+      la.value = gpsPos.lat.toFixed(5); lo.value = gpsPos.lon.toFixed(5);
+      la.title = lo.title = 'From the ' + gpsPos.from + ' - untick Location from GPS to type your own';
+    } else {
+      if (editing !== 'wxSatLat') la.value = t.lat === null ? '' : t.lat;
+      if (editing !== 'wxSatLon') lo.value = t.lon === null ? '' : t.lon;
+      la.placeholder = lo.placeholder = t.useGps ? (mods.gps ? 'no GPS position yet' : 'GPS module not running') : '';
+      la.title = lo.title = t.useGps ? 'No GPS position - these are used until there is one' : '';
+    }
+  }
+
+  function pollAprs() {
+    if (!mods.aprs) { aprs = []; drawAprs(); return; }
+    api('GET', '/aprs').then(function (d) { aprs = d.stations || []; drawAprs(); }).catch(function () {}); }
   function wxLabel(w) {
     var parts = [];
     if (typeof w.tempF === 'number') parts.push(Math.round(w.tempF) + '°F');
@@ -489,6 +529,8 @@
     render();
     pollStatus(); pollProducts(); pollAprs();
     setInterval(pollStatus, 1000);
+    pollModules();
+    setInterval(pollModules, 5000);
     setInterval(pollProducts, 5000);
     setInterval(pollAprs, 15000);
     setInterval(pollRadar, 15000);
