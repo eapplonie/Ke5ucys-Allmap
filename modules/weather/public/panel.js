@@ -256,6 +256,10 @@
         var atBottom = tx.scrollTop + tx.clientHeight >= tx.scrollHeight - 4;
         if (tx.textContent !== h.text) { tx.textContent = h.text; if (atBottom) tx.scrollTop = tx.scrollHeight; }
       }
+      // one button at a time: Start while no chart is coming in, Stop while one is
+      var receiving = !!(h.fax && h.fax.state !== 'idle');
+      $('wxFaxStart').style.display = receiving ? 'none' : '';
+      $('wxFaxStop').style.display = receiving ? '' : 'none';
       var live = $('wxFaxLive');
       if (h.fax && h.fax.lines > 2) {
         if (++liveTick % 3 === 0 || live.style.display === 'none') { live.src = API + '/fax/live.png?t=' + Date.now(); live.style.display = 'block'; }
