@@ -115,12 +115,12 @@
       <div class="jSecBody">
         <div class="jBands" id="f8Bands"></div>
         <div class="jGrid4" style="margin-top:6px;">
-          <label class="jF"><span>Dial (MHz)</span><input type="number" id="f8Dial" step="0.001"></label>
-          <label class="jF"><span>Rx (Hz) - green</span><input type="number" id="f8RxHz" min="100" max="3000" step="10"></label>
-          <label class="jF"><span>Tx (Hz) - red</span><input type="number" id="f8TxHz" min="100" max="3000" step="10"></label>
+          <label title="The radio&#x27;s dial frequency in MHz. The band buttons set it." class="tip jF"><span>Dial (MHz)</span><input type="number" id="f8Dial" step="0.001"></label>
+          <label title="Audio frequency you listen on (green on the waterfall). Decodes within 25 Hz of it show in Rx frequency." class="tip jF"><span>Rx (Hz) - green</span><input type="number" id="f8RxHz" min="100" max="3000" step="10"></label>
+          <label title="Audio frequency you transmit on (red on the waterfall)." class="tip jF"><span>Tx (Hz) - red</span><input type="number" id="f8TxHz" min="100" max="3000" step="10"></label>
           <button class="jBtn" id="f8Tune" title="Set the radio to the dial frequency (data mode) through Radio Control">Tune radio</button>
         </div>
-        <label class="jChk"><input type="checkbox" id="f8HoldTx"> Hold Tx freq (clicking the waterfall only moves Rx)</label>
+        <label title="Clicking the waterfall only moves Rx; Tx stays where it is." class="tip jChk"><input type="checkbox" id="f8HoldTx"> Hold Tx freq (clicking the waterfall only moves Rx)</label>
         <div class="jErr" id="f8BandErr"></div>
         <div class="jWf" id="f8Wf" title="Click: set Rx (and Tx unless held). Shift-click or right-click: set Tx only."><canvas id="f8WfCanvas" width="512" height="110"></canvas></div>
         <div class="jWfScale"><span>0</span><span>500</span><span>1000</span><span>1500</span><span>2000</span><span>2500</span><span>3000 Hz</span></div>
@@ -133,7 +133,7 @@
         <div class="jRows jAct" id="f8Act" style="height:170px;"></div>
         <div style="display:flex; gap:6px; margin-top:4px; align-items:center;"><button class="jBtn sm" id="f8ClearAct">Clear band activity</button><span class="jNote">Double-click a line to call that station. Right-click for more.</span></div>
         <div class="jHl">
-          <div style="display:flex; gap:6px; align-items:center;"><label class="jChk"><input type="checkbox" id="f8HlMe"> Highlight my call</label><input type="color" id="f8HlMeColor" class="jHlColor" title="Color for lines with my call"></div>
+          <div style="display:flex; gap:6px; align-items:center;"><label title="Color every line with your callsign in it. Off = messages to you are no longer marked red." class="tip jChk"><input type="checkbox" id="f8HlMe"> Highlight my call</label><input type="color" id="f8HlMeColor" class="jHlColor" title="Color for lines with my call"></div>
           <div class="jNote">Highlight other stations:</div>
           <div id="f8HlList"></div>
           <div style="display:flex; gap:4px; align-items:center;"><input class="jIn" id="f8HlCall" placeholder="Callsign" style="flex:1 1 auto;"><input type="color" id="f8HlColor" class="jHlColor" value="#66ccff" title="Color"><button class="jBtn sm" id="f8HlAdd">Add</button></div>
@@ -153,10 +153,10 @@
       <div class="jSecHead"><span>QSO / transmit</span><span class="jSum" id="f8SumQso"></span><span class="collapseArrow">&#9660;</span></div>
       <div class="jSecBody">
         <div class="jGrid4">
-          <label class="jF"><span>DX call</span><input type="text" id="f8Dx" style="text-transform:uppercase"></label>
-          <label class="jF"><span>DX grid</span><input type="text" id="f8DxGrid" style="text-transform:uppercase"></label>
-          <label class="jF"><span>Report I send (dB)</span><input type="number" id="f8Rpt" min="-50" max="49"></label>
-          <label class="jF"><span>I transmit in</span><select id="f8Period"><option value="0">Even (:00 :30)</option><option value="1">Odd (:15 :45)</option></select></label>
+          <label title="The station you&#x27;re working. Double-click a decode to fill it in." class="tip jF"><span>DX call</span><input type="text" id="f8Dx" style="text-transform:uppercase"></label>
+          <label title="The DX station&#x27;s grid, from their messages." class="tip jF"><span>DX grid</span><input type="text" id="f8DxGrid" style="text-transform:uppercase"></label>
+          <label title="The signal report you send. Filled with their SNR when you answer them." class="tip jF"><span>Report I send (dB)</span><input type="number" id="f8Rpt" min="-50" max="49"></label>
+          <label title="Which 15 s slots you transmit in: even (:00 :30) or odd (:15 :45). Set automatically to the opposite of the station you call." class="tip jF"><span>I transmit in</span><select id="f8Period"><option value="0">Even (:00 :30)</option><option value="1">Odd (:15 :45)</option></select></label>
         </div>
         <div class="jTxMsgs" id="f8Msgs" style="margin-top:6px;"></div>
         <div style="display:flex; gap:6px; margin-top:6px; flex-wrap:wrap;">
@@ -169,15 +169,15 @@
         <div class="jLog" id="f8LogBox"><span id="f8LogWhat"></span><input class="jIn" id="f8LogComment" placeholder="comment" style="width:160px;"><button class="jBtn sm on" id="f8LogYes">Log it</button><button class="jBtn sm" id="f8LogNo">Discard</button></div>
         <div class="jErr" id="f8TxErr"></div>
         <div class="jGrid" style="margin-top:4px;">
-          <label class="jChk"><input type="checkbox" id="f8AutoSeq"> Auto Seq (answer automatically)</label>
-          <label class="jChk"><input type="checkbox" id="f8CallFirst"> Call 1st (take the first caller to my CQ)</label>
-          <label class="jChk"><input type="checkbox" id="f8TxFirst"> CQ in even slots (Tx even/1st)</label>
-          <label class="jChk"><input type="checkbox" id="f8SkipTx1"> Skip Tx1 (start with the report)</label>
-          <label class="jChk"><input type="checkbox" id="f8Rr73"> Send RR73 (not RRR)</label>
-          <label class="jChk"><input type="checkbox" id="f8Dis73"> Disable Tx after sending 73</label>
-          <label class="jF"><span>CQ modifier (DX, POTA, NA, 3 digits...)</span><input type="text" id="f8CqMod" style="text-transform:uppercase"></label>
-          <label class="jF"><span>Tx watchdog (min, 0 = off)</span><input type="number" id="f8Watchdog" min="0" max="60"></label>
-          <label class="jChk"><input type="checkbox" id="f8AutoLog"> Log QSOs without asking</label>
+          <label title="Answer automatically from what the DX station sends: their grid -&gt; report (Tx2), their report -&gt; R+report (Tx3), their R+report -&gt; RR73/RRR (Tx4), their RR73 -&gt; 73 (Tx5)." class="tip jChk"><input type="checkbox" id="f8AutoSeq"> Auto Seq (answer automatically)</label>
+          <label title="While calling CQ with Tx on, the first station that answers becomes the DX station." class="tip jChk"><input type="checkbox" id="f8CallFirst"> Call 1st (take the first caller to my CQ)</label>
+          <label title="Call CQ in the even slots (:00 :30). Off = odd slots." class="tip jChk"><input type="checkbox" id="f8TxFirst"> CQ in even slots (Tx even/1st)</label>
+          <label title="Start a call with the signal report (Tx2) instead of your grid (Tx1)." class="tip jChk"><input type="checkbox" id="f8SkipTx1"> Skip Tx1 (start with the report)</label>
+          <label title="Tx4 sends RR73, which ends the QSO in one step. Off = RRR." class="tip jChk"><input type="checkbox" id="f8Rr73"> Send RR73 (not RRR)</label>
+          <label title="Turn Tx off once your 73 (Tx5) has gone out." class="tip jChk"><input type="checkbox" id="f8Dis73"> Disable Tx after sending 73</label>
+          <label title="Added to your CQ, e.g. DX, POTA, NA or 3 digits: sent as CQ DX MYCALL GRID." class="tip jF"><span>CQ modifier (DX, POTA, NA, 3 digits...)</span><input type="text" id="f8CqMod" style="text-transform:uppercase"></label>
+          <label title="Turn Tx off after this many minutes without the QSO moving on. 0 = off." class="tip jF"><span>Tx watchdog (min, 0 = off)</span><input type="number" id="f8Watchdog" min="0" max="60"></label>
+          <label title="Log finished QSOs to the ADIF log without asking. Off = a bar asks Log it / Discard." class="tip jChk"><input type="checkbox" id="f8AutoLog"> Log QSOs without asking</label>
         </div>
       </div>
     </div>
@@ -199,8 +199,8 @@
       <div class="jSecBody">
         <div class="jGrid">
           <label class="jF"><span>Callsign</span><input type="text" id="f8Call" style="text-transform:uppercase" placeholder="N0CALL"></label>
-          <label class="jF"><span>Grid (when not from GPS)</span><input type="text" id="f8Grid" style="text-transform:uppercase" placeholder="DM79OT"></label>
-          <label class="jChk"><input type="checkbox" id="f8GridGps"> Grid from GPS module</label>
+          <label title="Your Maidenhead grid square, used when Grid from GPS module is off." class="tip jF"><span>Grid (when not from GPS)</span><input type="text" id="f8Grid" style="text-transform:uppercase" placeholder="DM79OT"></label>
+          <label title="Take your grid from the GPS module&#x27;s fix instead of the box above." class="tip jChk"><input type="checkbox" id="f8GridGps"> Grid from GPS module</label>
         </div>
       </div>
     </div>
@@ -209,15 +209,15 @@
       <div class="jSecHead"><span>Radio &amp; audio</span><span class="jSum" id="f8SumRadio"></span><span class="collapseArrow">&#9654;</span></div>
       <div class="jSecBody">
         <div class="jGrid">
-          <label class="jF"><span>Input sound card (from radio)</span><select id="f8In"></select></label>
-          <label class="jF"><span>Output sound card (to radio)</span><select id="f8Out"></select></label>
-          <label class="jF"><span>Radio (from Radio Control)</span><select id="f8Radio"></select></label>
-          <label class="jChk"><input type="checkbox" id="f8Rx"> Receive enabled</label>
-          <label class="jChk"><input type="checkbox" id="f8Tx"> Transmit allowed</label>
-          <label class="jF"><span>TX audio level <b id="f8TxLevelVal" style="font-weight:normal;"></b></span><input type="range" id="f8TxLevel" min="1" max="100"></label>
-          <label class="jF"><span>TX timing adjust (ms)</span><input type="number" id="f8TxTiming" step="50"></label>
-          <label class="jF"><span>Decode from (Hz)</span><input type="number" id="f8DecLo" min="100" max="2900" step="50"></label>
-          <label class="jF"><span>Decode to (Hz)</span><input type="number" id="f8DecHi" min="200" max="4900" step="50"></label>
+          <label title="The sound card that hears the radio (e.g. a DigiRig shows up as Microphone (USB PnP Sound Device))." class="tip jF"><span>Input sound card (from radio)</span><select id="f8In"></select></label>
+          <label title="The sound card that feeds audio into the radio (DigiRig: Speakers (USB PnP Sound Device))." class="tip jF"><span>Output sound card (to radio)</span><select id="f8Out"></select></label>
+          <label title="The radio from Radio Control used for band changes and PTT. None = the radio keys itself on VOX and you tune it by hand." class="tip jF"><span>Radio (from Radio Control)</span><select id="f8Radio"></select></label>
+          <label title="Decode FT8 from the input sound card." class="tip jChk"><input type="checkbox" id="f8Rx"> Receive enabled</label>
+          <label title="Nothing is transmitted unless this and Enable Tx are both on." class="tip jChk"><input type="checkbox" id="f8Tx"> Transmit allowed</label>
+          <label title="Transmit audio level. Keep the radio&#x27;s ALC at or near zero - FT8 must not be overdriven." class="tip jF"><span>TX audio level <b id="f8TxLevelVal" style="font-weight:normal;"></b></span><input type="range" id="f8TxLevel" min="1" max="100"></label>
+          <label title="Moves when your transmit audio starts, in ms - for a sound card that starts late." class="tip jF"><span>TX timing adjust (ms)</span><input type="number" id="f8TxTiming" step="50"></label>
+          <label title="Lowest audio frequency the decoder searches (default 200 Hz)." class="tip jF"><span>Decode from (Hz)</span><input type="number" id="f8DecLo" min="100" max="2900" step="50"></label>
+          <label title="Highest audio frequency the decoder searches (default 3000 Hz)." class="tip jF"><span>Decode to (Hz)</span><input type="number" id="f8DecHi" min="200" max="4900" step="50"></label>
         </div>
         <div class="jErr" id="f8RadioErr"></div>
       </div>
@@ -227,9 +227,9 @@
       <div class="jSecHead"><span>Clock</span><span class="jSum" id="f8SumClock"></span><span class="collapseArrow">&#9654;</span></div>
       <div class="jSecBody">
         <div class="jGrid">
-          <label class="jF"><span>Clock correction (ms)</span><input type="number" id="f8Drift" step="100"></label>
-          <label class="jChk"><input type="checkbox" id="f8AutoSync"> Auto sync from decodes</label>
-          <label class="jChk"><input type="checkbox" id="f8GpsSync"> Keep synced to GPS time</label>
+          <label title="Clock correction in ms. FT8 needs your clock within about a second of everyone else&#x27;s - the Clock line shows how far off you are." class="tip jF"><span>Clock correction (ms)</span><input type="number" id="f8Drift" step="100"></label>
+          <label title="Correct the clock from the timing of the signals you decode." class="tip jChk"><input type="checkbox" id="f8AutoSync"> Auto sync from decodes</label>
+          <label title="Follow the GPS module&#x27;s time (about +/-0.5 s from the TTGO&#x27;s whole seconds)." class="tip jChk"><input type="checkbox" id="f8GpsSync"> Keep synced to GPS time</label>
           <button class="jBtn" id="f8GpsNow">Set from GPS now</button>
           <button class="jBtn" id="f8DriftZero">Reset to 0</button>
           <span></span>
@@ -242,7 +242,7 @@
     <div class="jSec closed" data-sec="schedule">
       <div class="jSecHead"><span>Frequency schedule</span><span class="jSum" id="f8SumSched"></span><span class="collapseArrow">&#9654;</span></div>
       <div class="jSecBody">
-        <label class="jChk"><input type="checkbox" id="f8SchedOn"> Follow the schedule</label>
+        <label title="Change band automatically at the UTC times listed." class="tip jChk"><input type="checkbox" id="f8SchedOn"> Follow the schedule</label>
         <div class="jRows" id="f8Sched" style="max-height:110px;"></div>
         <div style="display:grid; grid-template-columns: 90px 1fr auto; gap:6px; margin-top:6px; align-items:end;">
           <label class="jF"><span>UTC time</span><input type="text" id="f8SchedTime" placeholder="HH:MM"></label>
@@ -257,16 +257,16 @@
       <div class="jSecHead"><span>Map</span><span class="jSum" id="f8SumMap"></span><span class="collapseArrow">&#9654;</span></div>
       <div class="jSecBody">
         <div class="jGrid">
-          <label class="jChk"><input type="checkbox" id="f8MapShow"> Show heard maidenheads</label>
+          <label title="Put heard stations on the map at the center of their grid square (a 4-character square is about 100 x 110 miles)." class="tip jChk"><input type="checkbox" id="f8MapShow"> Show heard maidenheads</label>
           <label class="jChk"><input type="checkbox" id="f8MapLabels"> Callsign labels</label>
-          <label class="jChk"><input type="checkbox" id="f8MapSnr"> Color by SNR</label>
-          <label class="jChk"><input type="checkbox" id="f8MapLines"> Lines between stations talking</label>
-          <label class="jChk"><input type="checkbox" id="f8MapGlow"> Glow: CQ</label>
-          <label class="jChk"><input type="checkbox" id="f8MapHeard"> Ring: heard me</label>
+          <label title="Station color by signal strength: green strong, yellow, red weak." class="tip jChk"><input type="checkbox" id="f8MapSnr"> Color by SNR</label>
+          <label title="When a station transmits to another, a moving dashed line runs from sender to receiver for a few seconds. Both need a known grid." class="tip jChk"><input type="checkbox" id="f8MapLines"> Lines between stations talking</label>
+          <label title="Rings pulse out from a station calling CQ." class="tip jChk"><input type="checkbox" id="f8MapGlow"> Glow: CQ</label>
+          <label title="Ring around stations that sent you a message in the last hour." class="tip jChk"><input type="checkbox" id="f8MapHeard"> Ring: heard me</label>
           <label class="jF"><span>Ring color</span><input type="color" id="f8MapHeardColor" style="width:100%; height:22px;"></label>
-          <label class="jChk"><input type="checkbox" id="f8MapGrid"> Grid square overlay</label>
-          <label class="jF"><span>Remove after</span><select id="f8MapAge"><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="180">3 hours</option><option value="720">12 hours</option><option value="1440">24 hours</option></select></label>
-          <label class="jChk"><input type="checkbox" id="f8Lookup"> Look up unknown grids online</label>
+          <label title="Maidenhead grid lines with labels: fields, then squares, then subsquares as you zoom in." class="tip jChk"><input type="checkbox" id="f8MapGrid"> Grid square overlay</label>
+          <label title="How long a station stays on the map after it was last heard." class="tip jF"><span>Remove after</span><select id="f8MapAge"><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="180">3 hours</option><option value="720">12 hours</option><option value="1440">24 hours</option></select></label>
+          <label title="When a station hasn&#x27;t sent its grid and you&#x27;re online, look it up (hamdb.org). Every grid heard or looked up is saved, so stations still show up offline." class="tip jChk"><input type="checkbox" id="f8Lookup"> Look up unknown grids online</label>
         </div>
       </div>
     </div>
@@ -279,7 +279,7 @@
           <label class="jChk"><input type="checkbox" id="f8AlCq"> CQ heard</label>
           <label class="jChk"><input type="checkbox" id="f8AlNew"> New station</label>
           <label class="jChk"><input type="checkbox" id="f8AlSound"> Play a sound</label>
-          <label class="jChk"><input type="checkbox" id="f8LogAll"> Log everything to files</label>
+          <label title="Write every decode and every transmission to daily files in modules/ft8/data/logs/." class="tip jChk"><input type="checkbox" id="f8LogAll"> Log everything to files</label>
           <span class="jNote">ADIF log: modules/ft8/data/ft8.adi</span>
         </div>
       </div>

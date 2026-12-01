@@ -6,7 +6,7 @@
     <button id="radioControlAddBtn" style="width:100%; background:var(--bg); color:#6effb0; border:1px solid var(--border); padding:6px; cursor:pointer; border-radius:3px; margin-bottom:8px;">Add Radio</button>
 
     <div id="radioControlAddForm" style="display:none; border-top:1px solid var(--border); padding-top:8px;">
-      <label><span>Type</span>
+      <label class="tip" title="What kind of radio. RTL-SDR: a receive-only USB dongle. DigiRig: a radio connected through a DigiRig (serial port for CAT/PTT plus a sound card). Serial/CAT: a radio with a CAT serial or USB port. Soundcard/VOX: no port at all - the radio keys itself on VOX off the audio a module plays."><span>Type</span>
         <select id="radioControlTypeSelect" style="background:#16222f; color:#cde; border:1px solid var(--border); font-size:11px; padding:3px;">
           <option value="rtl-sdr">RTL-SDR</option>
           <option value="digirig">DigiRig</option>
@@ -15,23 +15,23 @@
         </select>
       </label>
       <div id="radioControlRtlSdrFields">
-        <label><span>Device</span>
+        <label class="tip" title="Which RTL-SDR dongle. Every one plugged in is listed."><span>Device</span>
           <select id="radioControlDeviceSelect" style="width:60%; background:#16222f; color:#cde; border:1px solid var(--border); font-size:11px; padding:3px;"><option value="">loading...</option></select>
         </label>
-        <label><span>Gain</span>
+        <label class="tip" title="Tuner gain in dB. All the way left = Auto (the tuner picks). For ADS-B a fixed high gain usually hears more planes than Auto; too much lets nearby strong planes drown out far ones."><span>Gain</span>
           <span id="radioControlGainWrap" style="width:60%;"></span>
         </label>
       </div>
       <div id="radioControlSerialFields" style="display:none;">
-        <label><span>Port</span>
+        <label class="tip" title="The COM port the radio&#x27;s CAT cable or USB shows up as."><span>Port</span>
           <select id="radioControlComSelect" style="width:60%; background:#16222f; color:#cde; border:1px solid var(--border); font-size:11px; padding:3px;"><option value="">loading...</option></select>
         </label>
-        <label><span>Radio model</span>
+        <label class="tip" title="The radio&#x27;s CAT profile (from the catProfiles folder): which commands Allmap uses to read and set frequency, mode and the radio&#x27;s settings. Custom / unlisted = no profile."><span>Radio model</span>
           <select id="radioControlProfileSelect" style="width:60%; background:#16222f; color:#cde; border:1px solid var(--border); font-size:11px; padding:3px;">
             <option value="">Custom / unlisted</option>
           </select>
         </label>
-        <label><span>Baud rate</span>
+        <label class="tip" title="Serial speed of the CAT connection. Must match the CAT baud rate set in the radio&#x27;s own menu."><span>Baud rate</span>
           <select id="radioControlBaudSelect" style="width:60%; background:#16222f; color:#cde; border:1px solid var(--border); font-size:11px; padding:3px;">
             <option value="4800">4800</option>
             <option value="9600" selected>9600</option>
@@ -41,7 +41,7 @@
             <option value="115200">115200</option>
           </select>
         </label>
-        <label><span>PTT method</span>
+        <label class="tip" title="How Allmap keys this radio to transmit. VOX: the radio keys itself when it hears audio. RTS / DTR: a serial control line keys it (the DigiRig uses RTS). CAT: a transmit command sent over the CAT connection."><span>PTT method</span>
           <select id="radioControlPttSelect" style="width:60%; background:#16222f; color:#cde; border:1px solid var(--border); font-size:11px; padding:3px;">
             <option value="vox" selected>VOX (audio-triggered, no line)</option>
             <option value="rts">RTS line</option>
@@ -51,15 +51,15 @@
         </label>
       </div>
       <div id="radioControlDigirigFields" style="display:none;">
-        <label><span>Port</span>
+        <label class="tip" title="The DigiRig&#x27;s COM port. It carries CAT and the PTT line."><span>Port</span>
           <select id="radioControlDigirigComSelect" style="width:60%; background:#16222f; color:#cde; border:1px solid var(--border); font-size:11px; padding:3px;"><option value="">loading...</option></select>
         </label>
-        <label><span>Radio</span>
+        <label class="tip" title="The radio&#x27;s CAT profile (from the catProfiles folder): which commands Allmap uses to read and set frequency, mode and the radio&#x27;s settings. None / unlisted = no profile."><span>Radio</span>
           <select id="radioControlDigirigProfileSelect" style="width:60%; background:#16222f; color:#cde; border:1px solid var(--border); font-size:11px; padding:3px;">
             <option value="">None / unlisted</option>
           </select>
         </label>
-        <label><span>Baud rate</span>
+        <label class="tip" title="Serial speed of the CAT connection. Must match the CAT baud rate set in the radio&#x27;s own menu."><span>Baud rate</span>
           <select id="radioControlDigirigBaudSelect" style="width:60%; background:#16222f; color:#cde; border:1px solid var(--border); font-size:11px; padding:3px;">
             <option value="4800">4800</option>
             <option value="9600" selected>9600</option>
@@ -69,7 +69,7 @@
             <option value="115200">115200</option>
           </select>
         </label>
-        <label><span>PTT method</span>
+        <label class="tip" title="How Allmap keys this radio to transmit. VOX: the radio keys itself when it hears audio. RTS / DTR: a serial control line keys it (the DigiRig uses RTS). CAT: a transmit command sent over the CAT connection."><span>PTT method</span>
           <select id="radioControlDigirigPttSelect" style="width:60%; background:#16222f; color:#cde; border:1px solid var(--border); font-size:11px; padding:3px;">
             <option value="rts" selected>RTS line (DigiRig's own PTT switch - default)</option>
             <option value="vox">VOX (audio-triggered, no line)</option>
@@ -80,7 +80,7 @@
       <div id="radioControlSoundcardFields" style="display:none; color:var(--dim); font-size:11px; margin:4px 0;">
         No port to pick - this radio is keyed by VOX alone, off whatever audio a module plays through your normal sound device.
       </div>
-      <label><span>Name</span>
+      <label class="tip" title="The name this radio goes by everywhere in Allmap - the radio lists in other modules (ADS-B, APRS, JS8, FT8) pick it by this name."><span>Name</span>
         <input type="text" id="radioControlNameInput" placeholder="e.g. Blue dongle" style="width:60%; background:#16222f; color:#cde; border:1px solid var(--border); font-size:11px; padding:3px; box-sizing:border-box;" />
       </label>
       <div id="radioControlAddError" style="color:#ff9a9a; font-size:11px; margin:4px 0; display:none;"></div>

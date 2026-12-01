@@ -50,6 +50,12 @@
   }
   .floatPanel input::placeholder, .floatPanel textarea::placeholder { color: var(--dim); opacity: 1; }
   .floatPanel input:disabled, .floatPanel select:disabled, .floatPanel textarea:disabled { opacity: 0.5; }
+  /* Settings with a hover description: class "tip" + title. The small (i) after
+     the label tells you there is one; hover the label or the control to read it. */
+  .floatPanel .tip { cursor: help; }
+  .floatPanel .tip > span:first-child::after, .floatPanel label.tip.aChk::after, .floatPanel label.tip.jChk::after, .floatPanel .tip.tipEnd::after {
+    content: " \24D8"; color: var(--dim); font-size: 9px; font-weight: normal;
+  }
   .floatPanel input[type="color"] {
     -webkit-appearance: none; appearance: none; border: none; padding: 0;
     width: 36px; height: 20px; border-radius: 3px; background: none; cursor: pointer;
@@ -123,35 +129,35 @@
 <div id="mapPanel" class="floatPanel">
   <h2 id="mapPanelHeader">Map <span class="collapseArrow">&#9660;</span></h2>
   <div class="floatPanelBody">
-    <label><span>Theme:</span>
+    <label class="tip" title="Dark or light map colors."><span>Theme:</span>
       <select id="themeSelect">
         <option value="dark" selected>Dark</option>
         <option value="light">Light</option>
       </select>
     </label>
-    <label><span><input type="checkbox" id="streetDetailCheck" checked /> Show street details</span></label>
+    <label class="tip" title="The bundled high-detail street map. It only covers the area it was made for."><span><input type="checkbox" id="streetDetailCheck" checked /> Show street details</span></label>
     <label><span><input type="checkbox" id="waterCheck" checked /> Show water</span></label>
     <label><span><input type="checkbox" id="parksCheck" checked /> Show parks</span></label>
     <label><span><input type="checkbox" id="buildingsCheck" checked /> Show buildings</span></label>
     <label><span><input type="checkbox" id="labelsCheck" checked /> Show street/place labels</span></label>
-    <label><span><input type="checkbox" id="airportToggle" /> Show airports</span>
+    <label class="tip" title="Airport icons - click one for its radio frequencies. The color box sets the icon color."><span><input type="checkbox" id="airportToggle" /> Show airports</span>
       <input type="color" id="airportColor" value="#6effb0" />
     </label>
-    <label><span><input type="checkbox" id="runwayToggle" /> Show runways</span>
+    <label class="tip" title="Labeled runway lines for airports in view."><span><input type="checkbox" id="runwayToggle" /> Show runways</span>
       <input type="color" id="runwayColor" value="#4a8a66" />
     </label>
-    <label><span><input type="checkbox" id="repeaterToggle" /> Show FM repeaters</span>
+    <label class="tip" title="FM repeaters from your RepeaterBook export - click one for its frequency, tone and offset."><span><input type="checkbox" id="repeaterToggle" /> Show FM repeaters</span>
       <input type="color" id="repeaterColor" value="#b088ff" />
     </label>
     <div style="text-align:center; margin-top:4px;">
       <a href="#" id="resetColorsLink" style="color:var(--dim); font-size:11px;">Reset colors</a>
     </div>
     <h2 style="margin-top:10px; cursor:default;">Logs</h2>
-    <label><span><input type="checkbox" id="showActivityPanelCheck" checked /> Show Activity log</span></label>
-    <label><span><input type="checkbox" id="showServerPanelCheck" checked /> Show Server log</span></label>
-    <label><span><input type="checkbox" id="showModulesPanelCheck" checked /> Show Modules log</span></label>
+    <label class="tip" title="Show or hide the Activity log panel."><span><input type="checkbox" id="showActivityPanelCheck" checked /> Show Activity log</span></label>
+    <label class="tip" title="Show or hide the Server log panel."><span><input type="checkbox" id="showServerPanelCheck" checked /> Show Server log</span></label>
+    <label class="tip" title="Show or hide the Modules log panel."><span><input type="checkbox" id="showModulesPanelCheck" checked /> Show Modules log</span></label>
     <h2 style="margin-top:10px; cursor:default;">Scale</h2>
-    <label><span>UI scale:</span>
+    <label class="tip" title="Size of all panels and their text, 80-200%."><span>UI scale:</span>
       <span style="display:flex; align-items:center; gap:4px;">
         <input type="range" id="uiScaleSlider" min="80" max="200" step="10" value="100" style="width:90px;" />
         <input type="number" id="uiScaleNumber" min="80" max="200" value="100" style="width:44px;" />%

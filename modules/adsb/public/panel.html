@@ -2,36 +2,36 @@
   <h2 id="adsbOptionsPanelHeader">ADS-B (Aircraft) <span class="collapseArrow">&#9660;</span></h2>
   <div class="floatPanelBody">
     <div style="font-size:11px; color:var(--dim); margin-bottom:4px; text-transform:uppercase; letter-spacing:0.05em;">Radios (configured in Radio Control)</div>
-    <label><span>1090MHz</span>
+    <label class="tip" title="Which radio (from Radio Control) decodes 1090 MHz ADS-B. Its gain and decoder settings are on the radio itself: Radio Control &gt; Edit."><span>1090MHz</span>
       <select id="adsbRadio1090Select" style="width:60%; background:#16222f; color:#cde; border:1px solid var(--border); font-size:11px; padding:3px;"><option value="">None</option></select>
     </label>
     <div id="adsb1090Status" style="font-size:11px; color:var(--dim); margin-bottom:6px;">checking...</div>
-    <label><span>978MHz (UAT)</span>
+    <label class="tip" title="Which radio decodes 978 MHz UAT. Needs its own dongle - not the one used for 1090."><span>978MHz (UAT)</span>
       <select id="adsbRadio978Select" style="width:60%; background:#16222f; color:#cde; border:1px solid var(--border); font-size:11px; padding:3px;"><option value="">None</option></select>
     </label>
     <div id="adsb978Status" style="font-size:11px; color:var(--dim); margin-bottom:8px; border-bottom:1px solid var(--border); padding-bottom:8px;">checking...</div>
 
-    <label><span>Show aircraft</span><input type="checkbox" id="adsbShowToggle" checked></label>
-    <label><span>Online data (adsb.lol)</span><input type="checkbox" id="adsbOnlineToggle"></label>
-    <label><span>Frequency ring (1090/978)</span><input type="checkbox" id="adsbFreqRingToggle"></label>
-    <label><span>1090MHz ring color</span><input type="color" id="adsbColor-freq1090" value="#66ccff" /></label>
-    <label><span>978MHz ring color</span><input type="color" id="adsbColor-freq978" value="#ff9a3c" /></label>
-    <label><span>Drop after (seconds)</span><input type="number" id="adsbStaleInput" min="1" step="1" style="width:60px; background:#16222f; color:#cde; border:1px solid var(--border); font-size:11px; padding:3px;"></label>
+    <label class="tip" title="Show or hide every aircraft on the map."><span>Show aircraft</span><input type="checkbox" id="adsbShowToggle" checked></label>
+    <label class="tip" title="Add aircraft from adsb.lol over the internet, for areas your radio doesn&#x27;t reach. When your radio hears the same plane, your radio&#x27;s copy is used while it&#x27;s getting fresh positions. Nothing is fetched in offline mode."><span>Online data (adsb.lol)</span><input type="checkbox" id="adsbOnlineToggle"></label>
+    <label class="tip" title="A colored ring around each aircraft your radio hears, showing which band it was heard on."><span>Frequency ring (1090/978)</span><input type="checkbox" id="adsbFreqRingToggle"></label>
+    <label class="tip" title="Ring color for aircraft heard on 1090 MHz."><span>1090MHz ring color</span><input type="color" id="adsbColor-freq1090" value="#66ccff" /></label>
+    <label class="tip" title="Ring color for aircraft heard on 978 MHz."><span>978MHz ring color</span><input type="color" id="adsbColor-freq978" value="#ff9a3c" /></label>
+    <label class="tip" title="How long an aircraft stays on the map after its last update."><span>Drop after (seconds)</span><input type="number" id="adsbStaleInput" min="1" step="1" style="width:60px; background:#16222f; color:#cde; border:1px solid var(--border); font-size:11px; padding:3px;"></label>
 
     <div style="font-size:11px; color:var(--dim); margin:8px 0 4px; text-transform:uppercase; letter-spacing:0.05em;">Altitude bands</div>
-    <label><span>Ground</span>
+    <label class="tip" title="Color for aircraft in this altitude band. The checkbox shows or hides them."><span>Ground</span>
       <span style="display:flex; align-items:center; gap:4px;"><input type="color" id="adsbColor-ground" value="#888888" /><input type="checkbox" class="adsbBandToggle" data-band="ground" checked></span>
     </label>
-    <label><span>Low (&lt;5,000ft)</span>
+    <label class="tip" title="Color for aircraft in this altitude band. The checkbox shows or hides them."><span>Low (&lt;5,000ft)</span>
       <span style="display:flex; align-items:center; gap:4px;"><input type="color" id="adsbColor-low" value="#ff5050" /><input type="checkbox" class="adsbBandToggle" data-band="low" checked></span>
     </label>
-    <label><span>Mid (5,000-20,000ft)</span>
+    <label class="tip" title="Color for aircraft in this altitude band. The checkbox shows or hides them."><span>Mid (5,000-20,000ft)</span>
       <span style="display:flex; align-items:center; gap:4px;"><input type="color" id="adsbColor-mid" value="#ffcc33" /><input type="checkbox" class="adsbBandToggle" data-band="mid" checked></span>
     </label>
-    <label><span>High (20,000-40,000ft)</span>
+    <label class="tip" title="Color for aircraft in this altitude band. The checkbox shows or hides them."><span>High (20,000-40,000ft)</span>
       <span style="display:flex; align-items:center; gap:4px;"><input type="color" id="adsbColor-high" value="#66ccff" /><input type="checkbox" class="adsbBandToggle" data-band="high" checked></span>
     </label>
-    <label><span>Very high (&gt;40,000ft)</span>
+    <label class="tip" title="Color for aircraft in this altitude band. The checkbox shows or hides them."><span>Very high (&gt;40,000ft)</span>
       <span style="display:flex; align-items:center; gap:4px;"><input type="color" id="adsbColor-veryhigh" value="#9d6bff" /><input type="checkbox" class="adsbBandToggle" data-band="veryhigh" checked></span>
     </label>
     <div style="text-align:center; margin-top:4px;">
@@ -41,8 +41,8 @@
     <div style="font-size:11px; color:var(--dim); margin:8px 0 4px; text-transform:uppercase; letter-spacing:0.05em; border-top:1px solid var(--border); padding-top:6px;">Alerts</div>
     <div id="adsbAlertList"></div>
     <button type="button" id="adsbAlertAdd" class="adsbAlBtn" style="margin-top:4px;">+ Add alert</button>
-    <div class="adsbAlRow" style="margin-top:6px;"><span class="adsbAlLbl">Output</span><select id="adsbAlertOut" class="adsbAlIn" style="flex:1 1 auto;"></select></div>
-    <div class="adsbAlRow"><span class="adsbAlLbl">Volume</span><input type="range" id="adsbAlertVol" min="0" max="100" value="80" style="flex:1 1 auto;"><button type="button" id="adsbAlertTest" class="adsbAlBtn">Test</button></div>
+    <div title="Which speaker or sound card alert sounds play on, on the device this browser is on. Saved per browser." class="tip adsbAlRow" style="margin-top:6px;"><span class="adsbAlLbl">Output</span><select id="adsbAlertOut" class="adsbAlIn" style="flex:1 1 auto;"></select></div>
+    <div title="Alert sound volume. Test plays the open alert&#x27;s sound." class="tip adsbAlRow"><span class="adsbAlLbl">Volume</span><input type="range" id="adsbAlertVol" min="0" max="100" value="80" style="flex:1 1 auto;"><button type="button" id="adsbAlertTest" class="adsbAlBtn">Test</button></div>
     <div id="adsbAlertNote" style="font-size:10px; color:var(--dim);"></div>
 
     <div id="adsbLegendHeader" style="display:flex; justify-content:space-between; align-items:center; cursor:pointer; margin-top:8px; border-top:1px solid var(--border); padding-top:6px;">

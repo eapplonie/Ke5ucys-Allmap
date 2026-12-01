@@ -18,7 +18,7 @@
 <div id="gpsPanel" class="floatPanel" style="top: 8px; right: 8px; width: 280px;">
   <h2 id="gpsPanelHeader">GPS <span class="collapseArrow">&#9660;</span></h2>
   <div class="floatPanelBody">
-    <div class="gpsLbl">GPS source</div>
+    <div title="USB GPS: a GPS plugged into this computer (u-blox ones are found automatically). TTGO GPS: a TTGO board on your network. Find device...: pick the GPS&#x27;s port yourself." class="tip tipEnd gpsLbl">GPS source</div>
     <select id="gpsSourceSelect">
       <option value="usb">USB GPS</option>
       <option value="network">TTGO GPS (network)</option>
@@ -34,9 +34,9 @@
     </div>
     <div id="gpsStatus" class="gpsStatus">checking...</div>
     <div id="gpsSub" class="gpsSub"></div>
-    <label><span>Show location</span><input type="checkbox" id="gpsMarkerToggle"></label>
-    <label><span>Show last known location</span><input type="checkbox" id="gpsLastKnownToggle"></label>
-    <div class="gpsLbl" style="margin-top:6px;" title="When the GPS loses its fix or stops sending (e.g. a flaky network GPS), keep giving its last good position to the map and to other modules (APRS) for this long">Hold last fix if GPS drops</div>
+    <label class="tip" title="Your live position as a blue X while the GPS has a fix."><span>Show location</span><input type="checkbox" id="gpsMarkerToggle"></label>
+    <label class="tip" title="The last good fix as a grey dashed X. Stays on the map when the GPS is off."><span>Show last known location</span><input type="checkbox" id="gpsLastKnownToggle"></label>
+    <div class="tip tipEnd gpsLbl" style="margin-top:6px;" title="When the GPS loses its fix or stops sending (e.g. a flaky network GPS), keep giving its last good position to the map and to other modules (APRS) for this long">Hold last fix if GPS drops</div>
     <select id="gpsHoldSelect" title="When the GPS loses its fix or stops sending (e.g. a flaky network GPS), keep giving its last good position to the map and to other modules (APRS) for this long">
       <option value="0">Off - report no fix right away</option>
       <option value="30">30 seconds</option>

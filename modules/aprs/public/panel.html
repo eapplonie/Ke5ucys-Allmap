@@ -57,17 +57,17 @@
       <div class="aSecHead"><span>Station</span><span class="aSum" id="aprsSumStation"></span><span class="collapseArrow">&#9660;</span></div>
       <div class="aSecBody">
         <div class="aGrid">
-          <label class="aF"><span>Callsign</span><input type="text" id="aprsCall" maxlength="6" placeholder="N0CALL" style="text-transform:uppercase"></label>
-          <label class="aF"><span>SSID</span><select id="aprsSsid"></select></label>
-          <label class="aF"><span>Symbol</span><select id="aprsSymbol"></select></label>
-          <label class="aF" title="Manual: the latitude/longitude typed here or set from the map center. GPS: the GPS module's live fix (the GPS module must be running)."><span>Position from</span><select id="aprsPosSrc">
+          <label title="Your amateur radio callsign. Without a valid one, APRS-IS connects receive-only." class="tip aF"><span>Callsign</span><input type="text" id="aprsCall" maxlength="6" placeholder="N0CALL" style="text-transform:uppercase"></label>
+          <label title="The number after your callsign that says what kind of station this is (e.g. -9 mobile). The list shows what each is normally used for." class="tip aF"><span>SSID</span><select id="aprsSsid"></select></label>
+          <label title="The icon other stations see for you on their maps." class="tip aF"><span>Symbol</span><select id="aprsSymbol"></select></label>
+          <label class="tip aF" title="Manual: the latitude/longitude typed here or set from the map center. GPS: the GPS module's live fix (the GPS module must be running)."><span>Position from</span><select id="aprsPosSrc">
             <option value="manual">Manual (typed / map center)</option>
             <option value="gps">GPS module</option>
           </select></label>
           <label class="aF"><span id="aprsLatLbl">Latitude</span><input type="number" id="aprsLat" step="0.0001" placeholder="e.g. 30.2672"></label>
           <label class="aF"><span id="aprsLonLbl">Longitude</span><input type="number" id="aprsLon" step="0.0001" placeholder="e.g. -97.7431"></label>
           <div class="aF"><span>&nbsp;</span><button class="aBtn" id="aprsUseCenter" title="Set your position to the center of the map">Use map center</button></div>
-          <label class="aF"><span>Digipeater path</span><select id="aprsPath">
+          <label title="Which digipeaters may repeat your packets. WIDE1-1,WIDE2-1 for mobile/portable, WIDE2-1 for a fixed station, None = only stations that hear you direct." class="tip aF"><span>Digipeater path</span><select id="aprsPath">
             <option value="WIDE1-1,WIDE2-1">WIDE1-1,WIDE2-1 (mobile/portable)</option>
             <option value="WIDE2-1">WIDE2-1 (fixed station)</option>
             <option value="WIDE1-1">WIDE1-1 (one hop, fill-in digi)</option>
@@ -83,19 +83,19 @@
       <div class="aSecHead"><span>Radio &amp; audio</span><span class="aSum" id="aprsSumRadio"></span><span class="collapseArrow">&#9660;</span></div>
       <div class="aSecBody">
         <div class="aGrid">
-          <label class="aF"><span>Input sound card (from radio)</span><select id="aprsIn"></select></label>
-          <label class="aF"><span>Output sound card (to radio)</span><select id="aprsOut"></select></label>
-          <label class="aF" title="Keys PTT when APRS transmits, and is the radio Tune radio sets up"><span>Radio (from Radio Control)</span><select id="aprsPtt"></select></label>
-          <label class="aF" title="The Windows recording level of the input sound card (same as the slider in Windows' Sound settings). Saved, and put back every time receive starts."><span>Input volume (Windows) <b id="aprsInVolVal" style="color:var(--text); font-weight:normal;"></b></span><input type="range" id="aprsInVol" min="0" max="100" step="1"></label>
-          <label class="aF"><span>TX audio level <b id="aprsTxLevelVal" style="color:var(--text); font-weight:normal;"></b></span><input type="range" id="aprsTxLevel" min="1" max="100" step="1"></label>
+          <label title="The sound card that hears the radio (e.g. a DigiRig shows up as Microphone (USB PnP Sound Device))." class="tip aF"><span>Input sound card (from radio)</span><select id="aprsIn"></select></label>
+          <label title="The sound card that feeds audio into the radio (DigiRig: Speakers (USB PnP Sound Device))." class="tip aF"><span>Output sound card (to radio)</span><select id="aprsOut"></select></label>
+          <label class="tip aF" title="Keys PTT when APRS transmits, and is the radio Tune radio sets up"><span>Radio (from Radio Control)</span><select id="aprsPtt"></select></label>
+          <label class="tip aF" title="The Windows recording level of the input sound card (same as the slider in Windows' Sound settings). Saved, and put back every time receive starts."><span>Input volume (Windows) <b id="aprsInVolVal" style="color:var(--text); font-weight:normal;"></b></span><input type="range" id="aprsInVol" min="0" max="100" step="1"></label>
+          <label title="Transmit audio level. Start around 50%. Too high over-deviates and distorts the 2200 Hz tone, so others decode you less." class="tip aF"><span>TX audio level <b id="aprsTxLevelVal" style="color:var(--text); font-weight:normal;"></b></span><input type="range" id="aprsTxLevel" min="1" max="100" step="1"></label>
           <div></div>
-          <label class="aChk"><input type="checkbox" id="aprsRx"> Receive enabled</label>
-          <label class="aChk" title="Nothing is ever transmitted unless this is on"><input type="checkbox" id="aprsTx"> Transmit enabled</label>
-          <label class="aF"><span>TX delay (preamble)</span><select id="aprsTxDelay">
+          <label title="Decode packets from the input sound card." class="tip aChk"><input type="checkbox" id="aprsRx"> Receive enabled</label>
+          <label class="tip aChk" title="Nothing is ever transmitted unless this is on"><input type="checkbox" id="aprsTx"> Transmit enabled</label>
+          <label title="How long the radio is keyed sending flags before the packet, so the transmitter and other stations&#x27; squelch open first. 300 ms suits most radios; raise it if the start of your packets gets lost." class="tip aF"><span>TX delay (preamble)</span><select id="aprsTxDelay">
             <option value="150">150 ms</option><option value="200">200 ms</option><option value="250">250 ms</option>
             <option value="300">300 ms</option><option value="400">400 ms</option><option value="500">500 ms</option><option value="600">600 ms</option>
           </select></label>
-          <label class="aF"><span>APRS frequency</span><select id="aprsFreq">
+          <label title="The APRS frequency for your region (144.390 MHz in North America), or Other... to type one. Used by Tune radio." class="tip aF"><span>APRS frequency</span><select id="aprsFreq">
             <option value="144.39">144.390 - North America, Argentina, Colombia, Chile, Indonesia, Malaysia, Singapore, Thailand</option>
             <option value="144.8">144.800 - Europe, South Africa, Russia</option>
             <option value="144.575">144.575 - New Zealand</option>
@@ -121,8 +121,8 @@
       <div class="aSecHead"><span>APRS-IS (internet)</span><span class="aSum" id="aprsSumIs"></span><span class="collapseArrow">&#9660;</span></div>
       <div class="aSecBody">
         <div class="aGrid">
-          <label class="aChk"><input type="checkbox" id="aprsIsOn"> Connect to APRS-IS</label>
-          <label class="aF"><span>Server</span><select id="aprsIsServer">
+          <label title="Connect to the internet APRS network (APRS-IS). Stays off while Allmap is in offline mode." class="tip aChk"><input type="checkbox" id="aprsIsOn"> Connect to APRS-IS</label>
+          <label title="Which APRS-IS server to connect to." class="tip aF"><span>Server</span><select id="aprsIsServer">
             <option value="rotate.aprs2.net">rotate.aprs2.net (worldwide)</option>
             <option value="noam.aprs2.net">noam.aprs2.net (North America)</option>
             <option value="soam.aprs2.net">soam.aprs2.net (South America)</option>
@@ -130,7 +130,7 @@
             <option value="asia.aprs2.net">asia.aprs2.net (Asia)</option>
             <option value="aunz.aprs2.net">aunz.aprs2.net (Australia/NZ)</option>
           </select></label>
-          <label class="aF"><span>Range around your position</span><select id="aprsIsRange">
+          <label title="How far around your position to receive stations from APRS-IS." class="tip aF"><span>Range around your position</span><select id="aprsIsRange">
             <option value="25">25 km</option><option value="50">50 km</option><option value="100">100 km</option>
             <option value="200">200 km</option><option value="500">500 km</option><option value="1000">1000 km</option>
           </select></label>
@@ -143,17 +143,17 @@
       <div class="aSecHead"><span>Beacon</span><span class="aSum" id="aprsSumBeacon"></span><span class="collapseArrow">&#9660;</span></div>
       <div class="aSecBody">
         <div class="aGrid">
-          <label class="aChk"><input type="checkbox" id="aprsBcOn"> Beacon automatically</label>
+          <label title="Send your position automatically, every interval set here." class="tip aChk"><input type="checkbox" id="aprsBcOn"> Beacon automatically</label>
           <label class="aF"><span>Every</span><select id="aprsBcInt">
             <option value="10">10 minutes</option><option value="15">15 minutes</option><option value="20">20 minutes</option>
             <option value="30">30 minutes</option><option value="60">60 minutes</option>
           </select></label>
-          <label class="aF"><span>Send via</span><select id="aprsBcVia">
+          <label title="Beacon over the radio, APRS-IS, or both. Beacon via Radio only to see which IGates heard you." class="tip aF"><span>Send via</span><select id="aprsBcVia">
             <option value="rf">Radio</option><option value="is">APRS-IS</option><option value="both">Radio + APRS-IS</option>
           </select></label>
         </div>
         <div class="aGrid2" style="margin-top:6px; grid-template-columns: 1fr auto;">
-          <label class="aF"><span>Comment</span><input type="text" id="aprsBcComment" maxlength="43" placeholder="e.g. Allmap station"></label>
+          <label title="Text sent with your position (up to 43 characters)." class="tip aF"><span>Comment</span><input type="text" id="aprsBcComment" maxlength="43" placeholder="e.g. Allmap station"></label>
           <div class="aF"><span>&nbsp;</span><button class="aBtn warn" id="aprsBcNow" title="Transmits your position once, right now">Beacon now</button></div>
         </div>
         <div class="aErr" id="aprsBcErr"></div>
@@ -167,13 +167,13 @@
         <div style="display:grid; grid-template-columns: 110px 1fr 120px auto; gap:6px; margin-top:6px; align-items:end;">
           <label class="aF"><span>To</span><input type="text" id="aprsMsgTo" maxlength="9" style="text-transform:uppercase" placeholder="CALL-SSID"></label>
           <label class="aF"><span>Message <b id="aprsMsgLeft" style="font-weight:normal;"></b></span><input type="text" id="aprsMsgText" maxlength="67"></label>
-          <label class="aF"><span>Via</span><select id="aprsMsgVia">
+          <label title="Send the message over the radio, APRS-IS, or both." class="tip aF"><span>Via</span><select id="aprsMsgVia">
             <option value="rf">Radio</option><option value="is">APRS-IS</option><option value="both">Radio + APRS-IS</option>
           </select></label>
           <button class="aBtn warn" id="aprsMsgSend">Send</button>
         </div>
         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:4px;">
-          <label class="aChk" title="Replies 'ack' to messages sent to you that ask for one (standard APRS behaviour)"><input type="checkbox" id="aprsAutoAck"> Acknowledge messages sent to me</label>
+          <label class="tip aChk" title="Replies 'ack' to messages sent to you that ask for one (standard APRS behaviour)"><input type="checkbox" id="aprsAutoAck"> Acknowledge messages sent to me</label>
           <button class="aBtn" id="aprsMsgClear">Clear messages</button>
         </div>
         <div class="aErr" id="aprsMsgErr"></div>
@@ -184,25 +184,25 @@
       <div class="aSecHead"><span>Map</span><span class="aSum" id="aprsSumMap"></span><span class="collapseArrow">&#9660;</span></div>
       <div class="aSecBody">
         <div class="aGrid">
-          <label class="aChk"><input type="checkbox" id="aprsShow"> Show stations</label>
+          <label title="Show or hide all APRS stations on the map." class="tip aChk"><input type="checkbox" id="aprsShow"> Show stations</label>
           <label class="aChk"><input type="checkbox" id="aprsLabels"> Callsign labels</label>
-          <label class="aChk"><input type="checkbox" id="aprsTracks"> Tracks</label>
-          <label class="aChk"><input type="checkbox" id="aprsShowRf"> Heard on radio</label>
-          <label class="aChk"><input type="checkbox" id="aprsShowIs"> From APRS-IS</label>
-          <label class="aChk" title="Click a station to draw the way its last packet got to you"><input type="checkbox" id="aprsRoutes"> Path on click</label>
-          <label class="aChk" title="Arrow at each weather station pointing the way the wind is blowing; bigger = faster. None when calm."><input type="checkbox" id="aprsWind"> Wind arrows</label>
-          <label class="aChk" title="Show only the weather where the weather stations are - the readings switched on with Temperature / Wind arrows - no station icons or callsigns, no other stations"><input type="checkbox" id="aprsWxOnly"> Weather only</label>
-          <label class="aChk" title="Temperature under each weather station"><input type="checkbox" id="aprsTemp"> Temperature</label>
-          <label class="aF"><span>Icons</span><select id="aprsIconStyle"><option value="aprs">APRS symbols</option><option value="mono">Single color</option></select></label>
+          <label title="Lines through each station&#x27;s past positions." class="tip aChk"><input type="checkbox" id="aprsTracks"> Tracks</label>
+          <label title="Show stations your radio heard." class="tip aChk"><input type="checkbox" id="aprsShowRf"> Heard on radio</label>
+          <label title="Show stations from APRS-IS (drawn slightly faded)." class="tip aChk"><input type="checkbox" id="aprsShowIs"> From APRS-IS</label>
+          <label class="tip aChk" title="Click a station to draw the way its last packet got to you"><input type="checkbox" id="aprsRoutes"> Path on click</label>
+          <label class="tip aChk" title="Arrow at each weather station pointing the way the wind is blowing; bigger = faster. None when calm."><input type="checkbox" id="aprsWind"> Wind arrows</label>
+          <label class="tip aChk" title="Show only the weather where the weather stations are - the readings switched on with Temperature / Wind arrows - no station icons or callsigns, no other stations"><input type="checkbox" id="aprsWxOnly"> Weather only</label>
+          <label class="tip aChk" title="Temperature under each weather station"><input type="checkbox" id="aprsTemp"> Temperature</label>
+          <label title="Each station&#x27;s APRS symbol, or every station in one color (set below)." class="tip aF"><span>Icons</span><select id="aprsIconStyle"><option value="aprs">APRS symbols</option><option value="mono">Single color</option></select></label>
           <label class="aF"><span>Icon color (single color)</span><input type="color" id="aprsMonoColor" style="width:100%; height:22px;"></label>
-          <label class="aF"><span>Remove after</span><select id="aprsStale">
+          <label title="How long a station stays on the map after it was last heard." class="tip aF"><span>Remove after</span><select id="aprsStale">
             <option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option>
             <option value="120">2 hours</option><option value="360">6 hours</option><option value="720">12 hours</option><option value="1440">24 hours</option>
           </select></label>
-          <label class="aChk" title="Ring around stations your radio heard in the last 30 minutes (not ones only from the internet)"><input type="checkbox" id="aprsRfRing"> Ring: my radio heard</label>
+          <label class="tip aChk" title="Ring around stations your radio heard in the last 30 minutes (not ones only from the internet)"><input type="checkbox" id="aprsRfRing"> Ring: my radio heard</label>
           <label class="aF"><span>Color</span><input type="color" id="aprsRfRingColor" style="width:100%; height:22px;"></label>
           <div></div>
-          <label class="aChk" title="Ring around stations that heard you in the last hour: digipeaters that repeated you, IGates that put you on the internet, stations that acked your messages"><input type="checkbox" id="aprsHeardMeRing"> Ring: heard me</label>
+          <label class="tip aChk" title="Ring around stations that heard you in the last hour: digipeaters that repeated you, IGates that put you on the internet, stations that acked your messages"><input type="checkbox" id="aprsHeardMeRing"> Ring: heard me</label>
           <label class="aF"><span>Color</span><input type="color" id="aprsHeardMeRingColor" style="width:100%; height:22px;"></label>
           <div></div>
         </div>
@@ -215,8 +215,8 @@
       <div class="aSecBody">
         <div class="aRows" id="aprsPkRows"></div>
         <div style="display:flex; align-items:center; gap:14px; margin-top:4px;">
-          <label class="aChk" title="Decoded: what each packet says in plain words. Raw: the packet exactly as sent. Hover a line to see the other one."><span style="color:var(--dim);">Show</span><select id="aprsPkView" style="background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:3px; padding:2px 4px; font-size:11px;"><option value="decoded">Decoded</option><option value="raw">Raw</option></select></label>
-          <label class="aChk" title="Daily CSV files in modules/aprs/data/logs/"><input type="checkbox" id="aprsLog"> Log all packets to file</label>
+          <label class="tip aChk" title="Decoded: what each packet says in plain words. Raw: the packet exactly as sent. Hover a line to see the other one."><span style="color:var(--dim);">Show</span><select id="aprsPkView" style="background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:3px; padding:2px 4px; font-size:11px;"><option value="decoded">Decoded</option><option value="raw">Raw</option></select></label>
+          <label class="tip aChk" title="Daily CSV files in modules/aprs/data/logs/"><input type="checkbox" id="aprsLog"> Log all packets to file</label>
           <button class="aBtn" id="aprsPkClear" style="margin-left:auto;" title="Empties the packet list (log files are kept)">Clear packets</button>
         </div>
       </div>

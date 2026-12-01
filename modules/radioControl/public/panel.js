@@ -80,9 +80,10 @@
       form.style.cssText = 'padding:6px; margin:2px 0 6px; background:#101c28; border:1px solid var(--border); border-radius:3px; display:flex; flex-direction:column; gap:5px;';
       editingOpenForId = radio.id;
 
-      function field(labelText, el) {
+      function field(labelText, el, tip) {
         var row2 = document.createElement('label');
         row2.style.cssText = 'display:flex; justify-content:space-between; align-items:center; font-size:11px;';
+        if (tip) { row2.title = tip; row2.className = 'tip'; }
         var span = document.createElement('span');
         span.textContent = labelText;
         if (el.type === 'checkbox') el.style.cssText = 'margin:0;';
@@ -96,7 +97,7 @@
       var nameInputEdit = document.createElement('input');
       nameInputEdit.type = 'text';
       nameInputEdit.value = radio.name;
-      field('Name', nameInputEdit);
+      field('Name', nameInputEdit, "The name this radio goes by everywhere in Allmap - the radio lists in other modules (ADS-B, APRS, JS8, FT8) pick it by this name.");
 
       var body = { name: null }; // filled from inputs on Save
       var pttSelectEdit, profileSelectEdit, baudSelectEdit, gainSelectEdit, ppmEdit, biasTEdit, adsbEdit = {};
@@ -110,7 +111,7 @@
           if (v === (radio.pttMethod || 'vox')) opt.selected = true;
           pttSelectEdit.appendChild(opt);
         });
-        field('PTT method', pttSelectEdit);
+        field('PTT method', pttSelectEdit, "How Allmap keys this radio to transmit. VOX: the radio keys itself when it hears audio. RTS / DTR: a serial control line keys it (the DigiRig uses RTS). CAT: a transmit command sent over the CAT connection.");
 
         profileSelectEdit = document.createElement('select');
         var noneOpt = document.createElement('option');
@@ -124,7 +125,7 @@
           if (p.id === radio.catProfile) opt.selected = true;
           profileSelectEdit.appendChild(opt);
         });
-        field('Radio model', profileSelectEdit);
+        field('Radio model', profileSelectEdit, "The radio's CAT profile (from the catProfiles folder): which commands Allmap uses to read and set frequency, mode and the radio's settings. Custom / unlisted = no profile.");
 
         baudSelectEdit = document.createElement('select');
         [4800, 9600, 19200, 38400, 57600, 115200].forEach(function (b) {
@@ -134,22 +135,20 @@
           if (b === radio.baudRate) opt.selected = true;
           baudSelectEdit.appendChild(opt);
         });
-        field('Baud rate', baudSelectEdit);
+        field('Baud rate', baudSelectEdit, "Serial speed of the CAT connection. Must match the CAT baud rate set in the radio's own menu.");
       } else if (radio.type === 'rtl-sdr') {
         gainSelectEdit = makeGainSlider(radio.gain);
-        field('Gain', gainSelectEdit.el);
+        field('Gain', gainSelectEdit.el, "Tuner gain in dB. All the way left = Auto (the tuner picks). For ADS-B a fixed high gain usually hears more planes than Auto; too much lets nearby strong planes drown out far ones. Saving reconnects the radio.");
         gainSelectEdit.el.style.cssText = 'display:flex; align-items:center; gap:6px; width:60%;';
 
         ppmEdit = document.createElement('input');
         ppmEdit.type = 'number'; ppmEdit.step = '1'; ppmEdit.min = '-200'; ppmEdit.max = '200';
         ppmEdit.value = radio.ppm || 0;
-        ppmEdit.title = 'Frequency correction for this dongle\'s crystal error (parts per million)';
-        field('PPM correction', ppmEdit);
+        field('PPM correction', ppmEdit, "Corrects this dongle's crystal frequency error, in parts per million (0 = none). Matters for narrow signals; ADS-B is wide enough that a few ppm of drift costs nothing. Saving reconnects the radio.");
 
         biasTEdit = document.createElement('input');
         biasTEdit.type = 'checkbox';
         biasTEdit.checked = radio.biasT === true;
-        biasTEdit.title = 'Sends 4.5 V up the antenna cable to power an LNA/filter. Only on dongles that have it, and never with an antenna or splitter that shorts DC.';
         biasTEdit.addEventListener('change', function () {
           if (!biasTEdit.checked) return;
           var ok = window.confirm('Turn on Bias-T power for "' + radio.name + '"?\n\n' +
@@ -159,7 +158,7 @@
             '- Only turn it on if what is connected is made to be powered this way.\n\nTurn it on?');
           if (!ok) biasTEdit.checked = false;
         });
-        field('Bias-T power', biasTEdit);
+        field('Bias-T power', biasTEdit, "Sends about 4.5 V DC up the antenna cable to power an LNA or filter. Only dongles with a bias-T have it (e.g. RTL-SDR Blog V3/V4). Anything on the cable that shorts DC can be damaged or damage the dongle - you are asked to confirm. Saving reconnects the radio.");
 
         // ADS-B decoder settings - used when ADS-B decodes 1090 MHz from this radio.
         var a = radio.adsb || {};
@@ -185,8 +184,7 @@
           if (o[0] === curSrc) opt.selected = true;
           adsbEdit.locSource.appendChild(opt);
         });
-        adsbEdit.locSource.title = 'Where the antenna is. Lets the decoder place a plane from one position message instead of waiting for a pair, so planes show up sooner. Optional.';
-        field('Receiver location', adsbEdit.locSource);
+        field('Receiver location', adsbEdit.locSource, "Where the antenna is. Lets the ADS-B decoder place a plane from one position message instead of waiting for a pair, so planes show up sooner. None: the decoder works without it. Set it: type it or pick it on the map. GPS module: the GPS module's fix (only when that module is loaded).");
 
         var locRow = document.createElement('div');
         locRow.style.cssText = 'display:flex; gap:4px; justify-content:flex-end;';
@@ -237,19 +235,17 @@
         form.__cleanup = function () { if (picking) stopPick(); };
         if (platformLinux) {
           adsbEdit.digitalAgc = triSelect(a.digitalAgc, 'off');
-          adsbEdit.digitalAgc.title = 'The RTL2832 chip\'s own digital AGC (not the tuner gain).';
-          field('Digital AGC', adsbEdit.digitalAgc);
+          field('Digital AGC', adsbEdit.digitalAgc, "The RTL2832 chip's own digital gain control - separate from the tuner gain above. Default off. In the Pi test, on gave a few more planes but less range (141 vs 177 km).");
           adsbEdit.preamble = document.createElement('input');
           adsbEdit.preamble.type = 'number'; adsbEdit.preamble.min = '40'; adsbEdit.preamble.max = '400'; adsbEdit.preamble.step = '1';
           adsbEdit.preamble.placeholder = 'default';
           if (a.preamble) adsbEdit.preamble.value = a.preamble;
-          adsbEdit.preamble.title = 'readsb preamble threshold (40-400). Lower decodes weaker messages and uses more CPU. Empty = 42 on a Pi 4/5, 58 on smaller Pis.';
-          field('Preamble threshold', adsbEdit.preamble);
+          field('Preamble threshold', adsbEdit.preamble, "Every ADS-B message starts with the same pulse pattern (the preamble). readsb only tries to decode a spot that matches it at least this well. Lower = tries weaker signals: more far-away planes, more CPU. Higher = less CPU, drops weak ones. 40-400; empty = 42 on a Pi 4/5, 58 on smaller Pis.");
         } else {
           adsbEdit.phaseEnhance = triSelect(a.phaseEnhance, ADSB_DEFAULTS.phaseEnhance ? 'on' : 'off');
-          field('Phase enhance', adsbEdit.phaseEnhance);
+          field('Phase enhance', adsbEdit.phaseEnhance, "dump1090 corrects messages whose pulses land between two samples, so more of them decode. Default on - it about doubled the planes in testing.");
           adsbEdit.dcFilter = triSelect(a.dcFilter, ADSB_DEFAULTS.dcFilter ? 'on' : 'off');
-          field('DC filter', adsbEdit.dcFilter);
+          field('DC filter', adsbEdit.dcFilter, "Removes the dongle's DC offset from the samples before decoding. Keep it on - with it off the bundled dump1090 decodes nothing over rtl_tcp.");
         }
       }
 

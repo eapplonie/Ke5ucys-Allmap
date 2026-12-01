@@ -102,9 +102,9 @@
       <div class="jSecBody">
         <div class="jBands" id="j8Bands"></div>
         <div class="jGrid4" style="margin-top:6px;">
-          <label class="jF"><span>Dial (MHz)</span><input type="number" id="j8Dial" step="0.001"></label>
-          <label class="jF"><span>Offset (Hz) - where I transmit</span><input type="number" id="j8Offset" min="200" max="3000" step="10"></label>
-          <label class="jF"><span>Transmit speed</span><select id="j8Speed"><option value="normal">Normal (15 s)</option><option value="fast">Fast (10 s)</option><option value="turbo">Turbo (6 s)</option><option value="slow">Slow (30 s)</option></select></label>
+          <label title="The radio&#x27;s dial frequency in MHz. The band buttons set it." class="tip jF"><span>Dial (MHz)</span><input type="number" id="j8Dial" step="0.001"></label>
+          <label title="Audio offset you transmit at, 200-3000 Hz. Click a line in Band activity to move it there." class="tip jF"><span>Offset (Hz) - where I transmit</span><input type="number" id="j8Offset" min="200" max="3000" step="10"></label>
+          <label title="The JS8 speed you transmit at: Normal 15 s, Fast 10 s, Turbo 6 s cycles. Faster sends more text per minute but needs a stronger signal." class="tip jF"><span>Transmit speed</span><select id="j8Speed"><option value="normal">Normal (15 s)</option><option value="fast">Fast (10 s)</option><option value="turbo">Turbo (6 s)</option><option value="slow">Slow (30 s)</option></select></label>
           <button class="jBtn" id="j8Tune" title="Set the radio to the dial frequency (data mode) through Radio Control">Tune radio</button>
         </div>
         <div class="jErr" id="j8BandErr"></div>
@@ -119,7 +119,7 @@
         <div class="jRows" id="j8Act" style="height:130px;"></div>
         <div style="display:flex; gap:6px; margin-top:4px;"><button class="jBtn sm" id="j8ClearAct">Clear band activity</button></div>
         <div class="jHl">
-          <div style="display:flex; gap:6px; align-items:center;"><label class="jChk"><input type="checkbox" id="j8HlMe"> Highlight my call</label><input type="color" id="j8HlMeColor" class="jHlColor" title="Color for lines with my call"></div>
+          <div style="display:flex; gap:6px; align-items:center;"><label title="Color every line with your callsign in it." class="tip jChk"><input type="checkbox" id="j8HlMe"> Highlight my call</label><input type="color" id="j8HlMeColor" class="jHlColor" title="Color for lines with my call"></div>
           <div class="jNote">Highlight other stations:</div>
           <div id="j8HlList"></div>
           <div style="display:flex; gap:4px; align-items:center;"><input class="jIn" id="j8HlCall" placeholder="Callsign" style="flex:1 1 auto;"><input type="color" id="j8HlColor" class="jHlColor" value="#66ccff" title="Color"><button class="jBtn sm" id="j8HlAdd">Add</button></div>
@@ -188,11 +188,11 @@
       <div class="jSecBody">
         <div class="jGrid">
           <label class="jF"><span>Callsign</span><input type="text" id="j8Call" style="text-transform:uppercase" placeholder="N0CALL"></label>
-          <label class="jF"><span>Grid (when not from GPS)</span><input type="text" id="j8Grid" style="text-transform:uppercase" placeholder="DM79OT"></label>
-          <label class="jChk"><input type="checkbox" id="j8GridGps"> Grid from GPS module</label>
-          <label class="jF" style="grid-column: span 3;"><span>Info (answer to INFO?)</span><input type="text" id="j8Info"></label>
-          <label class="jF" style="grid-column: span 3;"><span>Status (answer to STATUS?) - &lt;MYIDLE&gt; &lt;MYVERSION&gt; &lt;MYGRID4&gt; work here</span><input type="text" id="j8Status"></label>
-          <label class="jF" style="grid-column: span 3;"><span>My groups (e.g. @AMRRON @GROUP/1) - messages to these are for me too</span><input type="text" id="j8Groups" style="text-transform:uppercase"></label>
+          <label title="Your Maidenhead grid square, used when Grid from GPS module is off." class="tip jF"><span>Grid (when not from GPS)</span><input type="text" id="j8Grid" style="text-transform:uppercase" placeholder="DM79OT"></label>
+          <label title="Take your grid from the GPS module&#x27;s fix instead of the box above." class="tip jChk"><input type="checkbox" id="j8GridGps"> Grid from GPS module</label>
+          <label title="What auto reply answers when someone sends you INFO?" class="tip jF" style="grid-column: span 3;"><span>Info (answer to INFO?)</span><input type="text" id="j8Info"></label>
+          <label title="What auto reply answers to STATUS?. &lt;MYIDLE&gt; (minutes since you last used the panel), &lt;MYVERSION&gt;, &lt;MYGRID4&gt;, &lt;MYGRID12&gt; and &lt;MYCALL&gt; are filled in." class="tip jF" style="grid-column: span 3;"><span>Status (answer to STATUS?) - &lt;MYIDLE&gt; &lt;MYVERSION&gt; &lt;MYGRID4&gt; work here</span><input type="text" id="j8Status"></label>
+          <label title="Groups you belong to (e.g. @AMRRON @GROUP/1). Messages to these are treated as sent to you." class="tip jF" style="grid-column: span 3;"><span>My groups (e.g. @AMRRON @GROUP/1) - messages to these are for me too</span><input type="text" id="j8Groups" style="text-transform:uppercase"></label>
         </div>
       </div>
     </div>
@@ -201,13 +201,13 @@
       <div class="jSecHead"><span>Radio &amp; audio</span><span class="jSum" id="j8SumRadio"></span><span class="collapseArrow">&#9654;</span></div>
       <div class="jSecBody">
         <div class="jGrid">
-          <label class="jF"><span>Input sound card (from radio)</span><select id="j8In"></select></label>
-          <label class="jF"><span>Output sound card (to radio)</span><select id="j8Out"></select></label>
-          <label class="jF"><span>Radio (from Radio Control)</span><select id="j8Radio"></select></label>
-          <label class="jChk"><input type="checkbox" id="j8Rx"> Receive enabled</label>
-          <label class="jChk"><input type="checkbox" id="j8Tx"> Transmit enabled</label>
-          <label class="jF"><span>TX audio level <b id="j8TxLevelVal" style="font-weight:normal;"></b></span><input type="range" id="j8TxLevel" min="1" max="100"></label>
-          <label class="jF"><span>TX timing adjust (ms)</span><input type="number" id="j8TxTiming" step="50"></label>
+          <label title="The sound card that hears the radio (e.g. a DigiRig shows up as Microphone (USB PnP Sound Device))." class="tip jF"><span>Input sound card (from radio)</span><select id="j8In"></select></label>
+          <label title="The sound card that feeds audio into the radio (DigiRig: Speakers (USB PnP Sound Device))." class="tip jF"><span>Output sound card (to radio)</span><select id="j8Out"></select></label>
+          <label title="The radio from Radio Control used for band changes and PTT. None = the radio keys itself on VOX and you tune it by hand." class="tip jF"><span>Radio (from Radio Control)</span><select id="j8Radio"></select></label>
+          <label title="Decode JS8 from the input sound card." class="tip jChk"><input type="checkbox" id="j8Rx"> Receive enabled</label>
+          <label title="Nothing is transmitted unless this is on - heartbeats and auto replies included." class="tip jChk"><input type="checkbox" id="j8Tx"> Transmit enabled</label>
+          <label title="Transmit audio level. Start low and raise it until the radio&#x27;s ALC barely moves - too much audio splatters." class="tip jF"><span>TX audio level <b id="j8TxLevelVal" style="font-weight:normal;"></b></span><input type="range" id="j8TxLevel" min="1" max="100"></label>
+          <label title="Moves when your transmit audio starts, in ms. Use it if other stations see you consistently early or late." class="tip jF"><span>TX timing adjust (ms)</span><input type="number" id="j8TxTiming" step="50"></label>
         </div>
         <div class="jErr" id="j8RadioErr"></div>
       </div>
@@ -217,15 +217,15 @@
       <div class="jSecHead"><span>Heartbeat &amp; auto reply</span><span class="jSum" id="j8SumAuto"></span><span class="collapseArrow">&#9654;</span></div>
       <div class="jSecBody">
         <div class="jGrid">
-          <label class="jChk"><input type="checkbox" id="j8Auto"> Auto reply (AUTO)</label>
-          <label class="jChk"><input type="checkbox" id="j8AutoConfirm"> Ask me before each auto reply</label>
-          <label class="jChk"><input type="checkbox" id="j8AvoidAll"> Ignore @ALLCALL queries</label>
-          <label class="jChk"><input type="checkbox" id="j8HbOn"> Heartbeat (HB) every</label>
-          <label class="jF"><span>Minutes</span><input type="number" id="j8HbMin" min="1" max="240"></label>
-          <label class="jChk"><input type="checkbox" id="j8HbAck"> Acknowledge heartbeats</label>
-          <label class="jChk"><input type="checkbox" id="j8HbPause"> Pause HB while a call is selected</label>
-          <label class="jChk"><input type="checkbox" id="j8HbAnywhere"> HB at my offset (not 500-1000 Hz)</label>
-          <label class="jChk"><input type="checkbox" id="j8RelayOff"> Don't relay for others</label>
+          <label title="Answer JS8 queries automatically (SNR?, GRID?, INFO?, STATUS?, HEARING?, QUERY MSGS, MSG and relays). Off = the reply is listed under Send but not transmitted." class="tip jChk"><input type="checkbox" id="j8Auto"> Auto reply (AUTO)</label>
+          <label title="Ask before each automatic reply goes out (on by default, like JS8Call)." class="tip jChk"><input type="checkbox" id="j8AutoConfirm"> Ask me before each auto reply</label>
+          <label title="Don&#x27;t answer queries sent to @ALLCALL." class="tip jChk"><input type="checkbox" id="j8AvoidAll"> Ignore @ALLCALL queries</label>
+          <label title="Send a heartbeat every so many minutes, in a free spot between 500 and 1000 Hz, never within 30 s of your last transmission." class="tip jChk"><input type="checkbox" id="j8HbOn"> Heartbeat (HB) every</label>
+          <label title="Minutes between heartbeats." class="tip jF"><span>Minutes</span><input type="number" id="j8HbMin" min="1" max="240"></label>
+          <label title="Answer other stations&#x27; heartbeats with HEARTBEAT SNR. Needs Auto reply and Heartbeat on." class="tip jChk"><input type="checkbox" id="j8HbAck"> Acknowledge heartbeats</label>
+          <label title="No heartbeats while a station is selected." class="tip jChk"><input type="checkbox" id="j8HbPause"> Pause HB while a call is selected</label>
+          <label title="Send heartbeats at your own offset instead of a free spot between 500 and 1000 Hz." class="tip jChk"><input type="checkbox" id="j8HbAnywhere"> HB at my offset (not 500-1000 Hz)</label>
+          <label title="Don&#x27;t pass on relayed messages for other stations." class="tip jChk"><input type="checkbox" id="j8RelayOff"> Don't relay for others</label>
           <label class="jF" style="grid-column: span 3;"><span>Decode speeds</span>
             <span style="display:flex; gap:12px;">
               <label class="jChk"><input type="checkbox" id="j8DecN"> Normal</label>
@@ -233,8 +233,8 @@
               <label class="jChk"><input type="checkbox" id="j8DecT"> Turbo</label>
               <label class="jChk"><input type="checkbox" id="j8DecS"> Slow</label>
             </span></label>
-          <label class="jF"><span>Forget stations after (min, 0 = never)</span><input type="number" id="j8Aging" min="0"></label>
-          <label class="jF" style="grid-column: span 2;"><span>Never auto reply to (calls)</span><input type="text" id="j8Black" style="text-transform:uppercase"></label>
+          <label title="How long a station counts as heard, for answers to HEARING? and QUERY CALL. 0 = never forget." class="tip jF"><span>Forget stations after (min, 0 = never)</span><input type="number" id="j8Aging" min="0"></label>
+          <label title="Callsigns auto reply never answers." class="tip jF" style="grid-column: span 2;"><span>Never auto reply to (calls)</span><input type="text" id="j8Black" style="text-transform:uppercase"></label>
         </div>
       </div>
     </div>
@@ -243,9 +243,9 @@
       <div class="jSecHead"><span>Clock</span><span class="jSum" id="j8SumClock"></span><span class="collapseArrow">&#9654;</span></div>
       <div class="jSecBody">
         <div class="jGrid">
-          <label class="jF"><span>Clock correction (ms)</span><input type="number" id="j8Drift" step="100"></label>
-          <label class="jChk"><input type="checkbox" id="j8AutoSync"> Auto sync from decodes</label>
-          <label class="jChk"><input type="checkbox" id="j8GpsSync"> Keep synced to GPS time</label>
+          <label title="Shifts JS8&#x27;s clock by this many ms (the PC clock itself isn&#x27;t changed). JS8 needs your time within about a second of everyone else&#x27;s." class="tip jF"><span>Clock correction (ms)</span><input type="number" id="j8Drift" step="100"></label>
+          <label title="Keep adjusting the clock correction so the signals you hear line up, like JS8Call&#x27;s auto sync." class="tip jChk"><input type="checkbox" id="j8AutoSync"> Auto sync from decodes</label>
+          <label title="Set the clock correction from the GPS module&#x27;s time every few seconds." class="tip jChk"><input type="checkbox" id="j8GpsSync"> Keep synced to GPS time</label>
           <button class="jBtn" id="j8GpsNow">Set from GPS now</button>
           <button class="jBtn" id="j8DriftZero">Reset to 0</button>
           <span></span>
@@ -258,7 +258,7 @@
     <div class="jSec closed" data-sec="schedule">
       <div class="jSecHead"><span>Frequency schedule</span><span class="jSum" id="j8SumSched"></span><span class="collapseArrow">&#9654;</span></div>
       <div class="jSecBody">
-        <label class="jChk"><input type="checkbox" id="j8SchedOn"> Follow the schedule</label>
+        <label title="Change band (and speed, if set) automatically at the UTC times listed." class="tip jChk"><input type="checkbox" id="j8SchedOn"> Follow the schedule</label>
         <div class="jRows" id="j8Sched" style="max-height:110px;"></div>
         <div style="display:grid; grid-template-columns: 90px 1fr 1fr auto; gap:6px; margin-top:6px; align-items:end;">
           <label class="jF"><span>UTC time</span><input type="text" id="j8SchedTime" placeholder="HH:MM"></label>
@@ -274,18 +274,18 @@
       <div class="jSecHead"><span>Map</span><span class="jSum" id="j8SumMap"></span><span class="collapseArrow">&#9654;</span></div>
       <div class="jSecBody">
         <div class="jGrid">
-          <label class="jChk"><input type="checkbox" id="j8MapShow"> Show heard maidenheads</label>
+          <label title="Put heard stations on the map at the center of their grid square (a 4-character square is about 100 x 110 miles)." class="tip jChk"><input type="checkbox" id="j8MapShow"> Show heard maidenheads</label>
           <label class="jChk"><input type="checkbox" id="j8MapLabels"> Callsign labels</label>
-          <label class="jChk"><input type="checkbox" id="j8MapSnr"> Color by SNR</label>
-          <label class="jChk"><input type="checkbox" id="j8MapLines"> Lines between stations talking</label>
-          <label class="jChk"><input type="checkbox" id="j8MapGlow"> Glow: CQ / @ALLCALL</label>
-          <label class="jChk"><input type="checkbox" id="j8MapRelay"> Relay paths</label>
-          <label class="jF"><span>Relay paths last (min)</span><input type="number" id="j8MapLineMin" min="1" max="120"></label>
-          <label class="jChk"><input type="checkbox" id="j8MapHeard"> Ring: heard me</label>
+          <label title="Station color by signal strength: green strong, yellow, red weak." class="tip jChk"><input type="checkbox" id="j8MapSnr"> Color by SNR</label>
+          <label title="While a station transmits to another, a moving dashed line runs from sender to receiver. Both need a known grid." class="tip jChk"><input type="checkbox" id="j8MapLines"> Lines between stations talking</label>
+          <label title="Rings pulse out from a station while it sends CQ or anything to @ALLCALL." class="tip jChk"><input type="checkbox" id="j8MapGlow"> Glow: CQ / @ALLCALL</label>
+          <label title="Purple dashed lines through relay stations, fading with age." class="tip jChk"><input type="checkbox" id="j8MapRelay"> Relay paths</label>
+          <label title="How long relay paths stay on the map." class="tip jF"><span>Relay paths last (min)</span><input type="number" id="j8MapLineMin" min="1" max="120"></label>
+          <label title="Ring around stations that acknowledged your heartbeat or ACKed you in the last hour." class="tip jChk"><input type="checkbox" id="j8MapHeard"> Ring: heard me</label>
           <label class="jF"><span>Ring color</span><input type="color" id="j8MapHeardColor" style="width:100%; height:22px;"></label>
-          <label class="jChk"><input type="checkbox" id="j8MapGrid"> Grid square overlay</label>
-          <label class="jF"><span>Remove after</span><select id="j8MapAge"><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="180">3 hours</option><option value="720">12 hours</option><option value="1440">24 hours</option></select></label>
-          <label class="jChk"><input type="checkbox" id="j8Lookup"> Look up unknown grids online</label>
+          <label title="Maidenhead grid lines with labels: fields, then squares, then subsquares as you zoom in." class="tip jChk"><input type="checkbox" id="j8MapGrid"> Grid square overlay</label>
+          <label title="How long a station stays on the map after it was last heard." class="tip jF"><span>Remove after</span><select id="j8MapAge"><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="180">3 hours</option><option value="720">12 hours</option><option value="1440">24 hours</option></select></label>
+          <label title="When a station hasn&#x27;t sent its grid and you&#x27;re online, look it up (hamdb.org). Every grid heard or looked up is saved, so stations still show up offline." class="tip jChk"><input type="checkbox" id="j8Lookup"> Look up unknown grids online</label>
         </div>
       </div>
     </div>
@@ -301,7 +301,7 @@
           <label class="jChk"><input type="checkbox" id="j8AlHb"> Heartbeat heard</label>
           <label class="jChk"><input type="checkbox" id="j8AlNew"> New station</label>
           <label class="jChk"><input type="checkbox" id="j8AlSound"> Play a sound</label>
-          <label class="jChk"><input type="checkbox" id="j8LogAll"> Log everything to files</label>
+          <label title="Write daily files to modules/js8/data/logs/: every decode, everything directed, and everything you sent." class="tip jChk"><input type="checkbox" id="j8LogAll"> Log everything to files</label>
           <span class="jNote">ADIF log: modules/js8/data/js8.adi</span>
         </div>
       </div>

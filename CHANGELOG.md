@@ -16,6 +16,7 @@
 - Pi: restarting/stopping the service no longer takes ~90 s. Allmap now shuts its rtl_tcp processes down itself instead of leaving them for systemd to force-kill after its timeout.
 - Radio Control: RTL-SDR radios have PPM correction and Bias-T power (asks to confirm, with a warning, before turning it on), and an ADS-B decoder section: receiver location (none, typed in / picked on the map, or the GPS module's position when that module is loaded), phase enhance and DC filter (Windows), preamble threshold and digital AGC (Pi). ADS-B restarts its decoder with them within 5 s of saving.
 - Input boxes in every panel use the theme colors (no more white boxes).
+- Hover help on settings: settings in Radio Control (add and edit), ADS-B, GPS, APRS, JS8, FT8, Audio Routing and the Map panel show a small (i) after their name; hover it for what the setting does.
 - ADS-B (Windows): phase enhance is on by default. Tested on a Nano 2 it roughly doubled planes and range (11 planes / 108 km vs 5-6 / 43-48 km).
 - ADS-B manual: decoder settings test results (Windows and Pi 5).
 - GPS manual: the "Making your own TTGO GPS" section (pushed in af322ae) removed again; the TTGO GPS write-up goes on GitHub as its own document instead, not in the software.

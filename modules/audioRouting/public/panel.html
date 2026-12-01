@@ -2,16 +2,16 @@
   <h2 id="audioRoutingPanelHeader">Audio Routing <span class="collapseArrow">&#9660;</span></h2>
   <div class="floatPanelBody">
     <div style="font-size:11px; color:var(--dim); margin-bottom:4px; text-transform:uppercase; letter-spacing:0.05em;">Radio &rarr; speakers (receive)</div>
-    <label><span>From</span>
+    <label class="tip" title="The input carrying the radio&#x27;s audio, e.g. the radio&#x27;s USB sound card."><span>From</span>
       <select id="audioRoutingRxInput" style="width:60%; font-size:11px;"><option value="">loading...</option></select>
     </label>
-    <label><span>To</span>
+    <label class="tip" title="Where to play it. Default speakers = whatever the system is using."><span>To</span>
       <select id="audioRoutingRxOutput" style="width:60%; font-size:11px;"><option value="">default speakers</option></select>
     </label>
-    <label><span>Volume</span>
+    <label class="tip" title="Listening volume."><span>Volume</span>
       <input type="range" id="audioRoutingRxVolume" min="0" max="100" value="25" style="width:60%;">
     </label>
-    <label><span>Start on load</span><input type="checkbox" id="audioRoutingRxAuto"></label>
+    <label class="tip" title="Start listening automatically when the map page opens."><span>Start on load</span><input type="checkbox" id="audioRoutingRxAuto"></label>
     <button id="audioRoutingRxToggle" style="width:100%; background:var(--bg); color:#6effb0; border:1px solid var(--border); padding:6px; cursor:pointer; border-radius:3px; margin-top:2px;">Start listening</button>
     <div id="audioRoutingRxStatus" style="font-size:11px; color:var(--dim); margin-top:6px; min-height:14px;"></div>
     <div id="audioRoutingPermNote" style="font-size:10px; color:var(--dim); margin-top:4px;">Device names only appear after the browser has been allowed to use audio input once - press Start if the lists look empty.</div>
