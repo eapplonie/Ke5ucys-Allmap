@@ -400,6 +400,16 @@ async function startDump1090(id, port, isRetry, radio) {
     sig1090 = radio ? decoderSig(radio, loc) : null;
     if (!platform.IS_LINUX) {
       try { writeDump1090Cfg(radio, loc); } catch (e) { moduleslog.log('adsb', 'error', `1090MHz: could not write dump1090's settings: ${e.message}`); }
+      // This dump1090 build won't start without its route database at a fixed
+      // place, %TEMP%\dump1090\standing-data\results\ (routes.bin, airports.bin).
+      // Allmap ships them in bin\1090\standing-data and puts them there if missing.
+      try {
+        const want = path.join(os.tmpdir(), 'dump1090', 'standing-data', 'results');
+        for (const f of ['routes.bin', 'airports.bin']) {
+          const dst = path.join(want, f), src = path.join(BIN_DIR, '1090', 'standing-data', f);
+          if (!fs.existsSync(dst) && fs.existsSync(src)) { fs.mkdirSync(want, { recursive: true }); fs.copyFileSync(src, dst); }
+        }
+      } catch (e) { moduleslog.log('adsb', 'error', `1090MHz: could not put dump1090's route files in place: ${e.message}`); }
     }
     let output = '';
     const proc = platform.IS_LINUX

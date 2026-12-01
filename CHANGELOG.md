@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.3.1 (2026-11-30)
 
+- ADS-B (Windows): works on a fresh install. The bundled dump1090 refused to start without its route files (routes.bin, airports.bin in %TEMP%\dump1090\standing-data\results), which only existed on machines that had them from before. They now ship with Allmap and are put in place when missing.
 - Radio Control: each RTL-SDR radio only opens its own dongle (saved by USB name and serial), never another dongle that took its slot. Before, a radio whose dongle was unplugged or moved opened whatever dongle was now in slot 0.
 - Radio Control: an unplugged RTL-SDR shows "not responding (unplugged?)" and reconnects by itself when plugged back in (tried every 10 s). Before, it stayed "connected" with a dead rtl_tcp.
 - ADS-B: when the 1090 radio stops sending, its planes come off the map right away (before: up to "drop after" + 30 s, still moving), and ADS-B asks Radio Control to re-open the radio. The 1090 status line shows the real state (Starting / Running / Not receiving / No data from the radio); before, it said Running whenever the decoder process existed, and retried forever.
