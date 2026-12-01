@@ -112,12 +112,40 @@ function identifySdrDevices() {
     out = (err.stdout || '') + (err.stderr || '');
   }
   const devices = [];
-  const lineRe = /^\s*(\d+):\s+(.+?),\s*(.+?),\s*SN:\s*(\S+)/gm;
+  // "  0:  Nooelec, NESDR Nano 3, SN: stx:1090:0". A dongle another program
+  // has open (Windows) lists with blank names ("  1:  , , SN: ?") - kept, but
+  // marked unreadable, so it can't be mistaken for anything.
+  const lineRe = /^\s*(\d+):\s+([^,\r\n]*),\s*([^,\r\n]*),\s*SN:\s*([^\r\n]*)/gm;
   let m;
   while ((m = lineRe.exec(out))) {
-    devices.push({ index: parseInt(m[1], 10), manufacturer: m[2].trim(), product: m[3].trim(), serial: m[4].trim() });
+    const d = { index: parseInt(m[1], 10), manufacturer: m[2].trim(), product: m[3].trim(), serial: m[4].trim() };
+    d.readable = !!(d.manufacturer || d.product) && /^[\x20-\x7e]*$/.test(d.serial);
+    devices.push(d);
   }
   return devices;
+}
+
+// Which dongle a saved RTL-SDR radio is: its USB manufacturer / product /
+// serial (radio.usb). Slot numbers (-d 0, 1 ...) shift when a dongle is
+// unplugged or moved, so the radio's dongle is looked up by these each time
+// it's opened - a radio never opens another dongle that took its slot.
+const usbIdOf = (d) => ({ manufacturer: d.manufacturer, product: d.product, serial: d.serial });
+const sameUsb = (a, b) => !!(a && b) && a.manufacturer === b.manufacturer && a.product === b.product && a.serial === b.serial;
+function resolveRtlIndex(radio) {
+  const devices = identifySdrDevices();
+  if (!radio.usb) {
+    // Saved before radios remembered their dongle: take the one in its slot
+    // now, if it can be read, and remember it from here on.
+    const d = devices.find((x) => x.index === radio.deviceIndex && x.readable);
+    if (!d) throw new Error(`no dongle in slot ${radio.deviceIndex}`);
+    radio.usb = usbIdOf(d);
+    return d.index;
+  }
+  const matches = devices.filter((x) => x.readable && sameUsb(usbIdOf(x), radio.usb));
+  if (!matches.length) throw new Error(`its dongle (${radio.usb.product || '?'}, SN ${radio.usb.serial || '?'}) isn't plugged in, or another program has it open`);
+  const m = matches.find((x) => x.index === radio.deviceIndex) || matches[0];
+  radio.deviceIndex = m.index;
+  return m.index;
 }
 
 // ppm: frequency correction (the dongle's crystal error); biasT: 4.5 V up the
@@ -634,7 +662,7 @@ async function reconnectOne(r) {
     try {
       return isSerialLike
         ? await acquirePort(r)
-        : await connectRtlSdr(r.deviceIndex, r.gain, r.ppm, r.biasT);
+        : await connectRtlSdr(resolveRtlIndex(r), r.gain, r.ppm, r.biasT);
     } catch (e) {
       if (attempt === RECONNECT_ATTEMPTS) throw e;
       await sleep(RECONNECT_DELAY_MS);
@@ -676,8 +704,59 @@ function wireConnExit(id, conn) {
       r.connected = false;
       moduleslog.log('radioControl', 'error', `Radio "${r.name}" disconnected unexpectedly`);
       persist();
+      if (r.type === 'rtl-sdr' && r.wantConnected !== false && !rtlLost.has(r.id)) rtlRetryLater(r); // e.g. unplugged: reconnect when it's back
     }
   });
+}
+
+// An RTL-SDR dongle that stops sending (unplugged): a module using the radio
+// reports it (POST /radios/:id/not-responding), or its rtl_tcp quits. Its
+// rtl_tcp is restarted; while the dongle is gone that fails, the radio shows
+// as not responding, and it's tried again every 10 s until the dongle is back
+// - or the user disconnects or deletes the radio.
+const RTL_RETRY_MS = 10000;
+const rtlLost = new Map(); // radio id -> retry timer (null while a re-open is running)
+async function reopenRtl(radio) {
+  const conn = liveConnections.get(radio.id);
+  liveConnections.delete(radio.id);
+  if (conn) await disconnectConnection(conn);
+  try {
+    const result = await connectRtlSdr(resolveRtlIndex(radio), radio.gain, radio.ppm, radio.biasT);
+    radio.port = result.port;
+    radio.connected = true;
+    liveConnections.set(radio.id, result.conn);
+    wireConnExit(radio.id, result.conn);
+    return true;
+  } catch (_) {
+    radio.connected = false;
+    delete radio.port;
+    return false;
+  } finally {
+    persist();
+  }
+}
+function rtlRetryLater(radio) {
+  if (rtlLost.get(radio.id)) return; // already scheduled
+  rtlLost.set(radio.id, setTimeout(async () => {
+    rtlLost.set(radio.id, null);
+    const r = radios.find((x) => x.id === radio.id);
+    if (!r || r.wantConnected === false || r.connected) { rtlLost.delete(radio.id); return; }
+    if (await reopenRtl(r)) {
+      rtlLost.delete(r.id);
+      moduleslog.log('radioControl', 'config', `"${r.name}" is back - connected on port ${r.port}`);
+    } else rtlRetryLater(r);
+  }, RTL_RETRY_MS));
+}
+async function rtlNotResponding(radio, why) {
+  if (radio.type !== 'rtl-sdr' || radio.wantConnected === false || rtlLost.has(radio.id)) return;
+  rtlLost.set(radio.id, null);
+  if (await reopenRtl(radio)) {
+    rtlLost.delete(radio.id);
+    moduleslog.log('radioControl', 'config', `"${radio.name}" ${why} - restarted it, now on port ${radio.port}`);
+    return;
+  }
+  moduleslog.log('radioControl', 'error', `"${radio.name}" ${why} and can't be opened (unplugged?) - shown as not responding, trying again every 10 s`);
+  rtlRetryLater(radio);
 }
 
 reconnectAll();
@@ -690,7 +769,16 @@ router.get('/devices', async (req, res) => {
 });
 
 router.get('/radios', (req, res) => {
-  res.json(radios);
+  res.json(radios.map((r) => (rtlLost.has(r.id) ? Object.assign({}, r, { notResponding: true }) : r)));
+});
+
+// A module using an RTL-SDR radio gets no samples from it (e.g. ADS-B).
+router.post('/radios/:id/not-responding', (req, res) => {
+  const radio = radios.find((r) => r.id === req.params.id);
+  if (!radio) return res.status(404).json({ error: 'not found' });
+  if (radio.type !== 'rtl-sdr') return res.status(400).json({ error: 'only RTL-SDR radios' });
+  rtlNotResponding(radio, 'stopped sending samples');
+  res.json({ accepted: true });
 });
 
 // The passive status cache (populated by connectSerial's IF; frame parser,
@@ -717,12 +805,14 @@ router.post('/radios', async (req, res) => {
     const index = parseInt(req.body.deviceIndex, 10);
     if (isNaN(index)) return res.status(400).json({ error: 'deviceIndex is required' });
     const gainVal = Number.isFinite(parseFloat(req.body.gain)) ? parseFloat(req.body.gain) : 0;
-    if (radios.some((r) => r.type === 'rtl-sdr' && r.deviceIndex === index)) {
-      return res.status(400).json({ error: 'that device is already connected as another radio' });
+    const dev = identifySdrDevices().find((d) => d.index === index);
+    if (!dev || !dev.readable) return res.status(400).json({ error: 'that dongle is not plugged in, or another program has it open' });
+    if (radios.some((r) => r.type === 'rtl-sdr' && (r.usb ? sameUsb(r.usb, usbIdOf(dev)) : r.deviceIndex === index))) {
+      return res.status(400).json({ error: 'that dongle is already saved as another radio' });
     }
     try {
       const { port, conn } = await connectRtlSdr(index, gainVal);
-      const radio = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name, type: 'rtl-sdr', deviceIndex: index, gain: gainVal, port, connected: true, wantConnected: true };
+      const radio = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name, type: 'rtl-sdr', deviceIndex: index, usb: usbIdOf(dev), gain: gainVal, port, connected: true, wantConnected: true };
       liveConnections.set(radio.id, conn);
       wireConnExit(radio.id, conn);
       radios.push(radio);
@@ -904,7 +994,7 @@ router.put('/radios/:id', async (req, res) => {
   const needsReconnect = RECONNECT_AFFECTING_FIELDS.some((f) => body[f] !== undefined && body[f] !== radio[f]);
   if (needsReconnect) {
     if (radio.type === 'rtl-sdr') {
-      if (body.deviceIndex !== undefined) radio.deviceIndex = parseInt(body.deviceIndex, 10);
+      if (body.deviceIndex !== undefined) { radio.deviceIndex = parseInt(body.deviceIndex, 10); delete radio.usb; } // a different dongle: remembered on reconnect
       if (body.gain !== undefined) radio.gain = parseFloat(body.gain);
       if (body.ppm !== undefined) radio.ppm = body.ppm;
       if (body.biasT !== undefined) radio.biasT = body.biasT;

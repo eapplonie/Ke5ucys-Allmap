@@ -341,7 +341,7 @@
           } else {
             detail = 'device ' + radio.deviceIndex;
           }
-          label.textContent = radio.name + ' (' + detail + (radio.port ? ', port ' + radio.port : '') + ')' + (radio.connected === false ? ' - disconnected' : '');
+          label.textContent = radio.name + ' (' + detail + (radio.port ? ', port ' + radio.port : '') + ')' + (radio.notResponding ? ' - not responding (unplugged?), retrying every 10 s' : radio.connected === false ? ' - disconnected' : '');
           if (radio.connected === false) label.style.color = 'var(--dim)';
 
           if ((radio.type === 'serial' || radio.type === 'digirig') && radio.catProfile && radio.connected !== false) {

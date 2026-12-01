@@ -26,6 +26,8 @@
   <li>Name it, then click <strong>Connect &amp; Add</strong>. It only appears in the list if the connection actually succeeds.</li>
 </ol>
 <p>Click <strong>Disconnect</strong> on a radio to release it - any module currently using it will lose its connection.</p>
+<p><strong>Each RTL-SDR radio is its own dongle.</strong> When you add one, Radio Control saves the dongle's USB name and serial (e.g. Nooelec, NESDR Nano 3, SN stx:1090:0) and from then on only ever opens that dongle, whichever USB slot it is in. A dongle that is unplugged, moved to another computer, or open in another program is never swapped for a different one that took its place. Radios saved before this remember the dongle they open the next time they connect.</p>
+<p><strong>Unplugged dongle:</strong> when a module using the radio stops getting samples from it (ADS-B reports this), or its rtl_tcp quits, Radio Control restarts its rtl_tcp. If the dongle isn't there, the radio shows <em>not responding (unplugged?), retrying every 10 s</em> and reconnects by itself when the dongle is plugged back in. Disconnect stops the retrying.</p>
 <p>Click <strong>Edit</strong> on a radio to rename it or change its settings. Saving a gain, PPM or bias-T change reconnects the radio with the new settings. For an RTL-SDR the settings are:</p>
 <ul>
   <li><strong>Gain</strong> - the same slider as when adding it.</li>

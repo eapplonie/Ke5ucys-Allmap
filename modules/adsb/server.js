@@ -57,12 +57,28 @@ platform.killStray(platform.IS_LINUX ? ['readsb', 'dump978', 'uat2json'] : ['dum
 // own 5-byte commands: 0x01 frequency, 0x02 sample rate), drops rtl_tcp's
 // 12-byte greeting and streams the 8-bit IQ samples into `sink` (a decoder's
 // stdin). Reconnects while keepGoing() says so. Returns { destroy() }.
-function iqBridge(port, freqHz, rateHz, sink, keepGoing, digitalAgc) {
+// hooks.onFlowing(): samples are arriving. hooks.onDead(): none for 10 s, or
+// twice in a row rtl_tcp closed without sending any (dongle unplugged) - the
+// bridge then stops; the caller asks Radio Control to re-open the radio.
+function iqBridge(port, freqHz, rateHz, sink, keepGoing, digitalAgc, hooks) {
+  hooks = hooks || {};
   let sock = null, retry = null, dead = false;
+  let flowing = false, lastData = 0, emptyCloses = 0;
+  const startedAt = Date.now();
   const cmd = (c, v) => { const b = Buffer.alloc(5); b[0] = c; b.writeUInt32BE(v >>> 0, 1); return b; };
+  function giveUp() {
+    if (dead) return;
+    dead = true; flowing = false;
+    clearInterval(watchdog); if (retry) clearTimeout(retry); if (sock) sock.destroy();
+    if (hooks.onDead) hooks.onDead();
+  }
+  const watchdog = setInterval(() => {
+    const quietFor = Date.now() - (lastData || startedAt);
+    if (quietFor > (flowing ? 10000 : 15000)) giveUp();
+  }, 2000);
   function open() {
     if (dead || !keepGoing()) return;
-    let skipped = 0;
+    let skipped = 0, gotSamples = false;
     sock = net.createConnection(port, '127.0.0.1');
     sock.on('connect', () => {
       sock.write(cmd(0x02, rateHz)); sock.write(cmd(0x01, freqHz));
@@ -70,15 +86,24 @@ function iqBridge(port, freqHz, rateHz, sink, keepGoing, digitalAgc) {
     });
     sock.on('data', (chunk) => {
       if (skipped < 12) { const n = Math.min(12 - skipped, chunk.length); skipped += n; chunk = chunk.subarray(n); }
-      if (chunk.length && sink.writable) sink.write(chunk);
+      if (chunk.length) {
+        gotSamples = true; lastData = Date.now(); emptyCloses = 0;
+        if (!flowing) { flowing = true; if (hooks.onFlowing) hooks.onFlowing(); }
+        if (sink.writable) sink.write(chunk);
+      }
     });
-    const again = () => { sock = null; if (!dead && keepGoing()) retry = setTimeout(open, 500); };
+    const again = () => {
+      sock = null;
+      if (dead) return;
+      if (!gotSamples && ++emptyCloses >= 2) return giveUp();
+      if (keepGoing()) retry = setTimeout(open, 500);
+    };
     sock.on('error', () => {});
     sock.on('close', again);
   }
   sink.on('error', () => {});
   open();
-  return { destroy() { dead = true; if (retry) clearTimeout(retry); if (sock) sock.destroy(); } };
+  return { destroy() { dead = true; clearInterval(watchdog); if (retry) clearTimeout(retry); if (sock) sock.destroy(); } };
 }
 
 // Decoder settings come from the radio in Radio Control: its gain plus the
@@ -189,9 +214,30 @@ let sig1090 = null; // its gain/port/decoder settings then
 let wantRadioId1090 = null;
 let starting1090 = false;
 let lastError1090 = null;
-let consecutiveCrashes1090 = 0;
-const MAX_CONSECUTIVE_CRASHES = 5;
+// What the 1090 decoder is really doing, for the panel: 'stopped', 'starting',
+// 'running' (dump1090 has stayed connected 15 s / readsb is getting samples),
+// 'retrying' (it failed, trying again), 'waiting' (the radio isn't sending -
+// unplugged? - Radio Control was asked to re-open it; restarts when it does).
+let state1090 = 'stopped';
+let fails1090 = 0; // decoder failures in a row
+let lastReport1090 = 0;
 const CRASH_RESTART_DELAY_MS = 3000;
+const RUNNING_AFTER_MS = 15000;
+
+// The radio stopped sending: drop its planes now, and ask Radio Control to
+// re-open it (it restarts rtl_tcp; if the dongle is gone it shows the radio as
+// not responding and keeps trying). The watcher below restarts the decoder on
+// the radio's new port once it's back.
+function radioLost1090(id, why) {
+  disconnectSbs();
+  disconnectRaw();
+  state1090 = 'waiting';
+  lastError1090 = why;
+  if (Date.now() - lastReport1090 < 60000) return;
+  lastReport1090 = Date.now();
+  moduleslog.log('adsb', 'error', `1090MHz: no data from the radio (${why}) - asking Radio Control to re-open it`);
+  fetch(`http://localhost:${ownPort()}/api/modules/radioControl/radios/${encodeURIComponent(id)}/not-responding`, { method: 'POST' }).catch(() => {});
+}
 
 let sbsSocket = null, sbsBuffer = '', sbsReconnectTimer = null;
 let rawSocket = null, rawBuffer = '', rawReconnectTimer = null;
@@ -328,6 +374,9 @@ async function stopDump1090() {
   await killAndWait(proc1090);
   proc1090 = null;
   radioId1090 = null;
+  state1090 = 'stopped';
+  lastError1090 = null;
+  fails1090 = 0;
 }
 
 async function startDump1090(id, port, isRetry, radio) {
@@ -336,7 +385,7 @@ async function startDump1090(id, port, isRetry, radio) {
   try {
     if (restartTimer1090) { clearTimeout(restartTimer1090); restartTimer1090 = null; }
     wantRadioId1090 = id;
-    if (!isRetry) consecutiveCrashes1090 = 0;
+    if (!isRetry) fails1090 = 0;
     disconnectSbs();
     disconnectRaw();
     await killAndWait(proc1090);
@@ -344,7 +393,7 @@ async function startDump1090(id, port, isRetry, radio) {
     radioId1090 = null;
     if (wantRadioId1090 !== id) return;
 
-    lastError1090 = null;
+    state1090 = 'starting';
     port1090 = port;
     const loc = await resolveLocation(radio);
     if (wantRadioId1090 !== id) return;
@@ -361,12 +410,18 @@ async function startDump1090(id, port, isRetry, radio) {
       : spawn(DUMP1090_EXE, ['--net', '--device', `tcp://localhost:${port}`], { cwd: DUMP1090_CWD, windowsHide: true });
     proc1090 = proc; // before the bridge: it keeps going only while this is the current 1090 process
     if (platform.IS_LINUX) {
-      proc._bridge = iqBridge(port, 1090000000, 2400000, proc.stdin, () => proc1090 === proc, !!(radio && radio.adsb && radio.adsb.digitalAgc));
+      proc._bridge = iqBridge(port, 1090000000, 2400000, proc.stdin, () => proc1090 === proc, !!(radio && radio.adsb && radio.adsb.digitalAgc), {
+        onFlowing: () => { if (proc1090 === proc) { state1090 = 'running'; lastError1090 = null; fails1090 = 0; } },
+        onDead: () => { if (proc1090 === proc) radioLost1090(id, 'no samples from rtl_tcp'); }
+      });
       proc.once('close', () => proc._bridge.destroy());
       proc.on('error', (e) => { output += e.message + '\n'; });
     }
     radioId1090 = id;
-    consecutiveCrashes1090 = 0;
+    if (!platform.IS_LINUX) {
+      // dump1090 quits when it loses rtl_tcp, so still running after 15 s = connected.
+      setTimeout(() => { if (proc1090 === proc && proc.exitCode === null) { state1090 = 'running'; lastError1090 = null; fails1090 = 0; } }, RUNNING_AFTER_MS);
+    }
     proc.stdout.on('data', (d) => { console.log(`[adsb/dump1090] ${d.toString().trim()}`); output += d.toString(); });
     proc.stderr.on('data', (d) => { console.log(`[adsb/dump1090] ${d.toString().trim()}`); output += d.toString(); });
     setTimeout(() => { if (radioId1090 === id) { connectSbs(); connectRaw(); } }, 1000);
@@ -376,16 +431,18 @@ async function startDump1090(id, port, isRetry, radio) {
       const lines = output.trim().split('\n').filter(Boolean);
       lastError1090 = lines[lines.length - 1] || `dump1090 exited unexpectedly (code ${code})`;
       moduleslog.log('adsb', 'error', `1090MHz: ${lastError1090}`);
-      if (proc1090 === proc) { proc1090 = null; radioId1090 = null; }
-      if (wantRadioId1090 === id) {
-        consecutiveCrashes1090++;
-        if (consecutiveCrashes1090 > MAX_CONSECUTIVE_CRASHES) {
-          moduleslog.log('adsb', 'error', `1090MHz: giving up on that radio after ${consecutiveCrashes1090} failures in a row - select it again manually`);
-          wantRadioId1090 = null;
-          return;
-        }
-        restartTimer1090 = setTimeout(() => { startDump1090(id, port, true, radio); }, CRASH_RESTART_DELAY_MS);
+      if (proc1090 !== proc) return;
+      proc1090 = null; radioId1090 = null;
+      disconnectSbs(); // its planes go now, not after "drop after"
+      disconnectRaw();
+      if (wantRadioId1090 !== id) { state1090 = 'stopped'; return; }
+      fails1090++;
+      if (fails1090 >= 2 && Date.now() - lastReport1090 >= 60000) {
+        radioLost1090(id, lastError1090); // the watcher restarts it once the radio is back
+        return;
       }
+      state1090 = 'retrying';
+      restartTimer1090 = setTimeout(() => { startDump1090(id, port, true, radio); }, fails1090 >= 2 ? 10000 : CRASH_RESTART_DELAY_MS);
     });
   } finally {
     starting1090 = false;
@@ -686,7 +743,7 @@ router.get('/data', (req, res) => {
 });
 
 router.get('/status1090', (req, res) => {
-  res.json({ radioId: radioId1090, staleSeconds: aircraftStaleMs / 1000, lastError: lastError1090 });
+  res.json({ radioId: radioId1090 || wantRadioId1090, state: (radioId1090 || wantRadioId1090) ? state1090 : 'stopped', staleSeconds: aircraftStaleMs / 1000, lastError: lastError1090 });
 });
 
 router.post('/stale-timeout', (req, res) => {

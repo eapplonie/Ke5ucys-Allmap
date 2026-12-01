@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Radio Control: each RTL-SDR radio only opens its own dongle (saved by USB name and serial), never another dongle that took its slot. Before, a radio whose dongle was unplugged or moved opened whatever dongle was now in slot 0.
+- Radio Control: an unplugged RTL-SDR shows "not responding (unplugged?)" and reconnects by itself when plugged back in (tried every 10 s). Before, it stayed "connected" with a dead rtl_tcp.
+- ADS-B: when the 1090 radio stops sending, its planes come off the map right away (before: up to "drop after" + 30 s, still moving), and ADS-B asks Radio Control to re-open the radio. The 1090 status line shows the real state (Starting / Running / Not receiving / No data from the radio); before, it said Running whenever the decoder process existed, and retried forever.
+
 ## 0.3.0 (2026-11-30)
 
 - JS8 and FT8: the Receive status reads just "decoding" (no more "decoding - 2279 heard" / "N decodes" count). Manuals updated to match.

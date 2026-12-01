@@ -451,17 +451,8 @@
     requestAnimationFrame(animate);
 
     // --- polling ---
-    // Drop a marker if we haven't re-seen it in this long. Kept in sync with
-    // the server's own configured "drop after" timeout (refreshStatus1090
-    // updates this as soon as it knows it) plus a buffer for poll-interval
-    // slop - a hardcoded value shorter than the real server setting would
-    // prune a marker too early (flickering out something the server still
-    // considers live); one longer than it would leave a "ghost" marker
-    // showing on screen well after the server has already forgotten that
-    // aircraft, which silently breaks anything (like the frequency-ring
-    // toggle) that re-derives its state from a fresh server snapshot instead
-    // of the marker's own already-known fields.
-    var STALE_PRUNE_MS = 90000;
+    // Radio planes follow the server: one the server no longer lists (its "drop
+    // after" ran out, or the radio stopped) comes off the map on the next poll.
     function pollSdr() {
       fetch(API + '/data').then(function (r) { return r.json(); }).then(function (planes) {
         var seen = {};
@@ -500,8 +491,11 @@
         Object.keys(sdrFix).forEach(function (hex) { if (!inData[hex]) delete sdrFix[hex]; });
         Object.keys(aircraftMarkers).forEach(function (hex) {
           var m = aircraftMarkers[hex];
-          if (m.source !== 'sdr') return;
-          if (!seen[hex] && Date.now() - m.lastSeen > STALE_PRUNE_MS) removeMarker(hex);
+          if (m.source !== 'sdr' || seen[hex]) return;
+          // The server already dropped it (past "Drop after", or the radio stopped):
+          // take it off now - or hand it to the online copy if there is one.
+          var oc = onlineVisible && onlineCopy(hex);
+          if (oc) upsertMarker(oc, 'online'); else removeMarker(hex);
         });
         refreshHeardTable();
         checkAlerts(planes);
@@ -999,11 +993,14 @@
 
     function refreshStatus1090() {
       fetch(API + '/status1090').then(function (r) { return r.json(); }).then(function (s) {
-        document.getElementById('adsb1090Status').textContent = s.radioId
-          ? ('Running' + (s.lastError ? ' — last error: ' + s.lastError : ''))
-          : (s.lastError ? 'Stopped — last error: ' + s.lastError : 'Stopped');
+        var err = s.lastError ? ' — ' + s.lastError : '';
+        document.getElementById('adsb1090Status').textContent = !s.radioId ? (s.lastError ? 'Stopped — last error: ' + s.lastError : 'Stopped')
+          : s.state === 'running' ? 'Running'
+          : s.state === 'starting' ? 'Starting...'
+          : s.state === 'retrying' ? 'Not receiving, retrying' + err
+          : s.state === 'waiting' ? 'No data from the radio (unplugged?) — waiting for Radio Control to get it back'
+          : 'Running' + err;
         document.getElementById('adsbStaleInput').value = s.staleSeconds;
-        if (typeof s.staleSeconds === 'number') STALE_PRUNE_MS = s.staleSeconds * 1000 + 30000; // 30s buffer for poll-interval slop
         server1090 = s.radioId || null;
         refreshRadioSelects();
       }).catch(function () {});
