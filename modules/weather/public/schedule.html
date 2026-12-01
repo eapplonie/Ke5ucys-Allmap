@@ -14,7 +14,10 @@
   td, th { border: 1px solid var(--border); padding: 3px 10px; text-align: left; font-size: 12px; white-space: nowrap; }
   th { background: var(--panel); color: var(--dim); font-weight: normal; }
   td.t { font-family: Consolas, monospace; }
-  tr.next td { background: #1d3a2a; }
+  tr.next td { box-shadow: inset 0 1px 0 #4ab3ff, inset 0 -1px 0 #4ab3ff; }
+  tr.active td { background: #1d4a2a; color: #b9ffd2; }
+  tr.soon td { background: #4a3a12; color: #ffe08a; }
+  .key { display: inline-block; padding: 1px 8px; border-radius: 3px; font-size: 11px; margin-left: 4px; }
   tr.gap td { color: var(--dim); font-style: italic; background: #131d27; }
   .now { color: #6effb0; font-family: Consolas, monospace; }
 </style>
@@ -25,6 +28,7 @@
   <select id="st"></select>
   <span class="sub">Times are UTC. Now: <span class="now" id="now"></span></span>
   <span class="sub" id="nextLine"></span>
+  <span class="sub"><span class="key" style="background:#1d4a2a;color:#b9ffd2;">probably on the air now</span><span class="key" style="background:#4a3a12;color:#ffe08a;">starts within 15 min</span></span>
 </div>
 <div id="freqs"></div>
 <div id="tbl"></div>
@@ -52,16 +56,27 @@
     var rows = [];
     s.items.forEach(function (it) { it.times.forEach(function (t) { rows.push({ t: t, it: it }); }); });
     rows.sort(function (a, b) { return mins(a.t) - mins(b.t); });
-    var n = nowMins(), next = rows.find(function (r) { return mins(r.t) >= n; }) || rows[0];
+    var n = nowMins(), next = rows.find(function (r) { return mins(r.t) > n; }) || rows[0];
+    var SOON = 15, MAXLEN = 15;   // a chart takes about 10-13 minutes
+    // on the air: started, and the next chart hasn't (a chart lasts until the next one, at most 15 min)
+    function state(r, i) {
+      var start = mins(r.t), after = rows[(i + 1) % rows.length];
+      var ago = (n - start + 1440) % 1440, until = (start - n + 1440) % 1440;
+      var len = Math.min(MAXLEN, ((mins(after.t) - start + 1440) % 1440) || MAXLEN);
+      if (ago < len) return 'active';
+      if (until > 0 && until <= SOON) return 'soon';
+      return '';
+    }
     var html = '<table><tr><th>Start (UTC)</th><th>Chart</th><th>LPM / IOC</th><th>Valid</th><th>Map area</th></tr>';
     rows.forEach(function (r, i) {
       if (i > 0 && mins(r.t) - mins(rows[i - 1].t) > 45) html += '<tr class="gap"><td colspan="5">nothing sent for ' + Math.round((mins(r.t) - mins(rows[i - 1].t)) / 60 * 10) / 10 + ' hours</td></tr>';
-      html += '<tr' + (r === next ? ' class="next"' : '') + '><td class="t">' + r.t + '</td><td>' + esc(r.it.title) + '</td><td>' + (r.it.rpm ? r.it.rpm + ' / ' + r.it.ioc : '') + '</td><td>' + esc(r.it.valid || '') + '</td><td>' + esc(areaText(s, r.it.area)) + '</td></tr>';
+      var cls = [state(r, i), r === next ? 'next' : ''].filter(Boolean).join(' ');
+      html += '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td class="t">' + r.t + '</td><td>' + esc(r.it.title) + '</td><td>' + (r.it.rpm ? r.it.rpm + ' / ' + r.it.ioc : '') + '</td><td>' + esc(r.it.valid || '') + '</td><td>' + esc(areaText(s, r.it.area)) + '</td></tr>';
     });
     document.getElementById('tbl').innerHTML = html + '</table>';
     var wait = (mins(next.t) - n + 1440) % 1440;
     document.getElementById('nextLine').textContent = 'Next: ' + next.t + 'Z ' + next.it.title + ' (in ' + (wait >= 60 ? Math.floor(wait / 60) + ' h ' : '') + (wait % 60) + ' min)';
-    document.getElementById('foot').textContent = 'From the NWS schedule file ' + (s.file || '') + ' (tgftp.nws.noaa.gov/fax/). The highlighted row is the next chart.';
+    document.getElementById('foot').textContent = 'From the NWS schedule file ' + (s.file || '') + ' (tgftp.nws.noaa.gov/fax/). Green: started and probably still being sent (until the next chart starts, at most 15 min). Yellow: starts within 15 minutes. Blue lines: the next chart to start.';
   }
   function tick() { var d = new Date(); document.getElementById('now').textContent = d.toISOString().slice(11, 16) + 'Z'; }
   fetch(API + '/fax/schedules').then(function (r) { return r.json(); }).then(function (d) {

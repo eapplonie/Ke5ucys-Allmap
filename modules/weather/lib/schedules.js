@@ -39,7 +39,7 @@ function parse(text) {
     if (inFreqs && line.trim() && !/kHz/i.test(line)) inFreqs = false;
     if ((m = /^(\d{4}|-{4})\/(\d{4}|-{4})\s+(.*)$/.exec(line))) {
       const rest = m[3];
-      const r = /^(.*?)\s{2,}(\d{2,3})\/(\d{3})(?:\s+(\S+))?(?:\s+(\S+))?\s*$/.exec(rest);
+      const r = /^(.*?)\s+(\d{2,3})\/(\d{3})(?:\s+(\S+))?(?:\s+(\S+))?\s*$/.exec(rest);   // RPM/IOC is 3-digit/3-digit; valid times (00/12) aren't
       const item = { times: [m[1], m[2]].filter((t) => /^\d{4}$/.test(t)), title: (r ? r[1] : rest).trim() };
       if (r) { item.rpm = +r[2]; item.ioc = +r[3]; if (r[4]) item.valid = r[4]; if (r[5]) item.area = r[5]; }
       out.items.push(item);
