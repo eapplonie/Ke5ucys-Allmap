@@ -237,7 +237,8 @@
   $('wxAprsShow').addEventListener('change', function (e) { put({ aprs: { show: e.target.checked } }).then(drawAprs); });
   $('wxAprsLabels').addEventListener('change', function (e) { put({ aprs: { labels: e.target.checked } }).then(drawAprs); });
   $('wxAprsAge').addEventListener('change', function (e) { put({ aprs: { maxAgeMin: +e.target.value } }).then(pollAprs); });
-  $('wxOpenViewer').addEventListener('click', function () { window.open('/modules/weather/viewer.html', '_blank'); });
+  $('wxHfViewer').addEventListener('click', function () { window.open('/modules/weather/viewer.html', '_blank'); });
+  $('wxSatViewer').addEventListener('click', function () { window.open('/modules/weather/viewer.html', '_blank'); });
 
   // ------------------------------------------------------------ status
   function setStatus(text, cls) { var el = $('wxHfStatus'); el.textContent = text; el.className = 'wxStatus' + (cls ? ' ' + cls : ''); }
@@ -287,18 +288,27 @@
     }).catch(function () { setStatus('server unreachable', 'bad'); });
   }
 
-  // ------------------------------------------------------------ received list
-  var lastProducts = null;
+  // ------------------------------------------------------------ received lists
+  // each in the section it came from: charts + HF text under HF, satellite
+  // pictures under Satellites
+  var lastProducts = {};
   function pollProducts() {
     api('GET', '/products').then(function (p) {
-      var items = p.images.map(function (im) { return { t: im.ended, im: im }; })
-        .concat(p.bulletins.map(function (b) { return { t: b.ended, b: b }; }))
-        .sort(function (a, b) { return b.t - a.t; }).slice(0, 6);
+      var sat = p.images.filter(function (im) { return im.kind === 'meteor'; }).map(function (im) { return { t: im.ended, im: im }; });
+      var hfItems = p.images.filter(function (im) { return im.kind !== 'meteor'; }).map(function (im) { return { t: im.ended, im: im }; })
+        .concat(p.bulletins.map(function (b) { return { t: b.ended, b: b }; }));
+      var byTime = function (a, b) { return b.t - a.t; };
+      fillRecent('wxHfRecent', hfItems.sort(byTime).slice(0, 5), 'No charts or text yet');
+      fillRecent('wxSatRecent', sat.sort(byTime).slice(0, 4), 'No pictures yet');
+    }).catch(function () {});
+  }
+  function fillRecent(boxId, items, none) {
+    {
       var key = items.map(function (x) { return (x.im || x.b).id; }).join(',');
-      if (key === lastProducts) { return; }
-      lastProducts = key;
-      var box = $('wxRecent');
-      if (!items.length) { box.innerHTML = '<div class="wxNone">Nothing received yet</div>'; return; }
+      if (key === lastProducts[boxId]) { return; }
+      lastProducts[boxId] = key;
+      var box = $(boxId);
+      if (!items.length) { box.innerHTML = '<div class="wxNone">' + none + '</div>'; return; }
       box.innerHTML = '';
       items.forEach(function (x) {
         var row = document.createElement('div');
@@ -315,7 +325,7 @@
         }
         box.appendChild(row);
       });
-    }).catch(function () {});
+    }
   }
 
   // ------------------------------------------------------------ map

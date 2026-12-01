@@ -91,6 +91,9 @@
     <div class="wxMeter tip" title="Audio level going into the decoder"><div id="wxHfMeter"></div></div>
     <img id="wxFaxLive" class="wxLive" alt="">
     <pre id="wxHfText" class="wxText" style="display:none;"></pre>
+    <div class="wxLbl tip tipEnd" title="The newest charts and text messages received here. Hover a chart to see its area on the map (schedule charts only); click one to open it.">Received</div>
+    <div id="wxHfRecent"></div>
+    <button id="wxHfViewer" class="wxBtn tip" style="width:100%; margin-bottom:6px;" title="All received charts and text messages, in a new tab">All charts and text...</button>
 
     </div>
     <div data-sec="fisb" class="wxSec tip tipEnd" title="FIS-B: weather the FAA's ground stations broadcast on 978 MHz (UAT) - radar, METARs, TAFs, PIREPs, winds aloft and more. Heard near airports / within line of sight of a ground station. Needs an RTL-SDR on 978 MHz.">FIS-B (978 MHz)</div>
@@ -134,6 +137,9 @@
       <button id="wxSatRecNow" class="wxBtn tip" title="Record the first ticked satellite now, for 12 minutes - for testing the antenna and radio">Record now</button>
       <button id="wxSatStop" class="wxBtn tip" title="Stop the recording now and save what was received">Stop</button>
     </div>
+    <div class="wxLbl tip tipEnd" title="The newest satellite pictures. Hover one to see its pass track on the map; click it to open it.">Received</div>
+    <div id="wxSatRecent"></div>
+    <button id="wxSatViewer" class="wxBtn tip" style="width:100%; margin-bottom:6px;" title="All received satellite pictures (and charts), in a new tab">All pictures...</button>
 
     </div>
     <div data-sec="aprs" class="wxSec tip tipEnd" title="Weather stations heard on APRS - read from the APRS module (it has to be running)">APRS weather</div>
@@ -144,11 +150,6 @@
     <select id="wxAprsAge"><option value="30">30 minutes</option><option value="60">1 hour</option><option value="120">2 hours</option><option value="360">6 hours</option><option value="1440">24 hours</option></select>
     <div id="wxAprsStatus" class="wxNone"></div>
 
-    </div>
-    <div data-sec="recv" class="wxSec tip tipEnd" title="The newest charts and text messages. Hover a chart to see its area on the map (schedule charts only); click to open it.">Received</div>
-    <div class="wxBody" data-body="recv">
-    <div id="wxRecent"></div>
-    <button id="wxOpenViewer" class="wxBtn tip" style="width:100%;" title="All received charts and text messages, in a new tab">All charts and text...</button>
     </div>
   </div>
 </div>
