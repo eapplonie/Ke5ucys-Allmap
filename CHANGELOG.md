@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Map popups with no colors of their own (the aircraft popup) were white text on white since 0.3.0: the dark color scheme for input boxes was set for the whole page instead of just the panels. Now panels only.
+
 ## 0.3.1 (2026-11-30)
 
 - ADS-B (Windows): works on a fresh install. The bundled dump1090 refused to start without its route files (routes.bin, airports.bin in %TEMP%\dump1090\standing-data\results), which only existed on machines that had them from before. They now ship with Allmap and are put in place when missing.

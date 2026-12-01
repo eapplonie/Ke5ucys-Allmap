@@ -5,7 +5,11 @@
 <title>Ke5ucy's Allmap</title>
 <link href="lib/maplibre-gl.css" rel="stylesheet" />
 <style>
-  :root { --bg:#0b1622; --panel:#16222f; --border:#3a5a78; --text:#cde; --dim:#8fa8bd; --accent:#66ccff; color-scheme: dark; }
+  :root { --bg:#0b1622; --panel:#16222f; --border:#3a5a78; --text:#cde; --dim:#8fa8bd; --accent:#66ccff; }
+  /* Dark built-in controls (checkboxes, number spinners, scrollbars) inside panels only. Not page-wide:
+     that also turns the default text white, and popups with no colors of their own (e.g. an aircraft's
+     on the map) became white text on their white background. */
+  .floatPanel { color-scheme: dark; }
   /* checkboxes/radios/sliders in the accent color (color-scheme draws their unchecked state dark) */
   .floatPanel input[type="checkbox"], .floatPanel input[type="radio"], .floatPanel input[type="range"] { accent-color: var(--accent); }
   html, body, #map { margin: 0; padding: 0; height: 100%; width: 100%; }
