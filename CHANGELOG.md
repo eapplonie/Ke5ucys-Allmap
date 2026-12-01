@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.2 (2026-11-30)
 
 - Map popups with no colors of their own (the aircraft popup) were white text on white since 0.3.0: the dark color scheme for input boxes was set for the whole page instead of just the panels. Now panels only.
 
