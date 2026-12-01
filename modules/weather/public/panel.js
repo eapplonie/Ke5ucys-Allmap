@@ -222,6 +222,10 @@
   $('wxRttyShift').addEventListener('change', function (e) { putHf({ rttyShift: +e.target.value }); });
   $('wxRttyRev').addEventListener('change', function (e) { putHf({ rttyReverse: e.target.checked }); });
   $('wxFaxStart').addEventListener('click', function () { api('POST', '/fax/start').catch(function (e) { setStatus(e.message, 'bad'); }); });
+  $('wxFaxSched').addEventListener('click', function () {
+    var st = settings && settings.hf.station && schedules[settings.hf.station] ? settings.hf.station : 'NMC';
+    window.open('/modules/weather/schedule.html?station=' + encodeURIComponent(st), 'wxSchedule', 'width=900,height=800');
+  });
   $('wxFaxStop').addEventListener('click', function () { api('POST', '/fax/stop').catch(function (e) { setStatus(e.message, 'bad'); }); });
   function putFisb(patch) { return put({ fisb: patch }); }
   $('wxFisbOn').addEventListener('change', function (e) { putFisb({ enabled: e.target.checked }); });

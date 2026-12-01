@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Radiofax schedule</title>
+<style>
+  :root { --bg: #0f1923; --panel: #16222f; --border: #2a3d52; --text: #cde; --dim: #8fa8bd; --accent: #4ab3ff; color-scheme: dark; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 13px system-ui, sans-serif; padding: 12px 16px; }
+  h1 { font-size: 16px; color: var(--accent); margin: 0 0 8px; }
+  .bar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+  select { background: var(--panel); color: var(--text); border: 1px solid var(--border); padding: 3px 6px; font-size: 13px; }
+  .sub { color: var(--dim); font-size: 12px; }
+  table { border-collapse: collapse; margin-bottom: 14px; }
+  td, th { border: 1px solid var(--border); padding: 3px 10px; text-align: left; font-size: 12px; white-space: nowrap; }
+  th { background: var(--panel); color: var(--dim); font-weight: normal; }
+  td.t { font-family: Consolas, monospace; }
+  tr.next td { background: #1d3a2a; }
+  tr.gap td { color: var(--dim); font-style: italic; background: #131d27; }
+  .now { color: #6effb0; font-family: Consolas, monospace; }
+</style>
+</head>
+<body>
+<h1>Radiofax broadcast schedule</h1>
+<div class="bar">
+  <select id="st"></select>
+  <span class="sub">Times are UTC. Now: <span class="now" id="now"></span></span>
+  <span class="sub" id="nextLine"></span>
+</div>
+<div id="freqs"></div>
+<div id="tbl"></div>
+<div class="sub" id="foot"></div>
+<script>
+(function () {
+  var API = '/api/modules/weather';
+  var data = {};
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function mins(t) { return +t.slice(0, 2) * 60 + +t.slice(2); }
+  function nowMins() { var d = new Date(); return d.getUTCHours() * 60 + d.getUTCMinutes(); }
+  function areaText(s, id) {
+    var a = s.areas[id];
+    if (!a) return id || '';
+    var lat = function (v) { return Math.abs(v) + (v < 0 ? 'S' : 'N'); };
+    var lon = function (v) { v = ((v + 540) % 360) - 180; return Math.abs(v) + (v < 0 ? 'W' : 'E'); };
+    return id + ': ' + lat(a.south) + '-' + lat(a.north) + ', ' + lon(a.west) + ' to ' + lon(a.east);
+  }
+  function render() {
+    var call = document.getElementById('st').value, s = data[call];
+    if (!s) return;
+    document.getElementById('freqs').innerHTML = '<table><tr><th>Frequency (assigned)</th><th>USB dial</th><th>On the air</th></tr>' +
+      s.freqs.map(function (f) { return '<tr><td>' + f.khz + ' kHz</td><td>' + (f.dialHz / 1000).toFixed(1) + ' kHz</td><td>' + esc(f.times.toLowerCase()) + '</td></tr>'; }).join('') + '</table>';
+    // every broadcast, both daily cycles, in time order
+    var rows = [];
+    s.items.forEach(function (it) { it.times.forEach(function (t) { rows.push({ t: t, it: it }); }); });
+    rows.sort(function (a, b) { return mins(a.t) - mins(b.t); });
+    var n = nowMins(), next = rows.find(function (r) { return mins(r.t) >= n; }) || rows[0];
+    var html = '<table><tr><th>Start (UTC)</th><th>Chart</th><th>LPM / IOC</th><th>Valid</th><th>Map area</th></tr>';
+    rows.forEach(function (r, i) {
+      if (i > 0 && mins(r.t) - mins(rows[i - 1].t) > 45) html += '<tr class="gap"><td colspan="5">nothing sent for ' + Math.round((mins(r.t) - mins(rows[i - 1].t)) / 60 * 10) / 10 + ' hours</td></tr>';
+      html += '<tr' + (r === next ? ' class="next"' : '') + '><td class="t">' + r.t + '</td><td>' + esc(r.it.title) + '</td><td>' + (r.it.rpm ? r.it.rpm + ' / ' + r.it.ioc : '') + '</td><td>' + esc(r.it.valid || '') + '</td><td>' + esc(areaText(s, r.it.area)) + '</td></tr>';
+    });
+    document.getElementById('tbl').innerHTML = html + '</table>';
+    var wait = (mins(next.t) - n + 1440) % 1440;
+    document.getElementById('nextLine').textContent = 'Next: ' + next.t + 'Z ' + next.it.title + ' (in ' + (wait >= 60 ? Math.floor(wait / 60) + ' h ' : '') + (wait % 60) + ' min)';
+    document.getElementById('foot').textContent = 'From the NWS schedule file ' + (s.file || '') + ' (tgftp.nws.noaa.gov/fax/). The highlighted row is the next chart.';
+  }
+  function tick() { var d = new Date(); document.getElementById('now').textContent = d.toISOString().slice(11, 16) + 'Z'; }
+  fetch(API + '/fax/schedules').then(function (r) { return r.json(); }).then(function (d) {
+    data = d;
+    var sel = document.getElementById('st');
+    sel.innerHTML = Object.keys(d).map(function (c) { return '<option value="' + esc(c) + '">' + esc(c + ' - ' + d[c].name) + '</option>'; }).join('');
+    var want = (/[?&]station=([A-Z0-9]+)/.exec(location.search) || [])[1];
+    if (want && d[want]) sel.value = want;
+    sel.onchange = render;
+    tick(); render();
+    setInterval(function () { tick(); render(); }, 30000);
+  });
+})();
+</script>
+</body>
+</html>
