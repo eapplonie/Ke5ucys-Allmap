@@ -21,11 +21,9 @@
     return Promise.all([api('GET', '/radios').catch(function () { return []; }), api('GET', '/audio-devices').catch(function () { return { in: [], out: [] }; })]).then(function (r) {
       var radios = r[0], dev = r[1];
       var ro = '<option value="">- VOX / no PTT -</option>' + radios.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.name) + '</option>'; }).join('');
-      ['wlPkRadio', 'wlArRadio', 'wlVaRadio'].forEach(function (id) { $(id).innerHTML = ro; });
-      $('wlPkIn').innerHTML = '<option value="">- audio in -</option>' + (dev.in || []).map(function (x) { return '<option value="' + esc(x.name) + '">' + esc(x.name) + '</option>'; }).join('');
-      $('wlPkOut').innerHTML = '<option value="">- audio out -</option>' + (dev.out || []).map(function (x) { return '<option value="' + esc(x.name) + '">' + esc(x.name) + '</option>'; }).join('');
-      $('wlArIn').innerHTML = '<option value="">- ARDOP audio in (empty: ARDOP program at host / port) -</option>' + (dev.in || []).map(function (x) { return '<option value="' + esc(x.name) + '">' + esc(x.name) + '</option>'; }).join('');
-      $('wlArOut').innerHTML = '<option value="">- ARDOP audio out -</option>' + (dev.out || []).map(function (x) { return '<option value="' + esc(x.name) + '">' + esc(x.name) + '</option>'; }).join('');
+      $('wlRadio').innerHTML = ro;
+      $('wlIn').innerHTML = '<option value="">- audio in -</option>' + (dev.in || []).map(function (x) { return '<option value="' + esc(x.name) + '">' + esc(x.name) + '</option>'; }).join('');
+      $('wlOut').innerHTML = '<option value="">- audio out -</option>' + (dev.out || []).map(function (x) { return '<option value="' + esc(x.name) + '">' + esc(x.name) + '</option>'; }).join('');
       render();
     });
   }
@@ -36,23 +34,17 @@
     $('wlPass').placeholder = s.hasPassword ? '(set - type to change)' : '(not set)';
     $('wlGps').checked = !!s.useGps;
     showGrid();
-    $('wlPkRadio').value = s.packet.radioId; $('wlPkIn').value = s.packet.audioIn; $('wlPkOut').value = s.packet.audioOut;
+    $('wlRadio').value = s.radio.radioId; $('wlIn').value = s.radio.audioIn; $('wlOut').value = s.radio.audioOut;
     if (editing !== 'wlPkLevel') $('wlPkLevel').value = s.packet.txLevel;
     if (editing !== 'wlPk48Level') $('wlPk48Level').value = s.packet.txLevel4800 == null ? 50 : s.packet.txLevel4800;
     if (editing !== 'wlPk96Level') $('wlPk96Level').value = s.packet.txLevel9600 == null ? 50 : s.packet.txLevel9600;
     if (editing !== 'wlPkDelay') $('wlPkDelay').value = s.packet.txDelayMs;
     if (editing !== 'wlKissHost') $('wlKissHost').value = s.kiss.host;
     if (editing !== 'wlKissPort') $('wlKissPort').value = s.kiss.port;
-    if (editing !== 'wlArHost') $('wlArHost').value = s.ardop.host;
-    if (editing !== 'wlArPort') $('wlArPort').value = s.ardop.port;
-    $('wlArIn').value = s.ardop.audioIn || ''; $('wlArOut').value = s.ardop.audioOut || '';
     if (editing !== 'wlArLevel') $('wlArLevel').value = s.ardop.txLevel == null ? 100 : s.ardop.txLevel;
-    var arOwn = !!(s.ardop.audioIn && s.ardop.audioOut);
-    $('wlArHost').disabled = arOwn; $('wlArPort').placeholder = arOwn ? 'port (8515) - built-in ARDOP' : 'port (8515)';
-    $('wlArRadio').value = s.ardop.radioId; $('wlArBw').value = s.ardop.bandwidth || '500MAX';
+    $('wlArBw').value = s.ardop.bandwidth || '500MAX';
     if (editing !== 'wlVaHost') $('wlVaHost').value = s.vara.host;
     if (editing !== 'wlVaPort') $('wlVaPort').value = s.vara.port;
-    $('wlVaRadio').value = s.vara.radioId;
     var col = (s.ui && s.ui.collapsed) || {};
     Array.prototype.forEach.call(document.querySelectorAll('#winlinkPanel [data-sec]'), function (h) {
       var k = h.getAttribute('data-sec'), shut = !!col[k];
@@ -92,21 +84,20 @@
     }
   }
   function track(id) { $(id).addEventListener('focus', function () { editing = id; }); $(id).addEventListener('blur', function () { if (editing === id) editing = null; }); }
-  ['wlCall', 'wlGrid', 'wlPkLevel', 'wlPk96Level', 'wlPkDelay', 'wlArLevel', 'wlKissHost', 'wlKissPort', 'wlArHost', 'wlArPort', 'wlVaHost', 'wlVaPort'].forEach(track);
+  ['wlCall', 'wlGrid', 'wlPkLevel', 'wlPk96Level', 'wlPkDelay', 'wlArLevel', 'wlKissHost', 'wlKissPort', 'wlVaHost', 'wlVaPort'].forEach(track);
   $('wlCall').addEventListener('change', function (e) { editing = null; put({ mycall: e.target.value }); });
   $('wlPass').addEventListener('change', function (e) { var v = e.target.value; e.target.value = ''; if (v) put({ password: v }).then(function () { note('Password saved'); }); });
   $('wlGps').addEventListener('change', function (e) { put({ useGps: e.target.checked }); });
   $('wlGrid').addEventListener('change', function (e) { editing = null; put({ grid: e.target.value }); });
   var bind = function (id, key, field, conv) { $(id).addEventListener('change', function (e) { editing = null; var o = {}; o[key] = {}; o[key][field] = conv ? conv(e.target) : e.target.value; put(o); }); };
-  bind('wlPkRadio', 'packet', 'radioId'); bind('wlPkIn', 'packet', 'audioIn'); bind('wlPkOut', 'packet', 'audioOut');
+  bind('wlRadio', 'radio', 'radioId'); bind('wlIn', 'radio', 'audioIn'); bind('wlOut', 'radio', 'audioOut');
   bind('wlPkLevel', 'packet', 'txLevel', function (t) { return +t.value; }); bind('wlPkDelay', 'packet', 'txDelayMs', function (t) { return +t.value; });
   bind('wlPk48Level', 'packet', 'txLevel4800', function (t) { return +t.value; });
   bind('wlPk96Level', 'packet', 'txLevel9600', function (t) { return +t.value; });
   bind('wlKissHost', 'kiss', 'host'); bind('wlKissPort', 'kiss', 'port', function (t) { return +t.value; });
-  bind('wlArIn', 'ardop', 'audioIn'); bind('wlArOut', 'ardop', 'audioOut');
   bind('wlArLevel', 'ardop', 'txLevel', function (t) { return +t.value; });
-  bind('wlArHost', 'ardop', 'host'); bind('wlArPort', 'ardop', 'port', function (t) { return +t.value; }); bind('wlArRadio', 'ardop', 'radioId'); bind('wlArBw', 'ardop', 'bandwidth');
-  bind('wlVaHost', 'vara', 'host'); bind('wlVaPort', 'vara', 'port', function (t) { return +t.value; }); bind('wlVaRadio', 'vara', 'radioId');
+  bind('wlArBw', 'ardop', 'bandwidth');
+  bind('wlVaHost', 'vara', 'host'); bind('wlVaPort', 'vara', 'port', function (t) { return +t.value; });
   Array.prototype.forEach.call(document.querySelectorAll('#winlinkPanel [data-sec]'), function (h) {
     h.addEventListener('click', function () { var o = {}; o[h.getAttribute('data-sec')] = !h.classList.contains('shut'); put({ ui: { collapsed: o } }); });
   });

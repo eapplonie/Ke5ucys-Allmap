@@ -82,12 +82,13 @@
 
     <div data-sec="setup" class="wlSec" title="How each mode reaches the radio">Radio setup</div>
     <div class="wlBody" data-body="setup">
-      <div class="wlLbl" title="Packet with this computer's own modem: the radio's audio both ways through a sound card (e.g. a DigiRig), PTT through Radio Control">Packet (built-in modem)</div>
-      <select id="wlPkRadio" title="The radio that transmits (PTT); with CAT it is tuned to the gateway when you connect. VOX: no PTT line."></select>
+      <div class="wlLbl" title="The radio every mode uses: tuned by CAT when you connect, keyed (PTT) through Radio Control">Radio</div>
+      <select id="wlRadio" title="The radio: with CAT it is tuned to the gateway when you connect; keyed (PTT) through Radio Control. VOX: no PTT line."></select>
       <div class="wlRow2">
-        <div><select id="wlPkIn" title="Sound card the radio's audio comes in on"></select></div>
-        <div><select id="wlPkOut" title="Sound card that feeds audio into the radio"></select></div>
+        <div><select id="wlIn" title="The radio's sound card - audio from the radio (packet and ARDOP)"></select></div>
+        <div><select id="wlOut" title="The radio's sound card - audio into the radio (packet and ARDOP)"></select></div>
       </div>
+      <div class="wlLbl" title="Packet with Ke5ucy's Allmap's own modem, on the radio's sound card">Packet (built-in modem)</div>
       <div class="wlRow2">
         <div><div class="wlLbl" title="Transmit audio level for Packet 1200">TX level 1200 %</div><input type="number" id="wlPkLevel" min="1" max="100"></div>
         <div><div class="wlLbl" title="Transmit audio level for Packet 9600 (the radio's 9600 data input)">TX level 9600 %</div><input type="number" id="wlPk96Level" min="1" max="100"></div>
@@ -98,23 +99,13 @@
       </div>
       <div class="wlLbl" title="A KISS TNC on the network: Dire Wolf (port 8001), or a hardware TNC with a TCP port">Packet (KISS TNC)</div>
       <div class="wlRow2"><div><input type="text" id="wlKissHost" placeholder="host"></div><div><input type="number" id="wlKissPort" placeholder="port"></div></div>
-      <div class="wlLbl" title="ARDOP, the HF modem. Pick the radio's sound cards and Ke5ucy's Allmap runs ARDOP itself (built in) for each connection. Leave them empty to use an ARDOP program already running at the host / port below. PTT: when ARDOP asks, the radio picked here is keyed through Radio Control.">ARDOP</div>
-      <div class="wlRow2">
-        <div><select id="wlArIn" title="Built-in ARDOP: the sound card the radio's audio comes in on. Empty: an ARDOP program already running at host / port."></select></div>
-        <div><select id="wlArOut" title="Built-in ARDOP: the sound card that feeds audio into the radio"></select></div>
-      </div>
+      <div class="wlLbl" title="ARDOP, the HF modem, built into Ke5ucy's Allmap: it runs on the radio's sound card for each connection and keys the radio above when it transmits">ARDOP</div>
       <div class="wlRow2">
         <div><div class="wlLbl" title="ARDOP transmit audio level (its drive level), 1-100 %">TX level %</div><input type="number" id="wlArLevel" min="1" max="100"></div>
-        <div></div>
+        <div><div class="wlLbl" title="ARDOP bandwidth: wider is faster; 500 suits most gateways">Bandwidth</div><select id="wlArBw"><option value="200MAX">200 Hz</option><option value="500MAX">500 Hz</option><option value="1000MAX">1000 Hz</option><option value="2000MAX">2000 Hz</option></select></div>
       </div>
-      <div class="wlRow2"><div><input type="text" id="wlArHost" placeholder="host" title="An ARDOP program already running (when no sound cards are picked above): its computer"></div><div><input type="number" id="wlArPort" placeholder="port (8515)" title="ARDOP's command port (data port = this + 1)"></div></div>
-      <div class="wlRow2">
-        <div><select id="wlArRadio" title="The radio ARDOP keys (PTT) and tunes (CAT)"></select></div>
-        <div><select id="wlArBw" title="ARDOP bandwidth: wider is faster; 500 suits most gateways"><option value="200MAX">200 Hz</option><option value="500MAX">500 Hz</option><option value="1000MAX">1000 Hz</option><option value="2000MAX">2000 Hz</option></select></div>
-      </div>
-      <div class="wlLbl" title="The VARA HF or VARA FM program (on this computer or the network). PTT: when it asks, the radio picked here is keyed through Radio Control.">VARA</div>
+      <div class="wlLbl" title="The VARA HF or VARA FM program (on this computer or the network), with the radio's sound card picked in it. PTT: when it asks, the radio above is keyed through Radio Control.">VARA</div>
       <div class="wlRow2"><div><input type="text" id="wlVaHost" placeholder="host"></div><div><input type="number" id="wlVaPort" placeholder="port (8300)"></div></div>
-      <select id="wlVaRadio" title="The radio VARA keys (PTT) and tunes (CAT)"></select>
     </div>
   </div>
 </div>

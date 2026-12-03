@@ -29,12 +29,14 @@ const log = (type, msg) => moduleslog.log(ID, type, msg);
 
 const DEFAULTS = {
   mycall: '', password: '', useGps: true, grid: '',
-  packet: { radioId: '', audioIn: '', audioOut: '', txLevel: 50, txLevel4800: 50, txLevel9600: 50, txDelayMs: 300 },
+  // the one radio every mode uses: tuned by CAT, keyed (PTT) through Radio Control (empty = VOX),
+  // its sound cards for the built-in packet modem and the built-in ARDOP
+  radio: { radioId: '', audioIn: '', audioOut: '' },
+  packet: { txLevel: 50, txLevel4800: 50, txLevel9600: 50, txDelayMs: 300 },
   kiss: { host: '127.0.0.1', port: 8001 },
-  // ardop audioIn / audioOut set: Ke5ucy's Allmap runs its own ARDOP (lib/ardoprun.js) on those
-  // sound cards for each connection; empty: an ARDOP program already running at host:port
-  ardop: { host: '127.0.0.1', port: 8515, bandwidth: '500MAX', radioId: '', audioIn: '', audioOut: '', txLevel: 100 },
-  vara: { host: '127.0.0.1', port: 8300, bandwidth: '', radioId: '' },
+  // ARDOP: always Ke5ucy's Allmap's own (lib/ardoprun.js), started for each connection; port = its command port
+  ardop: { port: 8515, bandwidth: '500MAX', txLevel: 100 },
+  vara: { host: '127.0.0.1', port: 8300, bandwidth: '' },
   gateways: [],                 // { id, call, transport, freqKHz, via, note }
   nearMiles: { vhf: 50, hf: 500 },   // "Find gateways near me": how far, set in its window
   ui: { collapsed: {} }
@@ -42,6 +44,13 @@ const DEFAULTS = {
 function loadJson(p, fb) { try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch (_) { return fb; } }
 function merge(base, add) { const out = Object.assign({}, base); for (const [k, v] of Object.entries(add || {})) out[k] = v && typeof v === 'object' && !Array.isArray(v) && base[k] && typeof base[k] === 'object' ? merge(base[k], v) : v; return out; }
 let settings = merge(DEFAULTS, loadJson(SETTINGS_PATH, {}));
+// settings from before the one Radio setup: radio and sound cards were kept per mode - take the
+// first mode that had them
+if (!settings.radio.radioId && !settings.radio.audioIn && !settings.radio.audioOut) {
+  const old = ['packet', 'ardop', 'vara'].map((k) => settings[k] || {}).find((c) => c.radioId || c.audioIn || c.audioOut);
+  if (old) settings.radio = { radioId: old.radioId || '', audioIn: old.audioIn || '', audioOut: old.audioOut || '' };
+}
+for (const k of ['packet', 'ardop', 'vara']) for (const f of ['radioId', 'audioIn', 'audioOut', 'host', 'catTune']) if (k !== 'vara' || f !== 'host') delete settings[k][f];
 function saveSettings() { fs.writeFileSync(SETTINGS_PATH, JSON.stringify(settings, null, 2)); }
 function publicSettings() { const s = JSON.parse(JSON.stringify(settings)); s.hasPassword = !!settings.password; delete s.password; return s; }
 
@@ -168,26 +177,25 @@ async function connect(gw) {
       if (gw.transport === 'telnet') conn = await T.dialTelnet({ mycall: me, signal });
       else if (gw.transport === 'kiss') conn = await T.dialKiss({ mycall: me, target, via, host: s.kiss.host, port: +s.kiss.port, log: L, signal });
       else {
-        const c = s[gw.transport];
+        const c = s[gw.transport], R = s.radio;
         if (!c) throw new Error('unknown connection type ' + gw.transport);
         // Connect always tunes first when the radio has CAT and the gateway has a frequency
-        if (gw.freqKHz && c.radioId) {
-          const tuned = await catTune(c.radioId, gw.freqKHz * 1000, tuneModes(gw));
+        if (gw.freqKHz && R.radioId) {
+          const tuned = await catTune(R.radioId, gw.freqKHz * 1000, tuneModes(gw));
           L('info', tuned ? `Radio tuned to ${gw.freqKHz} kHz` : 'The radio has no CAT - tune it to ' + gw.freqKHz + ' kHz yourself');
         }
         stopped();
-        const pttFn = (on) => ptt(c.radioId, on);
+        const pttFn = (on) => ptt(R.radioId, on);
         if (gw.transport === 'packet') {
-          if (!c.audioIn || !c.audioOut) throw new Error('pick the sound cards for packet first');
+          if (!R.audioIn || !R.audioOut) throw new Error("pick the radio's sound cards in Radio setup first");
           const baud = +gw.baud === 9600 ? 9600 : +gw.baud === 4800 ? 4800 : 1200;
           const lvl = (k) => (c[k] == null ? 50 : c[k]);
           L('info', 'Packet ' + baud + ' baud');
-          conn = await T.dialPacket({ mycall: me, target, via, baud, audio, inDevice: c.audioIn, outDevice: c.audioOut, ptt: pttFn, txLevel: baud === 9600 ? lvl('txLevel9600') : baud === 4800 ? lvl('txLevel4800') : c.txLevel, txDelayMs: c.txDelayMs, log: L, onAirtime: (x) => { sess.airtime += x; }, signal });
+          conn = await T.dialPacket({ mycall: me, target, via, baud, audio, inDevice: R.audioIn, outDevice: R.audioOut, ptt: pttFn, txLevel: baud === 9600 ? lvl('txLevel9600') : baud === 4800 ? lvl('txLevel4800') : c.txLevel, txDelayMs: c.txDelayMs, log: L, onAirtime: (x) => { sess.airtime += x; }, signal });
         } else if (gw.transport === 'ardop') {
-          // sound cards picked: our own ARDOP, started for this connection on this computer
-          const own = !!(c.audioIn && c.audioOut);
-          if (own) { ardopProc = await ardoprun.start({ port: +c.port || 8515, audioIn: c.audioIn, audioOut: c.audioOut, log: L }); stopped(); }
-          conn = await T.dialArdop({ mycall: me, target, host: own ? '127.0.0.1' : c.host, port: +c.port, bandwidth: c.bandwidth, driveLevel: c.txLevel, ptt: pttFn, log: L, signal });
+          // our own ARDOP, started for this connection on this computer, on the radio's sound cards
+          ardopProc = await ardoprun.start({ port: +c.port || 8515, audioIn: R.audioIn, audioOut: R.audioOut, log: L }); stopped();
+          conn = await T.dialArdop({ mycall: me, target, host: '127.0.0.1', port: +c.port || 8515, bandwidth: c.bandwidth, driveLevel: c.txLevel, ptt: pttFn, log: L, signal });
         } else if (gw.transport === 'vara') conn = await T.dialVara({ mycall: me, target, host: c.host, port: +c.port, bandwidth: c.bandwidth, ptt: pttFn, log: L, signal });
       }
       if (signal.aborted) { try { await conn.close(); } catch (_) {} conn = null; throw new Error('stopped'); }
@@ -257,9 +265,10 @@ router.put('/settings', (req, res) => {
   if (b.clearPassword) settings.password = '';
   if (b.useGps !== undefined) settings.useGps = !!b.useGps;
   if (b.grid !== undefined) settings.grid = String(b.grid).replace(/[^A-Za-z0-9]/g, '').slice(0, 6);
+  if (b.radio && typeof b.radio === 'object') for (const f of ['radioId', 'audioIn', 'audioOut']) if (b.radio[f] !== undefined) settings.radio[f] = String(b.radio[f]);
   for (const k of ['packet', 'kiss', 'ardop', 'vara']) if (b[k] && typeof b[k] === 'object') {
     const c = settings[k], v = b[k];
-    for (const f of ['radioId', 'audioIn', 'audioOut', 'host', 'bandwidth']) if (v[f] !== undefined && f in c) c[f] = String(v[f]);
+    for (const f of ['host', 'bandwidth']) if (v[f] !== undefined && f in c) c[f] = String(v[f]);
     for (const f of ['port', 'txLevel', 'txLevel4800', 'txLevel9600', 'txDelayMs']) if (v[f] !== undefined && f in c) c[f] = Math.max(0, Math.min(65535, Math.round(+v[f]) || 0));
     if (k === 'ardop' && v.txLevel !== undefined) c.txLevel = Math.max(1, Math.min(100, c.txLevel));
   }

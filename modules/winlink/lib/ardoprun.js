@@ -65,7 +65,7 @@ function waitForPort(port, ms) {
 // log(kind, text): its warnings (clipping, errors) go to the connection log.
 async function start({ port, audioIn, audioOut, log }) {
   if (!available()) throw new Error('the ARDOP program is missing from this install (' + BIN + ')');
-  if (!audioIn || !audioOut) throw new Error('pick the sound cards for ARDOP in Radio setup first');
+  if (!audioIn || !audioOut) throw new Error("pick the radio's sound cards in Radio setup first");
   let inDev, outDev;
   if (process.platform === 'win32') {
     const lists = await windowsDeviceLists(port + 100);
