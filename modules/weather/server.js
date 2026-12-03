@@ -2,9 +2,9 @@
 // decoder programs):
 //   APRS weather stations  - read from the APRS module's API (not touched)
 //   HF                     - Radiofax charts, SITOR-B and NAVTEX text, RTTY text
-//                            from an RTL-SDR (rtl_tcp) or an HF rig (CAT + sound card)
+//                            from an SDR (IQ stream) or an HF rig (CAT + sound card)
 //   FIS-B (978 MHz UAT)    - NEXRAD radar, METAR / TAF / PIREP / winds aloft and
-//                            other text, from an RTL-SDR
+//                            other text, from an SDR
 //   Satellites             - Meteor-M LRPT pictures (137 MHz), recorded by itself
 //                            on each pass (orbits from CelesTrak TLEs, SGP4 here)
 // Radios come from Radio Control. A radio another module is using is busy -
@@ -38,7 +38,11 @@ const PRODUCTS_PATH = path.join(DATA_DIR, 'products.json');
 fs.mkdirSync(IMG_DIR, { recursive: true });
 const OWN = `http://localhost:${parseInt(process.env.ALLMAP_PORT, 10) || parseInt(process.argv[2], 10) || 3100}`;
 const AUDIO_RATE = 12000;          // every HF decoder runs at 12 kHz
-const SDR_RATE = 240000;           // rtl_tcp sample rate for HF
+const SDR_RATE = 240000;           // SDR sample rate for HF
+// Radio Control radio types that stream IQ (an SDR). FIS-B and satellites need
+// one; HF takes one or a rig with a sound card. Add new SDR types here.
+const SDR_TYPES = new Set(['rtl-sdr']);
+const isSdr = (r) => SDR_TYPES.has(r.type);
 const SDR_OFFSET = 25000;          // dial sits 25 kHz above the SDR's centre (keeps its DC spike out)
 const log = (type, msg) => moduleslog.log('weather', type, msg);
 
@@ -219,7 +223,7 @@ async function hfStart() {
   if (!radio) return hfStatus('setup', 'That radio is no longer in Radio Control - pick another');
   hf.radioName = radio.name;
   makeDecoders();
-  if (radio.type === 'rtl-sdr') {
+  if (isSdr(radio)) {
     if (!radio.connected || !radio.port) { hfStatus('waiting', `${radio.name} is not connected in Radio Control`); return hfRetry(10000); }
     hf.input = 'sdr';
     const centre = s.dialHz - SDR_OFFSET;
@@ -345,12 +349,12 @@ async function fisbStart() {
   fisbStop();
   const s = settings.fisb;
   if (!running || !s.enabled) return;
-  if (!s.radioId) { fisb.state = 'setup'; fisb.msg = 'Pick an RTL-SDR'; return; }
+  if (!s.radioId) { fisb.state = 'setup'; fisb.msg = 'Pick a radio'; return; }
   let rc;
   try { rc = await rcRadios(); } catch (e) { fisb.state = 'waiting'; fisb.msg = e.message; return fisbRetry(10000); }
   const radio = rc.radios.find((r) => r.id === s.radioId);
   if (!radio) { fisb.state = 'setup'; fisb.msg = 'That radio is no longer in Radio Control - pick another'; return; }
-  if (radio.type !== 'rtl-sdr') { fisb.state = 'setup'; fisb.msg = 'FIS-B needs an RTL-SDR'; return; }
+  if (!isSdr(radio)) { fisb.state = 'setup'; fisb.msg = 'FIS-B needs an SDR'; return; }
   fisb.radioName = radio.name;
   if (!radio.connected || !radio.port) { fisb.state = 'waiting'; fisb.msg = radio.name + ' is not connected in Radio Control'; return fisbRetry(10000); }
   fisb.state = 'starting'; fisb.msg = 'Opening ' + radio.name;
@@ -456,8 +460,8 @@ async function satRecord(pass, untilMs) {
   let rc;
   try { rc = await rcRadios(); } catch (e) { satStatus('waiting', e.message); return false; }
   const radio = rc.radios.find((r) => r.id === s.radioId);
-  if (!radio) { satStatus('setup', 'Pick an RTL-SDR'); return false; }
-  if (radio.type !== 'rtl-sdr') { satStatus('setup', 'Satellites need an RTL-SDR'); return false; }
+  if (!radio) { satStatus('setup', 'Pick a radio'); return false; }
+  if (!isSdr(radio)) { satStatus('setup', 'Satellites need an SDR'); return false; }
   if (!radio.connected || !radio.port) { satStatus('waiting', radio.name + ' is not connected in Radio Control'); return false; }
   const RATE = 1024000, OFFSET = 150000;
   const fHz = Math.round(pass.mhz * 1e6);
@@ -506,7 +510,7 @@ async function satTick() {
   maybeRefreshTles(false);
   if (!Object.keys(tles).length) { satStatus('setup', isOffline() ? 'No satellite orbits yet - go online once to download them' : 'Downloading satellite orbits...'); return; }
   if (!obsState.obs) { satStatus('setup', 'Need your location: a GPS fix, or set latitude / longitude'); return; }
-  if (!s.radioId) { satStatus('setup', 'Pick an RTL-SDR'); return; }
+  if (!s.radioId) { satStatus('setup', 'Pick a radio'); return; }
   const now = Date.now();
   if (satRx.pass) {
     if (now > satRx.until) { satStopRecording(true); satStatus('idle', ''); }
@@ -664,8 +668,8 @@ router.get('/status', (req, res) => {
 router.get('/radios', async (req, res) => {
   try {
     const { radios } = await rcRadios();
-    res.json(radios.filter((r) => ['rtl-sdr', 'serial', 'digirig', 'soundcard'].includes(r.type))
-      .map((r) => ({ id: r.id, name: r.name, type: r.type, connected: r.connected !== false })));
+    res.json(radios.filter((r) => isSdr(r) || ['serial', 'digirig', 'soundcard'].includes(r.type))
+      .map((r) => ({ id: r.id, name: r.name, type: r.type, sdr: isSdr(r), connected: r.connected !== false })));
   } catch (e) { res.status(503).json({ error: e.message }); }
 });
 router.get('/audio-devices', async (req, res) => {

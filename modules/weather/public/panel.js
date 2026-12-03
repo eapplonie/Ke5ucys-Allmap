@@ -59,30 +59,32 @@
   function put(patch) { return api('PUT', '/settings', patch).then(function (s) { settings = s; render(); return s; }).catch(function (e) { setStatus(e.message, 'bad'); }); }
   function putHf(patch) { return put({ hf: patch }); }
 
-  function radioType() { var r = radios.find(function (x) { return x.id === settings.hf.radioId; }); return r ? r.type : ''; }
+  function hfRadio() { return radios.find(function (x) { return x.id === settings.hf.radioId; }) || null; }
+  function radioType() { var r = hfRadio(); return r ? r.type : ''; }
+  function sdrOptions() {
+    return '<option value="">- pick a radio -</option>' + radios.filter(function (r) { return r.sdr; }).map(function (r) {
+      return '<option value="' + esc(r.id) + '">' + esc(r.name) + '</option>';
+    }).join('');
+  }
 
   function fillRadios() {
     return api('GET', '/radios').then(function (list) {
       radios = list.filter(function (r) { return r.connected; });   // only radios that can be used right now
       var sel = $('wxHfRadio'), cur = settings ? settings.hf.radioId : '';
       sel.innerHTML = '<option value="">- pick a radio -</option>' + radios.map(function (r) {
-        var kind = r.type === 'rtl-sdr' ? 'SDR' : r.type === 'soundcard' ? 'sound card' : 'rig (CAT)';
+        var kind = r.sdr ? 'SDR' : r.type === 'soundcard' ? 'sound card' : 'rig (CAT)';
         return '<option value="' + esc(r.id) + '">' + esc(r.name) + ' (' + kind + ')</option>';
       }).join('');
       sel.value = cur;
       fillFisbRadios();
       var ss = $('wxSatRadio');
-      ss.innerHTML = '<option value="">- pick an RTL-SDR -</option>' + radios.filter(function (r) { return r.type === 'rtl-sdr'; }).map(function (r) {
-        return '<option value="' + esc(r.id) + '">' + esc(r.name) + '</option>';
-      }).join('');
+      ss.innerHTML = sdrOptions();
       ss.value = settings ? settings.sat.radioId : '';
     }).catch(function (e) { $('wxHfRadio').innerHTML = '<option value="">' + esc(e.message) + '</option>'; });
   }
   function fillFisbRadios() {
     var sel = $('wxFisbRadio');
-    sel.innerHTML = '<option value="">- pick an RTL-SDR -</option>' + radios.filter(function (r) { return r.type === 'rtl-sdr'; }).map(function (r) {
-      return '<option value="' + esc(r.id) + '">' + esc(r.name) + '</option>';
-    }).join('');
+    sel.innerHTML = sdrOptions();
     sel.value = settings ? settings.fisb.radioId : '';
   }
   function fillAudio() {
@@ -140,9 +142,10 @@
     $('wxRttyBaud').value = String(h.rttyBaud);
     $('wxRttyShift').value = String(h.rttyShift);
     $('wxRttyRev').checked = !!h.rttyReverse;
-    $('wxAudioRow').style.display = t && t !== 'rtl-sdr' ? '' : 'none';
+    var sdr = !!(hfRadio() || {}).sdr;
+    $('wxAudioRow').style.display = t && !sdr ? '' : 'none';
     $('wxCatRow').style.display = t === 'serial' || t === 'digirig' ? '' : 'none';
-    $('wxSdrRow').style.display = t === 'rtl-sdr' ? '' : 'none';
+    $('wxSdrRow').style.display = sdr ? '' : 'none';
     $('wxFaxRow').style.display = h.mode === 'wefax' ? '' : 'none';
     $('wxRttyRow').style.display = h.mode === 'rtty' ? '' : 'none';
     $('wxHfText').style.display = h.mode === 'wefax' ? 'none' : '';

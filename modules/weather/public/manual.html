@@ -32,7 +32,7 @@
 <h2>HF broadcasts</h2>
 <p>Tick <em>Receive</em>, pick a radio and a mode, then a station (or type a dial frequency).</p>
 <ul>
-  <li><strong>RTL-SDR</strong>: tuned and read directly (240 kHz of spectrum, upper sideband taken out of it here). Most RTL-SDR dongles reach HF only with <em>Direct sampling</em> (usually the Q branch). A dongle behind an upconverter: direct sampling off and the converter's offset in <em>Upconverter (MHz)</em>.</li>
+  <li><strong>SDR</strong>: tuned and read directly (240 kHz of spectrum, upper sideband taken out of it here). An SDR that reaches HF only with <em>Direct sampling</em>: turn it on (usually the Q branch). An SDR behind an upconverter: direct sampling off and the converter's offset in <em>Upconverter (MHz)</em>.</li>
   <li><strong>HF rig</strong> (serial / DigiRig radio in Radio Control): with <em>Tune the radio by CAT</em> on, it's set to the dial frequency and USB through Radio Control. Its receive audio comes in on the <em>Sound card</em> you pick.</li>
   <li><strong>Sound-card radio</strong>: you tune it yourself; audio from the sound card you pick.</li>
 </ul>
@@ -50,7 +50,7 @@
 <p>Pick the station's baud rate and shift (e.g. 50 baud / 450 Hz); <em>Rev</em> swaps the tones.</p>
 
 <h2>FIS-B (978 MHz)</h2>
-<p>Needs an RTL-SDR with an antenna for 978 MHz, and a FIS-B ground station within line of sight (usually near airports). The status line shows frames per minute, ground stations heard, reports stored and radar blocks.</p>
+<p>Needs an SDR with an antenna for 978 MHz (a transceiver's audio is too narrow for FIS-B), and a FIS-B ground station within line of sight (usually near airports). The status line shows frames per minute, ground stations heard, reports stored and radar blocks.</p>
 <ul>
   <li><strong>Radar - regional / whole U.S.</strong>: the NEXRAD radar as map overlays (regional is the detailed one around the ground station). Colors from light green (light precipitation) through yellow, orange and red to magenta (heaviest). Regional radar is dropped 20 minutes after its last update, whole-U.S. after 45.</li>
   <li><strong>METARs</strong>: airports with a METAR as dots colored by flight category - green VFR, blue MVFR (ceiling 1000-3000 ft or visibility 3-5 miles), red IFR (500-999 ft or 1 to under 3 miles), magenta LIFR (under 500 ft or under 1 mile); grey = not enough in the report to tell. Click one for its METAR and TAF. Airports are placed from Allmap's airport data.</li>
@@ -59,9 +59,9 @@
 <p>All FIS-B text reports (METAR, TAF, PIREP, WINDS and the rest, as received) are in the viewer's <em>FIS-B</em> tab. Reports are kept until they're old (METAR / PIREP 3 hours, TAF / winds 14 hours, others 12 hours), also across restarts.</p>
 
 <h2>Satellites (137 MHz)</h2>
-<p>Meteor-M weather satellites send their pictures (LRPT) on 137 MHz as they pass over - a pass lasts 10 to 15 minutes. Needs an RTL-SDR with a 137 MHz antenna (a V-dipole or QFH; the antenna matters more than anything else here) and your location.</p>
+<p>Meteor-M weather satellites send their pictures (LRPT) on 137 MHz as they pass over - a pass lasts 10 to 15 minutes. Needs an SDR with a 137 MHz antenna (a V-dipole or QFH; the antenna matters more than anything else here) and your location. A transceiver's audio is too narrow for these pictures.</p>
 <ul>
-  <li><strong>Record passes</strong>: every pass of the ticked satellites that rises at least <em>Min elevation</em> is recorded with the RTL-SDR picked, from when it rises until 30 s after it sets. During a pass that radio belongs to Weather; if another module has it, the panel says busy and keeps trying for the rest of the pass.</li>
+  <li><strong>Record passes</strong>: every pass of the ticked satellites that rises at least <em>Min elevation</em> is recorded with the SDR picked, from when it rises until 30 s after it sets. During a pass that radio belongs to Weather; if another module has it, the panel says busy and keeps trying for the rest of the pass.</li>
   <li><strong>Satellites</strong>: Meteor-M2 3 and Meteor-M2 4, each with its frequency (137.9 or 137.1 MHz - pick the one it is transmitting on). <em>Symbol rate</em>: 72k is the usual one.</li>
   <li><strong>Location</strong>: from the GPS module (live fix, else its last known position) with <em>Location from GPS</em> on - the latitude / longitude boxes then show that position and can't be typed in. With it off, or while the GPS module has no position (or isn't running), the position you type in the boxes is used.</li>
   <li><strong>Next passes</strong>: the coming passes (UTC) with highest elevation and length. Hover one to see its ground track on the map.</li>
