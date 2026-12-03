@@ -168,6 +168,14 @@
   });
   $('wlCatQ').addEventListener('input', drawCat);
   $('wlCatClose').addEventListener('click', function () { $('wlCatWin').style.display = 'none'; });
+  // pop-up windows close on a click outside them, or Escape (what's typed in them is kept)
+  var POPUPS = ['wlFindWin', 'wlCompWin', 'wlCatWin'];
+  document.addEventListener('mousedown', function (e) {
+    POPUPS.forEach(function (id) { var w = $(id); if (w.style.display === 'block' && !w.contains(e.target)) w.style.display = 'none'; });
+  }, true);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') POPUPS.forEach(function (id) { $(id).style.display = 'none'; });
+  });
 
   // status + live log
   function pollStatus() {
