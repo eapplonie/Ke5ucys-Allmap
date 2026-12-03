@@ -227,16 +227,18 @@ router.put('/settings', (req, res) => {
 });
 // ---- Winlink's gateway list (ships with the module): the nearest ones, by way
 const GW_LIST = require('./lib/gateways.json');
-// a listed mode -> how Allmap reaches it, or null (Pactor etc.: no way here)
-function wayOf(mode) {
+// a listed mode -> the finder's kind (VARA FM and VARA HF kept apart), or null (Pactor etc.: no way here)
+function kindOf(mode) {
   const m = String(mode).toLowerCase();
   if (/^packet 1200/.test(m)) return 'packet';
   if (/^packet/.test(m)) return 'kiss';                         // 9600 etc.: needs a TNC that does it
-  if (/^vara fm/.test(m)) return 'vara';
-  if (/^vara/.test(m)) return 'vara';
+  if (/^vara fm/.test(m)) return 'varafm';
+  if (/^vara/.test(m)) return 'varahf';
   if (/^ardop/.test(m)) return 'ardop';
   return null;
 }
+// the kind -> how Allmap connects (VARA FM and VARA HF both through the VARA program)
+function wayOf(kind) { return kind === 'varafm' || kind === 'varahf' ? 'vara' : kind; }
 // the list gives center frequencies; ARDOP / VARA HF / Pactor are received 1.5 kHz above the USB dial
 function dialHz(freq, mode) { return /fm/i.test(mode) || /^packet/i.test(mode) ? freq : freq - 1500; }
 function gridToLatLon(g) {
@@ -250,7 +252,7 @@ router.get('/gateway-list', async (req, res) => {
   await updateWhere().catch(() => {});
   const me = where.lat !== null ? { lat: where.lat, lon: where.lon, from: where.from } : (() => { const p = gridToLatLon(settings.grid); return p ? Object.assign(p, { from: 'grid ' + settings.grid }) : null; })();
   const want = String(req.query.way || 'all');
-  const band = String(req.query.band || 'all');          // vhf / hf / all
+  const band = String(req.query.band || 'vhf');          // vhf (VHF / UHF) or hf - never both mixed
   const D = Math.PI / 180;
   const out = [];
   for (const g of GW_LIST.gateways) {
@@ -262,11 +264,11 @@ router.get('/gateway-list', async (req, res) => {
       az = (Math.atan2(Math.sin(dLon) * Math.cos(g.a * D), Math.cos(me.lat * D) * Math.sin(g.a * D) - Math.sin(me.lat * D) * Math.cos(g.a * D) * Math.cos(dLon)) / D + 360) % 360;
     }
     for (const [freq, mode, grid, hours] of g.h) {
-      const way = wayOf(mode);
-      if (!way || (want !== 'all' && way !== want)) continue;
+      const kind = kindOf(mode);
+      if (!kind || (want !== 'all' && kind !== want)) continue;
       const vhf = freq >= 30e6;
-      if ((band === 'vhf' && !vhf) || (band === 'hf' && vhf)) continue;
-      out.push({ call: g.c, lat: g.a, lon: g.o, mode, way, centerKHz: freq / 1000, dialKHz: dialHz(freq, mode) / 1000, grid, hours, distMi: dist === null ? null : Math.round(dist), az: az === null ? null : Math.round(az) });
+      if ((band === 'hf') === vhf) continue;
+      out.push({ call: g.c, lat: g.a, lon: g.o, mode, kind, way: wayOf(kind), centerKHz: freq / 1000, dialKHz: dialHz(freq, mode) / 1000, grid, hours, distMi: dist === null ? null : Math.round(dist), az: az === null ? null : Math.round(az) });
     }
   }
   out.sort((a, b) => (a.distMi === null ? 1e9 : a.distMi) - (b.distMi === null ? 1e9 : b.distMi));

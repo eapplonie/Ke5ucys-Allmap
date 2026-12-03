@@ -103,6 +103,16 @@
   $('wlAbort').addEventListener('click', function () { api('POST', '/abort').catch(function () {}); });
   // find gateways near me (Winlink's list, shipped with the module)
   var COMPASS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+  var FIND_WAYS = {
+    vhf: [['packet', 'Packet 1200 (built-in modem)'], ['varafm', 'VARA FM'], ['kiss', 'Packet 9600 / 4800 (needs a TNC that does it)'], ['all', 'Every VHF / UHF way']],
+    hf: [['varahf', 'VARA HF'], ['ardop', 'ARDOP'], ['all', 'Every HF way']]
+  };
+  function fillFindWays() {
+    var sel = $('wlFindWay'), was = sel.value;
+    sel.innerHTML = FIND_WAYS[$('wlFindBand').value].map(function (w) { return '<option value="' + w[0] + '">' + w[1] + '</option>'; }).join('');
+    if (FIND_WAYS[$('wlFindBand').value].some(function (w) { return w[0] === was; })) sel.value = was;
+  }
+  fillFindWays();
   function findGateways() {
     api('GET', '/gateway-list?way=' + $('wlFindWay').value + '&band=' + $('wlFindBand').value + '&limit=60').then(function (d) {
       $('wlFindFrom').textContent = (d.from ? '(from ' + d.from + ')' : '(no location - set the GPS or a grid square; not sorted by distance)') + ' - list of ' + d.listDate;
@@ -123,7 +133,7 @@
   }
   $('wlFind').addEventListener('click', function () { $('wlFindWin').style.display = 'block'; findGateways(); });
   $('wlFindWay').addEventListener('change', findGateways);
-  $('wlFindBand').addEventListener('change', findGateways);
+  $('wlFindBand').addEventListener('change', function () { fillFindWays(); findGateways(); });
   $('wlFindClose').addEventListener('click', function () { $('wlFindWin').style.display = 'none'; });
   // moving: while the window is open, re-sort from wherever you are now
   setInterval(function () { if ($('wlFindWin').style.display === 'block') findGateways(); }, 30000);
