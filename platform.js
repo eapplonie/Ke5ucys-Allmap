@@ -1,4 +1,4 @@
-// Windows / Linux differences in one place. Most of Allmap is plain Node and
+// Windows / Linux differences in one place. Most of Ke5ucy's Allmap is plain Node and
 // runs the same on both; only the outside programs (rtl_tcp, dump1090/readsb,
 // dump978, the sound-card helper) and process cleanup differ.
 //

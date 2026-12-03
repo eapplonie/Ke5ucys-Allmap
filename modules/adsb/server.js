@@ -1,5 +1,5 @@
 // ADS-B module - ported from DreadMap's aircraft.js (1090MHz) + dump978.js (978MHz/UAT)
-// + online.js (adsb.lol), combined into one module per Allmap's module spec (one
+// + online.js (adsb.lol), combined into one module per Ke5ucy's Allmap's module spec (one
 // manifest, one entry router, own public/ panel+script). Real ADS-B emitter category
 // decode from the raw Mode-S feed (not an online lookup), and an adsb.lol online
 // fallback for when no SDR is heard.
@@ -402,7 +402,7 @@ async function startDump1090(id, port, isRetry, radio) {
       try { writeDump1090Cfg(radio, loc); } catch (e) { moduleslog.log('adsb', 'error', `1090MHz: could not write dump1090's settings: ${e.message}`); }
       // This dump1090 build won't start without its route database at a fixed
       // place, %TEMP%\dump1090\standing-data\results\ (routes.bin, airports.bin).
-      // Allmap ships them in bin\1090\standing-data and puts them there if missing.
+      // Ke5ucy's Allmap ships them in bin\1090\standing-data and puts them there if missing.
       try {
         const want = path.join(os.tmpdir(), 'dump1090', 'standing-data', 'results');
         for (const f of ['routes.bin', 'airports.bin']) {

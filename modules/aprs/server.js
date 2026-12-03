@@ -3,7 +3,7 @@
 //
 //   receive:  sound card (bin/aprsaudio.exe capture) -> demodulator -> AX.25
 //             -> APRS parser -> stations / packet monitor / messages / log
-//   online:   APRS-IS (lib/aprsis.js) - off while Allmap is in offline mode
+//   online:   APRS-IS (lib/aprsis.js) - off while Ke5ucy's Allmap is in offline mode
 //   transmit: AX.25 UI frame -> AFSK audio -> PTT on through Radio Control's
 //             HTTP API -> play on the chosen sound card -> PTT off.
 //             Nothing is ever sent unless "Transmit enabled" is on.

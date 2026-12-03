@@ -2,7 +2,7 @@
 // (airports.csv + airport-frequencies.csv, see data/) plus FAA's own FRQ.csv
 // for US fields (more complete per-sector frequencies). No live API calls,
 // loaded into memory once at startup. Ported from DreadMapPi's airports.js -
-// Allmap carries this as base map functionality, not a module.
+// Ke5ucy's Allmap carries this as base map functionality, not a module.
 
 const express = require('express');
 const fs = require('fs');

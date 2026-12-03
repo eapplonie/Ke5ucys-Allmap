@@ -381,7 +381,7 @@
     var is = st.is;
     $('aprsStIs').textContent = is.connected ? (is.verified ? 'connected' : 'connected (receive only)') : (settings && settings.aprsIs.enabled ? (st.offline ? 'offline mode' : is.error ? 'retrying' : 'connecting') : 'off');
     $('aprsStIs').title = is.server || is.error || '';
-    $('aprsIsNote').textContent = is.connected ? ('Server ' + (is.server || '?') + (is.verified ? ' · login verified (can send)' : ' · not verified - set a valid callsign to send')) : (is.error ? 'Last error: ' + is.error : (st.offline ? 'Allmap is in offline mode - APRS-IS stays off until you switch to online.' : ''));
+    $('aprsIsNote').textContent = is.connected ? ('Server ' + (is.server || '?') + (is.verified ? ' · login verified (can send)' : ' · not verified - set a valid callsign to send')) : (is.error ? 'Last error: ' + is.error : (st.offline ? "Ke5ucy's Allmap is in offline mode - APRS-IS stays off until you switch to online." : ''));
     $('aprsStCount').textContent = Object.keys(stations).length + ' on map · ' + (st.unread ? st.unread + ' unread' : 'no unread');
     $('aprsStCount').style.color = st.unread ? '#ffcc33' : '';
     $('aprsRadioErr').textContent = rx.error && settings.rxEnabled ? 'Input: ' + rx.error : (tx.error ? 'Transmit: ' + tx.error : '');

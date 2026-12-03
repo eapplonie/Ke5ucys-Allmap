@@ -2,7 +2,7 @@
 
 ## 0.4.0 (2026-12-02)
 
-- New weather modules, all decoded in Allmap itself (no outside decoder programs, no internet needed to receive):
+- New weather modules, all decoded in Ke5ucy's Allmap itself (no outside decoder programs, no internet needed to receive):
   - HF Weather: radiofax charts (schedules for the U.S. Coast Guard stations, chart names and map areas, full-size live view, schedule window), SITOR-B high seas text, NAVTEX and RTTY. From an SDR or any HF radio's audio through a sound card, tuned by CAT through Radio Control.
   - FIS-B Weather: the FAA's 978 MHz broadcast - regional and whole-U.S. NEXRAD radar on the map, METARs as flight-category dots with their TAFs, PIREPs, winds aloft, AIRMETs / SIGMETs, NOTAMs, ground stations heard.
   - Meteor Satellites: Meteor-M LRPT pictures on 137 MHz, every pass above a set elevation recorded by itself; passes worked out from the satellites' orbits; location from the GPS module.
@@ -22,7 +22,7 @@
 
 ## 0.3.1 (2026-11-30)
 
-- ADS-B (Windows): works on a fresh install. The bundled dump1090 refused to start without its route files (routes.bin, airports.bin in %TEMP%\dump1090\standing-data\results), which only existed on machines that had them from before. They now ship with Allmap and are put in place when missing.
+- ADS-B (Windows): works on a fresh install. The bundled dump1090 refused to start without its route files (routes.bin, airports.bin in %TEMP%\dump1090\standing-data\results), which only existed on machines that had them from before. They now ship with Ke5ucy's Allmap and are put in place when missing.
 - Radio Control: each RTL-SDR radio only opens its own dongle (saved by USB name and serial), never another dongle that took its slot. Before, a radio whose dongle was unplugged or moved opened whatever dongle was now in slot 0.
 - Radio Control: an unplugged RTL-SDR shows "not responding (unplugged?)" and reconnects by itself when plugged back in (tried every 10 s). Before, it stayed "connected" with a dead rtl_tcp.
 - ADS-B: when the 1090 radio stops sending, its planes come off the map right away (before: up to "drop after" + 30 s, still moving), and ADS-B asks Radio Control to re-open the radio. The 1090 status line shows the real state (Starting / Running / Not receiving / No data from the radio); before, it said Running whenever the decoder process existed, and retried forever.
@@ -32,7 +32,7 @@
 - JS8 and FT8: the Receive status reads just "decoding" (no more "decoding - 2279 heard" / "N decodes" count). Manuals updated to match.
 - JS8 and FT8: Band activity highlights. "Highlight my call" (on by default, red, color pickable) colors every line with your callsign; "Highlight other stations" adds any callsigns with their own colors (change color / remove from the list). FT8 applies them to Rx frequency too. Saved in each module's settings; manuals updated.
 - ADS-B: Alerts. Any number of alerts, each with an on/off box, matching by callsign(s), frequency (1090/978), aircraft type (broadcast category) and/or altitude (above/below/between); none filled in = any plane. Each plays a built-in sound (Chime, Beep, Double beep, Ping, Siren) or an uploaded wav/mp3, and/or makes the map edge glow in a picked color while a match is being received. Fires once per plane; again after it has been gone/not matching for 60 s. Sound plays in the browser, with an output picker and volume saved per browser. Manual updated.
-- Modules remember whether they were running: a module running when Allmap stopped (close, restart, reboot, update) starts running again at the next start, if still loaded. Before, every module started stopped every time.
+- Modules remember whether they were running: a module running when Ke5ucy's Allmap stopped (close, restart, reboot, update) starts running again at the next start, if still loaded. Before, every module started stopped every time.
 - ADS-B: the saved 1090/978 radios reconnect by themselves after a restart (retries for 3 minutes until Radio Control is up and has them). Before, it tried once at boot, before the server or Radio Control were up, so the radios had to be picked again.
 - ADS-B (Windows): the gain set in Radio Control is the gain the 1090 radio gets. Before, dump1090.cfg had `gain = 0` left over from DreadMap and dump1090 used it instead; now ADS-B writes the radio's Radio Control gain into dump1090.cfg right before dump1090 starts (0 = auto).
 - ADS-B: follows its radios when Radio Control re-opens them on a new port (gain change, disconnect/reconnect) and restarts the decoder there within 5 s. Before, ADS-B kept reading the old port and got nothing ("SDR wedged" on the Pi) until the radio was picked again.
@@ -40,7 +40,7 @@
 - ADS-B: turning online data on/off no longer makes planes your radio hears disappear for a moment; they stay and switch back to the radio's copy. A plane also no longer vanishes when an online response leaves it out while the radio still has it.
 - ADS-B manual: new Gain section (how to find the best gain, with the test results from a Windows PC and a Pi 5; auto was by far the worst).
 - Radio Control: saving a new gain (or disconnecting) an RTL-SDR no longer gets stuck. On the Pi rtl_tcp ignored the normal stop signal and the save waited forever; it's now force-killed if it hasn't quit in 1.5 s.
-- Pi: restarting/stopping the service no longer takes ~90 s. Allmap now shuts its rtl_tcp processes down itself instead of leaving them for systemd to force-kill after its timeout.
+- Pi: restarting/stopping the service no longer takes ~90 s. Ke5ucy's Allmap now shuts its rtl_tcp processes down itself instead of leaving them for systemd to force-kill after its timeout.
 - Radio Control: RTL-SDR radios have PPM correction and Bias-T power (asks to confirm, with a warning, before turning it on), and an ADS-B decoder section: receiver location (none, typed in / picked on the map, or the GPS module's position when that module is loaded), phase enhance and DC filter (Windows), preamble threshold and digital AGC (Pi). ADS-B restarts its decoder with them within 5 s of saving.
 - Input boxes in every panel use the theme colors (no more white boxes).
 - Hover help on settings: settings in Radio Control (add and edit), ADS-B, GPS, APRS, JS8, FT8, Audio Routing and the Map panel show a small (i) after their name; hover it for what the setting does.

@@ -97,7 +97,7 @@
       var nameInputEdit = document.createElement('input');
       nameInputEdit.type = 'text';
       nameInputEdit.value = radio.name;
-      field('Name', nameInputEdit, "The name this radio goes by everywhere in Allmap - the radio lists in other modules (ADS-B, APRS, JS8, FT8) pick it by this name.");
+      field('Name', nameInputEdit, "The name this radio goes by everywhere in Ke5ucy's Allmap - the radio lists in other modules (ADS-B, APRS, JS8, FT8) pick it by this name.");
 
       var body = { name: null }; // filled from inputs on Save
       var pttSelectEdit, profileSelectEdit, baudSelectEdit, gainSelectEdit, ppmEdit, biasTEdit, adsbEdit = {};
@@ -111,7 +111,7 @@
           if (v === (radio.pttMethod || 'vox')) opt.selected = true;
           pttSelectEdit.appendChild(opt);
         });
-        field('PTT method', pttSelectEdit, "How Allmap keys this radio to transmit. VOX: the radio keys itself when it hears audio. RTS / DTR: a serial control line keys it (the DigiRig uses RTS). CAT: a transmit command sent over the CAT connection.");
+        field('PTT method', pttSelectEdit, "How Ke5ucy's Allmap keys this radio to transmit. VOX: the radio keys itself when it hears audio. RTS / DTR: a serial control line keys it (the DigiRig uses RTS). CAT: a transmit command sent over the CAT connection.");
 
         profileSelectEdit = document.createElement('select');
         var noneOpt = document.createElement('option');
@@ -125,7 +125,7 @@
           if (p.id === radio.catProfile) opt.selected = true;
           profileSelectEdit.appendChild(opt);
         });
-        field('Radio model', profileSelectEdit, "The radio's CAT profile (from the catProfiles folder): which commands Allmap uses to read and set frequency, mode and the radio's settings. Custom / unlisted = no profile.");
+        field('Radio model', profileSelectEdit, "The radio's CAT profile (from the catProfiles folder): which commands Ke5ucy's Allmap uses to read and set frequency, mode and the radio's settings. Custom / unlisted = no profile.");
 
         baudSelectEdit = document.createElement('select');
         [4800, 9600, 19200, 38400, 57600, 115200].forEach(function (b) {

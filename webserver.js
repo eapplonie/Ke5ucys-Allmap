@@ -172,7 +172,7 @@ app.get('/api/systemPanels', (req, res) => res.json(systemPanels));
 app.use(express.static(path.join(__dirname, 'public')));
 
 const server = app.listen(port, () => {
-  console.log(`Allmap webserver running on http://localhost:${port}`);
+  console.log(`Ke5ucy's Allmap webserver running on http://localhost:${port}`);
 });
 // System panels that need a live connection (the Terminal's WebSocket) hook
 // the HTTP server's upgrade requests here.

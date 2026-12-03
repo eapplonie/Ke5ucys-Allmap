@@ -978,7 +978,7 @@ router.post('/log', (req, res) => {
     adif('QSO_DATE', d.toISOString().slice(0, 10).replace(/-/g, '')) + adif('TIME_ON', d.toISOString().slice(11, 19).replace(/:/g, '')) +
     adif('RST_SENT', b.rstSent || '') + adif('RST_RCVD', b.rstRcvd || (cd ? V.formatSNR(cd.snr) : '')) +
     adif('NAME', b.name || '') + adif('COMMENT', b.comment || '') + adif('STATION_CALLSIGN', myCall()) + adif('MY_GRIDSQUARE', myGrid()) + '<EOR>\n';
-  const head = fs.existsSync(ADIF_PATH) ? '' : `Allmap JS8 log\n<ADIF_VER:5>3.1.4 <PROGRAMID:6>Allmap <EOH>\n`;
+  const head = fs.existsSync(ADIF_PATH) ? '' : `Ke5ucy's Allmap JS8 log\n<ADIF_VER:5>3.1.4 <PROGRAMID:15>Ke5ucy's Allmap <EOH>\n`;
   fs.appendFileSync(ADIF_PATH, head + rec);
   activitylog.log('js8', 'log', `QSO logged: ${call}`);
   res.json({ ok: true });

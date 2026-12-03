@@ -28,7 +28,7 @@
 <p>Whichever fan the Pi has:</p>
 <ul>
   <li><strong>Pi 5 stock fan</strong> - shows its level (0-4) and speed in rpm. <em>Auto</em> leaves it to the kernel. <em>Off</em> or <em>Level 1-4</em> holds that level: the kernel keeps re-deciding the level, so it's written again every half second until Auto is picked. Going back to Auto sets the level that matches the current temperature, since the kernel doesn't always step it down by itself.</li>
-  <li><strong>Argon FAN HAT</strong> (I2C address 0x1a) - shows its speed in %. <em>Auto</em> is Allmap's own curve (20 % up to 45 °C, 40 % at 55, 70 % at 65, 100 % from 75), because nothing else drives this fan. <em>Manual</em> shows a 0-100 % slider.</li>
+  <li><strong>Argon FAN HAT</strong> (I2C address 0x1a) - shows its speed in %. <em>Auto</em> is Ke5ucy's Allmap's own curve (20 % up to 45 °C, 40 % at 55, 70 % at 65, 100 % from 75), because nothing else drives this fan. <em>Manual</em> shows a 0-100 % slider.</li>
 </ul>
 <p>The fan setting is saved and applied again after a restart or reboot.</p>
 

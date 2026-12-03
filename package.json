@@ -1,7 +1,7 @@
 {
   "name": "allmap",
   "version": "0.1.0",
-  "description": "Allmap - DreadMap v2 base map",
+  "description": "Ke5ucy's Allmap - DreadMap v2 base map",
   "main": "launcher.js",
   "scripts": {
     "start": "node launcher.js"

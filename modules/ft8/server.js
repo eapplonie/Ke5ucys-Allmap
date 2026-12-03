@@ -662,7 +662,7 @@ function writeAdif(q) {
     adif('QSO_DATE', ymd(on)) + adif('TIME_ON', hms(on)) + adif('QSO_DATE_OFF', ymd(off)) + adif('TIME_OFF', hms(off)) +
     adif('RST_SENT', q.rptSent == null ? '' : fmtRpt(q.rptSent)) + adif('RST_RCVD', q.rptRcvd == null ? '' : fmtRpt(q.rptRcvd)) +
     adif('COMMENT', q.comment || '') + adif('STATION_CALLSIGN', myCall()) + adif('MY_GRIDSQUARE', myGrid()) + '<EOR>\n';
-  const head = fs.existsSync(ADIF_PATH) ? '' : `Ke5ucy's Allmap FT8 log\n<ADIF_VER:5>3.1.4 <PROGRAMID:6>Allmap <EOH>\n`;
+  const head = fs.existsSync(ADIF_PATH) ? '' : `Ke5ucy's Allmap FT8 log\n<ADIF_VER:5>3.1.4 <PROGRAMID:15>Ke5ucy's Allmap <EOH>\n`;
   fs.appendFileSync(ADIF_PATH, head + rec);
   activitylog.log('ft8', 'log', `QSO logged: ${q.call}`);
 }

@@ -28,7 +28,7 @@ Every module is optional and can be left out at install time.
 
 Radio profiles included: Yaesu FT-817/ND, FT-857, FT-891, FT-950, FT-991A, FTDX10, FTM-400XDR / FTM-400DR (DigiRig: audio and PTT), QRP Labs QDX and (tr)uSDX.
 
-All the weather is received and decoded in Allmap itself, with no internet needed to receive it; the manual's *Weather by radio* section compares the weather modules.
+All the weather is received and decoded in Ke5ucy's Allmap itself, with no internet needed to receive it; the manual's *Weather by radio* section compares the weather modules.
 
 ## Install
 

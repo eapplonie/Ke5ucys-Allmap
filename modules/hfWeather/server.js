@@ -261,7 +261,7 @@ async function hfStart() {
   if ((radio.type === 'serial' || radio.type === 'digirig') && s.catTune) {
     if (!radio.connected) { hfStatus('waiting', `${radio.name} is not connected in Radio Control`); return hfRetry(10000); }
     try { await catTune(radio, rc.prefix, s.dialHz); } catch (e) {
-      // right after Allmap starts, Radio Control lists the radio before it has
+      // right after Ke5ucy's Allmap starts, Radio Control lists the radio before it has
       // opened its port again: wait a few seconds rather than call it an error
       if (/not connected/i.test(e.message)) { hfStatus('waiting', `Waiting for Radio Control to open ${radio.name}`); return hfRetry(5000); }
       hfStatus('error', `Tuning ${radio.name}: ${e.message}`); return hfRetry(30000);

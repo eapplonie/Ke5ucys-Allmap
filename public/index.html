@@ -183,7 +183,7 @@
   // Locally-stored PMTiles extracts (OpenStreetMap-derived vector tiles, downloaded
   // once, rendered locally via MapLibre GL, zero internet at runtime) - copied over
   // from DreadMap's own map setup (world/us-overview/denver), minus DreadMap's "live"
-  // online tile layer, which Allmap's base map does not have.
+  // online tile layer, which Ke5ucy's Allmap's base map does not have.
   var pmtilesProtocol = new pmtiles.Protocol();
   maplibregl.addProtocol('pmtiles', pmtilesProtocol.tile);
 
@@ -1263,7 +1263,7 @@
     saveColors();
   });
 
-  // "Reset colors" - a pattern Allmap's modules with color options should reuse too,
+  // "Reset colors" - a pattern Ke5ucy's Allmap's modules with color options should reuse too,
   // not just the base map. Resetting fires each input's own 'input' listener (via
   // dispatchEvent) rather than duplicating what that listener already does.
   var DEFAULT_COLORS = { airportColor: '#6effb0', runwayColor: '#4a8a66', repeaterColor: '#b088ff' };

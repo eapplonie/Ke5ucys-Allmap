@@ -19,7 +19,7 @@
 
 <h2>Using it</h2>
 <ul>
-  <li>It opens a login <code>bash</code> as the user Allmap runs as (the one who ran the install script), in that user's home folder.</li>
+  <li>It opens a login <code>bash</code> as the user Ke5ucy's Allmap runs as (the one who ran the install script), in that user's home folder.</li>
   <li>Click in it and type. Colours, full-screen programs (<code>htop</code>, <code>nano</code>, <code>alsamixer</code>), Ctrl-C and so on all work.</li>
   <li>The panel can be resized from its bottom-right corner; the terminal resizes with it.</li>
   <li><strong>New shell</strong> closes the current shell and opens a fresh one. Closing or reloading the page ends its shell. Each browser tab gets its own.</li>
@@ -34,8 +34,8 @@
   <tr><td>USB problems (disconnects, "disabled by hub (EMI?)", failed enumeration)</td><td><code>sudo dmesg -w</code></td></tr>
   <tr><td>What's plugged in</td><td><code>lsusb</code>, <code>ls -l /dev/serial/by-id</code>, <code>arecord -l</code></td></tr>
   <tr><td>Power-cycle a USB port (here hub 1, port 1)</td><td><code>sudo uhubctl</code> to list, then <code>sudo uhubctl -l 1 -p 1 -a cycle</code></td></tr>
-  <tr><td>Allmap's own log, live</td><td><code>journalctl -u ke5ucys-allmap -f</code></td></tr>
-  <tr><td>Restart Allmap</td><td><code>sudo systemctl restart ke5ucys-allmap</code></td></tr>
+  <tr><td>Ke5ucy's Allmap's own log, live</td><td><code>journalctl -u ke5ucys-allmap -f</code></td></tr>
+  <tr><td>Restart Ke5ucy's Allmap</td><td><code>sudo systemctl restart ke5ucys-allmap</code></td></tr>
 </table>
 
 <h2>Who can use it</h2>

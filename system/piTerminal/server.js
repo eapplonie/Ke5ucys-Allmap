@@ -1,5 +1,5 @@
 // Terminal (Linux / Raspberry Pi only) - a real shell on the Pi in the
-// browser, the same as SSHing in: a login bash as the user Allmap runs as
+// browser, the same as SSHing in: a login bash as the user Ke5ucy's Allmap runs as
 // (sudo asks for that user's password as usual). No separate password here.
 //
 // Each browser connection (a WebSocket at /api/system/piTerminal/ws) gets its

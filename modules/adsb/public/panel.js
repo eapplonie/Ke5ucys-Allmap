@@ -536,7 +536,7 @@
     }
 
     // --- alerts ---
-    // The rules are saved on the Allmap machine (GET/PUT /alerts); they're
+    // The rules are saved on the Ke5ucy's Allmap machine (GET/PUT /alerts); they're
     // checked here, in the browser, against what the radios hear (/data - your
     // own SDRs only, not online data), and the sound plays in this browser.
     // An alert fires once when a matching plane shows up; it's over when that
@@ -602,7 +602,7 @@
       return sound.slice(5);
     }
 
-    // Output picking needs a secure page (https, or the Allmap PC itself at
+    // Output picking needs a secure page (https, or the Ke5ucy's Allmap PC itself at
     // localhost) and a browser with setSinkId; otherwise the default output.
     function canPickOutput() {
       return window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.enumerateDevices && typeof HTMLMediaElement.prototype.setSinkId === 'function';

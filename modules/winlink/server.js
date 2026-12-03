@@ -243,7 +243,7 @@ const GW_LIST = require('./lib/gateways.json');
 function kindOf(mode) {
   const m = String(mode).toLowerCase();
   if (/^packet 1200/.test(m)) return 'packet';
-  if (/^packet 9600/.test(m)) return 'packet9600';              // G3RUH, Allmap's modem does it too
+  if (/^packet 9600/.test(m)) return 'packet9600';              // G3RUH, Ke5ucy's Allmap's modem does it too
   if (/^packet 4800/.test(m)) return 'packet4800';              // 8PSK or G3RUH 4800, Ke5ucy's Allmap's modem does both
   if (/^packet/.test(m)) return null;                           // 2400 / 38400: other modulations, not built in
   if (/^vara fm/.test(m)) return 'varafm';
@@ -251,7 +251,7 @@ function kindOf(mode) {
   if (/^ardop/.test(m)) return 'ardop';
   return null;
 }
-// the kind -> how Allmap connects (VARA FM and VARA HF both through the VARA program)
+// the kind -> how Ke5ucy's Allmap connects (VARA FM and VARA HF both through the VARA program)
 // the shipped gateway list's date; over a year old = outdated
 function gwListAge() {
   const t = Date.parse(GW_LIST.date + 'T00:00:00Z');

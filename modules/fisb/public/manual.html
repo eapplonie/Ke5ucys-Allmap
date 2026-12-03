@@ -17,7 +17,7 @@
 </head>
 <body>
 <h1>FIS-B Weather module</h1>
-<p>Part of <a href="/manual.html">Ke5ucy's Allmap</a>. One of the weather modules - <a href="/manual.html#weather">Weather by radio</a> in the Allmap manual compares them all.</p>
+<p>Part of <a href="/manual.html">Ke5ucy's Allmap</a>. One of the weather modules - <a href="/manual.html#weather">Weather by radio</a> in the Ke5ucy's Allmap manual compares them all.</p>
 
 <h2>What it does</h2>
 <p>FIS-B (Flight Information Service - Broadcast) is weather the FAA sends to aircraft, free, from several hundred ground stations across the U.S. on <strong>978 MHz</strong> (UAT). This module receives and decodes it here - no internet:</p>
@@ -53,7 +53,7 @@
     </ul></li>
   <li><strong>All reports...</strong> opens every text report received, by type, with a filter.</li>
 </ol>
-<p>Reports are kept until they are old (METAR / PIREP 3 hours, TAF / winds aloft 14 hours, others 12 hours), also across restarts. Airports are placed on the map from Allmap's airport data.</p>
+<p>Reports are kept until they are old (METAR / PIREP 3 hours, TAF / winds aloft 14 hours, others 12 hours), also across restarts. Airports are placed on the map from Ke5ucy's Allmap's airport data.</p>
 
 <h3>Reading the reports</h3>
 <table>
@@ -72,7 +72,7 @@
   <tr><td>"Listening - no ground station heard yet"</td><td>None in range: raise the antenna, move closer to an airport, check the antenna is for 978 MHz and connected.</td></tr>
   <tr><td>"is in use by another module (ADS-B 978?)"</td><td>The ADS-B module (978 MHz) or another program has the SDR - stop it there or pick another SDR.</td></tr>
   <tr><td>Frames but no radar</td><td>Radar comes every few minutes - wait; whole-U.S. radar takes up to 15 minutes.</td></tr>
-  <tr><td>METAR not on the map</td><td>The airport isn't in Allmap's airport data - it's still in <em>All reports</em>.</td></tr>
+  <tr><td>METAR not on the map</td><td>The airport isn't in Ke5ucy's Allmap's airport data - it's still in <em>All reports</em>.</td></tr>
 </table>
 
 <h2>How it works (technical)</h2>

@@ -1,6 +1,6 @@
 // Ham radio FM repeaters/simplex - loads data/repeaters-*.csv, the user's own
 // RepeaterBook export (downloaded by them directly, not fetched/scraped by this
-// app). Ported from DreadMapPi's repeaters.js - Allmap carries this as base map
+// app). Ported from DreadMapPi's repeaters.js - Ke5ucy's Allmap carries this as base map
 // functionality, not a module.
 
 const express = require('express');
