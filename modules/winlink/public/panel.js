@@ -59,13 +59,18 @@
     s.gateways.forEach(function (g) {
       var d = document.createElement('div');
       d.className = 'wlGw';
-      d.innerHTML = '<span><b>' + esc(g.call) + '</b> <span class="wlSub">' + esc(g.note || WAY[g.transport] || g.transport) + (g.freqKHz ? ' ' + (g.freqKHz >= 30000 ? (g.freqKHz / 1000).toFixed(3) + ' MHz' : g.freqKHz + ' kHz') : '') + (g.via ? ' via ' + esc(g.via) : '') + '</span></span>' +
+      var canTune = !!g.freqKHz && (g.transport === 'packet' || g.transport === 'ardop' || g.transport === 'vara');
+      d.innerHTML = '<span><b>' + esc(g.call) + '</b> <span class="wlSub">' + esc(g.note || WAY[g.transport] || g.transport) + (g.freqKHz ? ' ' + fmtFreq(g.freqKHz) : '') + (g.via ? ' via ' + esc(g.via) : '') + '</span></span>' +
+        (canTune ? '<button class="wlBtn" title="Tune the radio to this gateway now by CAT (its frequency, and FM / USB) - the radio picked for this mode in Radio setup. Does not transmit.">Tune</button>' : '') +
         '<button class="wlBtn go" title="Connect: send what is in the outbox, receive what is waiting (this transmits)">Connect</button><button class="wlBtn" title="Remove this gateway">x</button>';
-      d.children[1].addEventListener('click', function () { lastLine = 0; $('wlLog').textContent = ''; api('POST', '/connect', { id: g.id }).catch(function (e) { note(e.message, true); }); });
-      d.children[2].addEventListener('click', function () { if (confirm('Remove ' + g.call + '?')) api('DELETE', '/gateways/' + g.id).then(load); });
+      var b = d.querySelectorAll(':scope > button'), k = 0;
+      if (canTune) b[k++].addEventListener('click', function () { note('Tuning to ' + g.call + '...'); api('POST', '/tune', { id: g.id }).then(function (r) { note('Tuned to ' + g.call + ' on ' + fmtFreq(r.freqKHz)); }).catch(function (e) { note(e.message, true); }); });
+      b[k++].addEventListener('click', function () { lastLine = 0; $('wlLog').textContent = ''; api('POST', '/connect', { id: g.id }).catch(function (e) { note(e.message, true); }); });
+      b[k].addEventListener('click', function () { if (confirm('Remove ' + g.call + '?')) api('DELETE', '/gateways/' + g.id).then(load); });
       gb.appendChild(d);
     });
   }
+  function fmtFreq(k) { return k >= 30000 ? (k / 1000).toFixed(3) + ' MHz' : k + ' kHz'; }
   function load() { return api('GET', '/settings').then(function (s) { settings = s; render(); }); }
   // the grid box shows the GPS grid square (read-only) while "Grid square from GPS" is on and the GPS has a position
   var gpsGrid = null;

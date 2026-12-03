@@ -50,7 +50,7 @@
   <li><strong>Grid square</strong>: from the GPS module, or typed in - sent to the gateway when you connect.</li>
   <li><strong>Radio setup</strong> for the mode(s) you use:
     <ul>
-      <li>Packet 1200 / 4800 / 9600: the radio (PTT and CAT; <em>VOX / no PTT</em> if the interface keys by VOX), the sound cards in and out, <em>TX level 1200</em>, <em>TX level 4800</em> and <em>TX level 9600</em> (each speed has its own), <em>TX delay</em> (300 ms suits most radios; raise it if gateways miss the start of your packets). <em>Tune by CAT</em> sets the gateway's frequency and FM when connecting (radios without CAT, e.g. the FTM-400: tune it yourself).</li>
+      <li>Packet 1200 / 4800 / 9600: the radio (PTT and CAT; <em>VOX / no PTT</em> if the interface keys by VOX), the sound cards in and out, <em>TX level 1200</em>, <em>TX level 4800</em> and <em>TX level 9600</em> (each speed has its own), <em>TX delay</em> (300 ms suits most radios; raise it if gateways miss the start of your packets). <em>Tune by CAT</em> sets the gateway's frequency and FM when connecting (radios without CAT, e.g. the FTM-400: tune it yourself). The <em>Tune</em> button next to a gateway does the same at any time, ticked or not.</li>
       <li>Packet (KISS): the TNC's address and port.</li>
       <li>ARDOP / VARA: where the program runs (this computer = 127.0.0.1) and its port, the radio it keys, and for ARDOP the bandwidth (500 Hz suits most gateways). In the ARDOP / VARA program itself, pick the radio's sound card and set its own PTT to none / "by the host" so it asks Ke5ucy's Allmap.</li>
     </ul></li>
@@ -60,6 +60,7 @@
 <h2>Using it</h2>
 <ul>
   <li><strong>Write...</strong> puts a message in the outbox: to a callsign (another Winlink user), an email address, or several.</li>
+  <li><strong>Tune</strong> next to a gateway: tunes the radio to it now by CAT - its frequency, and FM (packet, VARA FM) or USB (ARDOP, VARA HF) - with the radio picked for that mode in <em>Radio setup</em>. It does not transmit, and works whether <em>Tune by CAT</em> is ticked or not. Shown for packet, ARDOP and VARA gateways that have a frequency; not while connected. A radio without CAT: the panel says to tune it yourself.</li>
   <li><strong>Connect</strong> next to a gateway: the radio is tuned (with CAT), the link comes up, the outbox is sent and everything waiting for you is received, then it disconnects. The log shows each step (&gt; sent, &lt; received). <em>Stop trying</em> (while it is still calling the gateway) stops at once - nothing more is sent, and a transmission already on the air finishes and the radio unkeys; <em>Disconnect</em> (once connected) ends the connection early.</li>
   <li>The panel lists the newest received; <strong>Mailbox...</strong> has inbox, outbox and sent, attachments, delete.</li>
   <li>The pop-up windows (<em>Find gateways</em>, <em>Write</em>, <em>Pick items</em>) close with a click anywhere outside them, Escape, or their Close / Cancel button. What you typed in them is kept until you send or clear it.</li>
@@ -100,6 +101,7 @@
   <tr><td><code>POST /api/modules/winlink/outbox</code></td><td><code>{ to, cc, subject, body }</code> - a message into the outbox</td></tr>
   <tr><td><code>POST /api/modules/winlink/catalog-request</code></td><td><code>{ items }</code> - catalog items / web addresses, one per line</td></tr>
   <tr><td><code>POST /api/modules/winlink/weather-request</code></td><td><code>{ kind: spot | nws | url }</code> - a Saildocs request</td></tr>
+  <tr><td><code>POST /api/modules/winlink/tune</code></td><td><code>{ id }</code> - tune the radio to that gateway (frequency and FM / USB) by CAT now</td></tr>
   <tr><td><code>GET /api/modules/winlink/status</code></td><td>Connection state, live log, mail counts</td></tr>
   <tr><td><code>GET /api/modules/winlink/gateway-list</code></td><td>The nearest Winlink gateways (<code>?band=vhf|hf</code>, <code>?way=packet|varafm|kiss|varahf|ardop|all</code>) with distance, direction, mode and dial frequency</td></tr>
 </table>

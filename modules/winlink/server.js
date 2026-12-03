@@ -74,6 +74,8 @@ async function catTune(radioId, hz, modes) {
   if (hasSet(cc, 'setMode') && cc.modeValues) { const m = modes.find((x) => cc.modeValues[x] !== undefined); if (m) await cat('setMode', m); }
   return true;
 }
+// the modes to try for a gateway, first one the radio's profile knows wins
+function tuneModes(gw) { return gw.transport === 'packet' ? ['FM', 'NFM', 'FM-N'] : (+gw.freqKHz > 30000 ? ['FM', 'NFM'] : ['USB', 'DATA-USB', 'PKTUSB']); }
 
 // ---------------------------------------------------------------- location -> grid square
 function grid(lat, lon) {
@@ -145,8 +147,7 @@ async function connect(gw) {
         const c = s[gw.transport];
         if (!c) throw new Error('unknown connection type ' + gw.transport);
         if (gw.freqKHz && c.catTune && c.radioId) {
-          const modes = gw.transport === 'packet' ? ['FM', 'NFM', 'FM-N'] : (+gw.freqKHz > 30000 ? ['FM', 'NFM'] : ['USB', 'DATA-USB', 'PKTUSB']);
-          const tuned = await catTune(c.radioId, gw.freqKHz * 1000, modes);
+          const tuned = await catTune(c.radioId, gw.freqKHz * 1000, tuneModes(gw));
           L('info', tuned ? `Radio tuned to ${gw.freqKHz} kHz` : 'The radio has no CAT - tune it to ' + gw.freqKHz + ' kHz yourself');
         }
         stopped();
@@ -313,6 +314,24 @@ router.post('/connect', async (req, res) => {
   if (!gw) return res.status(400).json({ error: 'pick a gateway' });
   if (!running) return res.status(409).json({ error: 'the Winlink module is stopped' });
   try { await connect(gw); res.json({ ok: true }); } catch (e) { res.status(409).json({ error: e.message }); }
+});
+// Tune button: the radio set up for this gateway's mode to its frequency (and FM / USB) now,
+// by CAT, whether or not "Tune by CAT" is ticked. Not while connected.
+router.post('/tune', async (req, res) => {
+  const gw = settings.gateways.find((g) => g.id === String((req.body || {}).id));
+  if (!gw) return res.status(400).json({ error: 'pick a gateway' });
+  if (!running) return res.status(409).json({ error: 'the Winlink module is stopped' });
+  if (sess.state !== 'idle') return res.status(409).json({ error: 'not while connected / connecting' });
+  if (!gw.freqKHz) return res.status(400).json({ error: gw.call + ' has no frequency' });
+  const c = settings[gw.transport];
+  if (!c || !('radioId' in c)) return res.status(400).json({ error: 'this mode has no radio to tune' });
+  if (!c.radioId) return res.status(400).json({ error: 'pick the radio for this mode in Radio setup first' });
+  try {
+    const tuned = await catTune(c.radioId, gw.freqKHz * 1000, tuneModes(gw));
+    if (!tuned) return res.status(409).json({ error: 'the radio has no CAT - tune it to ' + gw.freqKHz + ' kHz yourself' });
+    log('config', `Tuned to ${gw.call} on ${gw.freqKHz} kHz`);
+    res.json({ ok: true, freqKHz: gw.freqKHz });
+  } catch (e) { res.status(502).json({ error: e.message }); }
 });
 router.post('/abort', async (req, res) => {
   if (sess.state === 'idle') return res.json({ ok: true });
