@@ -720,7 +720,7 @@ router.put('/settings', (req, res) => {
   const next = merge(settings, b);
   next.callsign = String(next.callsign || '').toUpperCase().trim();
   next.gridManual = String(next.gridManual || '').toUpperCase().trim();
-  if (next.gridManual && !/^[A-R]{2}[0-9]{2}([A-X]{2}([0-9]{2})?)?$/.test(next.gridManual)) return res.status(400).json({ error: 'grid must look like DM79 or DM79OT' });
+  if (next.gridManual && !/^[A-R]{2}[0-9]{2}([A-X]{2}([0-9]{2})?)?$/.test(next.gridManual)) return res.status(400).json({ error: 'grid square must be 4 or 6 characters: 2 letters A-R, 2 digits, then optionally 2 letters A-X' });
   if (SPEEDS[next.txSpeed] === undefined) return res.status(400).json({ error: 'bad speed' });
   next.offsetHz = Math.max(200, Math.min(3000, Math.round(Number(next.offsetHz) || 1500)));
   next.txLevel = Math.max(1, Math.min(100, Math.round(Number(next.txLevel) || 50)));

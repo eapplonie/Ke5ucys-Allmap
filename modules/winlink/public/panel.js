@@ -74,7 +74,7 @@
     if (fromGps) { g.value = gpsGrid.grid; g.title = 'From the ' + gpsGrid.from + ' - untick Grid square from GPS to type your own'; }
     else {
       if (editing !== 'wlGrid') g.value = settings.grid;
-      g.placeholder = settings.useGps ? 'no GPS position yet - type one, e.g. DM79' : 'grid square, e.g. DM79';
+      g.placeholder = settings.useGps ? 'no GPS position yet - type one (4 or 6 characters)' : 'grid square, 4 or 6 characters';
       g.title = settings.useGps ? 'No GPS position - this is used until there is one' : 'Your grid square';
     }
   }
@@ -125,6 +125,8 @@
   $('wlFindWay').addEventListener('change', findGateways);
   $('wlFindBand').addEventListener('change', findGateways);
   $('wlFindClose').addEventListener('click', function () { $('wlFindWin').style.display = 'none'; });
+  // moving: while the window is open, re-sort from wherever you are now
+  setInterval(function () { if ($('wlFindWin').style.display === 'block') findGateways(); }, 30000);
   // compose
   $('wlCompose').addEventListener('click', function () { $('wlCompWin').style.display = 'block'; });
   $('wlCompCancel').addEventListener('click', function () { $('wlCompWin').style.display = 'none'; });

@@ -22,7 +22,7 @@
   function ago(sec) { return sec < 60 ? sec + ' s ago' : Math.round(sec / 60) + ' min ago'; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
-  // Maidenhead locator, 6 characters (e.g. DM79nt).
+  // Maidenhead locator, 6 characters.
   function grid(lat, lon) {
     var x = lon + 180, y = lat + 90;
     var A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';

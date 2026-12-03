@@ -674,7 +674,7 @@ router.put('/settings', (req, res) => {
   const next = merge(settings, b);
   next.callsign = String(next.callsign || '').toUpperCase().trim();
   next.gridManual = String(next.gridManual || '').toUpperCase().trim();
-  if (next.gridManual && !/^[A-R]{2}[0-9]{2}([A-X]{2}([0-9]{2})?)?$/.test(next.gridManual)) return res.status(400).json({ error: 'grid must look like DM79 or DM79OT' });
+  if (next.gridManual && !/^[A-R]{2}[0-9]{2}([A-X]{2}([0-9]{2})?)?$/.test(next.gridManual)) return res.status(400).json({ error: 'grid square must be 4 or 6 characters: 2 letters A-R, 2 digits, then optionally 2 letters A-X' });
   next.cqMod = String(next.cqMod || '').toUpperCase().trim();
   if (next.cqMod && !/^(\d{3}|[A-Z]{1,4})$/.test(next.cqMod)) return res.status(400).json({ error: 'CQ modifier must be 1-4 letters (DX, POTA...) or 3 digits' });
   next.rxHz = Math.max(100, Math.min(3000, Math.round(Number(next.rxHz) || 1500)));
