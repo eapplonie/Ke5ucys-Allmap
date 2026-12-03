@@ -100,7 +100,7 @@ ode.exe</code> together. The version number comes from <code>VERSION.txt</code>;
 </ul>
 <h3>What's different on the Pi</h3>
 <ul>
-  <li><strong>Sound cards</strong> are the Pi's (ALSA), named like <code>QDX Transceiver: USB Audio (Transceiver,0)</code> - the part in brackets stays the same across reboots. Several modules can listen to the same sound card at once, as on Windows. Input levels are the sound card's own (some, like the QDX's, have none - set the level on the radio).</li>
+  <li><strong>Sound cards</strong> are the Pi's (ALSA), named like <code>QDX Transceiver: USB Audio (Transceiver,0)</code> - the part in brackets stays the same across reboots. Several modules can listen to the same sound card at once, as on Windows. Input levels are the sound card's own (some, like the QDX's, have none - set the level on the radio). USB sound chips like the DigiRig's have an <em>Auto Gain Control</em> that drives the input to full scale whatever the level is set to; setting an input level in Allmap switches it off, so the level you set is the level used. Some of these cards have only 16 input steps, so the level moves in steps of about 6%.</li>
   <li><strong>Audio Routing</strong> plays the Pi's radio audio on the computer you're viewing from (streamed to the browser).</li>
   <li><strong>Serial ports</strong> show by their stable <code>/dev/serial/by-id/...</code> names instead of COM numbers.</li>
   <li><strong>ADS-B</strong> uses readsb (1090) and dump978 built for the Pi, fed from Radio Control's rtl_tcp like on Windows.</li>

@@ -114,13 +114,24 @@ async function deviceVolume(dir, device, volume) {
   // their levels are set on the radio. That's an answer, not an error.
   if (!pick) return { name: device, volume: null, muted: false, noControl: true };
   const direction = dir === 'out' ? 'playback' : 'capture';
+  // USB sound chips (CM108 and the like - DigiRig, SignaLink...) have an "Auto
+  // Gain Control" switch that drives the input to full scale whatever level is
+  // set: setting an input level switches it off, so the level set is the level used.
+  let agcOff = false;
+  if (Number.isFinite(volume) && dir !== 'out' && names.some((n) => /^Auto Gain Control,/.test(n))) {
+    await run('amixer', ['-c', card, 'sset', 'Auto Gain Control', 'off']).then(() => { agcOff = true; }).catch(() => {});
+  }
   if (Number.isFinite(volume)) {
     const v = Math.round(Math.max(0, Math.min(100, volume)));
     info = await run('amixer', ['-c', card, 'sset', pick, direction, v + '%']);
   }
-  const pct = /\[(\d+)%\]/.exec(info);
-  const sw = /\[(on|off)\]/.exec(info);
-  return { name: device, volume: pct ? parseInt(pct[1], 10) : null, muted: sw ? sw[1] === 'off' : false, control: pick.replace(/,0$/, '') };
+  // A control can have both a playback and a capture level on one line (a
+  // USB card's "Mic": "Playback 49 [39%] [9dB] [off] Capture 2 [12%] [3dB] [on]")
+  // - read the part for this direction.
+  const part = new RegExp((dir === 'out' ? 'Playback' : 'Capture') + ' -?\\d+ \\[(\\d+)%\\][^\\n]*?(?:\\[(on|off)\\]|$)', 'm').exec(info);
+  const pct = part ? part : /\[(\d+)%\]/.exec(info);
+  const sw = part ? (part[2] ? [null, part[2]] : null) : /\[(on|off)\]/.exec(info);
+  return { name: device, volume: pct ? parseInt(pct[1], 10) : null, muted: sw ? sw[1] === 'off' : false, control: pick.replace(/,0$/, ''), agcOff };
 }
 
 module.exports = { listDevices, capture, play, deviceVolume, alsaDevice };
