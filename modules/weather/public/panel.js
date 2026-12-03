@@ -62,7 +62,7 @@
   function hfRadio() { return radios.find(function (x) { return x.id === settings.hf.radioId; }) || null; }
   function radioType() { var r = hfRadio(); return r ? r.type : ''; }
   function sdrOptions() {
-    return '<option value="">- pick a radio -</option>' + radios.filter(function (r) { return r.sdr; }).map(function (r) {
+    return '<option value="">- pick an SDR -</option>' + radios.filter(function (r) { return r.sdr; }).map(function (r) {
       return '<option value="' + esc(r.id) + '">' + esc(r.name) + '</option>';
     }).join('');
   }

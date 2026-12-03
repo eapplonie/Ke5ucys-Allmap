@@ -101,7 +101,7 @@
     <div data-sec="fisb" class="wxSec" title="FIS-B: weather the FAA's ground stations broadcast on 978 MHz (UAT) - radar, METARs, TAFs, PIREPs, winds aloft and more. Heard near airports / within line of sight of a ground station. Needs an SDR on 978 MHz - a transceiver's audio is too narrow for it.">FIS-B (978 MHz)</div>
     <div class="wxBody" data-body="fisb">
     <label title="Receive FIS-B with the SDR picked below. While on, that radio belongs to Weather - ADS-B can't use it for 978 at the same time."><span>Receive</span><input type="checkbox" id="wxFisbOn"></label>
-    <div class="wxLbl" title="An SDR from Radio Control, with an antenna for 978 MHz">Radio</div>
+    <div class="wxLbl" title="An SDR from Radio Control, with an antenna for 978 MHz">Radio (SDR)</div>
     <select id="wxFisbRadio"></select>
     <div id="wxFisbStatus" class="wxStatus"></div>
     <label title="Regional NEXRAD radar (the detailed one, around the ground station) on the map"><span>Radar - regional</span><input type="checkbox" id="wxFisbRadar"></label>
@@ -114,7 +114,7 @@
     <div data-sec="sat" class="wxSec" title="Weather satellite pictures: Meteor-M LRPT on 137 MHz, recorded by itself on every pass high enough, decoded here. Needs an SDR with a 137 MHz antenna (V-dipole or QFH) - a transceiver's audio is too narrow for it - and your location.">Satellites (137 MHz)</div>
     <div class="wxBody" data-body="sat">
     <label title="Record every pass of the ticked satellites above the minimum elevation, with the SDR picked below. During a pass that radio belongs to Weather."><span>Record passes</span><input type="checkbox" id="wxSatOn"></label>
-    <div class="wxLbl" title="An SDR from Radio Control with a 137 MHz antenna">Radio</div>
+    <div class="wxLbl" title="An SDR from Radio Control with a 137 MHz antenna">Radio (SDR)</div>
     <select id="wxSatRadio"></select>
     <div id="wxSatSats"></div>
     <div class="wxRow2">

@@ -349,7 +349,7 @@ async function fisbStart() {
   fisbStop();
   const s = settings.fisb;
   if (!running || !s.enabled) return;
-  if (!s.radioId) { fisb.state = 'setup'; fisb.msg = 'Pick a radio'; return; }
+  if (!s.radioId) { fisb.state = 'setup'; fisb.msg = 'Pick an SDR'; return; }
   let rc;
   try { rc = await rcRadios(); } catch (e) { fisb.state = 'waiting'; fisb.msg = e.message; return fisbRetry(10000); }
   const radio = rc.radios.find((r) => r.id === s.radioId);
@@ -460,7 +460,7 @@ async function satRecord(pass, untilMs) {
   let rc;
   try { rc = await rcRadios(); } catch (e) { satStatus('waiting', e.message); return false; }
   const radio = rc.radios.find((r) => r.id === s.radioId);
-  if (!radio) { satStatus('setup', 'Pick a radio'); return false; }
+  if (!radio) { satStatus('setup', 'Pick an SDR'); return false; }
   if (!isSdr(radio)) { satStatus('setup', 'Satellites need an SDR'); return false; }
   if (!radio.connected || !radio.port) { satStatus('waiting', radio.name + ' is not connected in Radio Control'); return false; }
   const RATE = 1024000, OFFSET = 150000;
@@ -510,7 +510,7 @@ async function satTick() {
   maybeRefreshTles(false);
   if (!Object.keys(tles).length) { satStatus('setup', isOffline() ? 'No satellite orbits yet - go online once to download them' : 'Downloading satellite orbits...'); return; }
   if (!obsState.obs) { satStatus('setup', 'Need your location: a GPS fix, or set latitude / longitude'); return; }
-  if (!s.radioId) { satStatus('setup', 'Pick a radio'); return; }
+  if (!s.radioId) { satStatus('setup', 'Pick an SDR'); return; }
   const now = Date.now();
   if (satRx.pass) {
     if (now > satRx.until) { satStopRecording(true); satStatus('idle', ''); }
