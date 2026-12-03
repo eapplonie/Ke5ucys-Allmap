@@ -1,0 +1,121 @@
+<style>
+  #winlinkPanel .wlLbl { font-size: 11px; color: var(--dim); margin-bottom: 3px; }
+  #winlinkPanel select, #winlinkPanel input[type="text"], #winlinkPanel input[type="password"], #winlinkPanel input[type="number"], #winlinkPanel textarea { width: 100%; font-size: 11px; margin-bottom: 6px; box-sizing: border-box; }
+  #winlinkPanel textarea { height: 60px; resize: vertical; font-family: Consolas, monospace; }
+  #winlinkPanel .wlRow2 { display: flex; gap: 6px; }
+  #winlinkPanel .wlRow2 > div { flex: 1 1 0; min-width: 0; }
+  #winlinkPanel .wlBtn { background: #16222f; color: #cde; border: 1px solid var(--border); border-radius: 3px; font-size: 11px; padding: 3px 8px; cursor: pointer; }
+  #winlinkPanel .wlBtn:hover { background: #1f2f3f; }
+  #winlinkPanel .wlBtn.go { border-color: #6effb0; color: #6effb0; }
+  #winlinkPanel .wlSec { font-size: 11px; color: var(--accent); font-weight: 600; margin: 8px 0 4px; padding-top: 6px; border-top: 1px solid var(--border); text-transform: uppercase; letter-spacing: 0.05em; cursor: pointer; user-select: none; }
+  #winlinkPanel .wlSec::before { content: "\25BE  "; color: var(--dim); }
+  #winlinkPanel .wlSec.shut::before { content: "\25B8  "; }
+  #winlinkPanel .wlBody.shut { display: none; }
+  #winlinkPanel .wlStatus { font-size: 11px; margin: 2px 0 4px; min-height: 14px; }
+  #winlinkPanel .wlLog { font-family: Consolas, monospace; font-size: 10px; background: #0d1620; border: 1px solid var(--border); border-radius: 3px; padding: 4px; height: 120px; overflow-y: auto; white-space: pre-wrap; word-break: break-word; margin-bottom: 6px; }
+  #winlinkPanel .wlGw { display: flex; gap: 4px; align-items: center; padding: 3px; border: 1px solid var(--border); border-radius: 3px; margin-bottom: 3px; font-size: 11px; }
+  #winlinkPanel .wlGw span { flex: 1 1 auto; }
+  #winlinkPanel .wlItem { padding: 3px 5px; border: 1px solid var(--border); border-radius: 3px; margin-bottom: 3px; font-size: 11px; cursor: pointer; }
+  #winlinkPanel .wlItem:hover { background: #1f2f3f; }
+  #winlinkPanel .wlSub { color: var(--dim); font-size: 10px; }
+</style>
+
+<div id="winlinkPanel" class="floatPanel" style="top: 420px; right: 2932px; width: 280px;">
+  <h2 id="winlinkPanelHeader">Winlink <span class="collapseArrow">&#9660;</span></h2>
+  <div class="floatPanelBody">
+    <div class="wlRow2">
+      <div><div class="wlLbl" title="Your callsign - the one your Winlink account is under (and its SSID if you use one)">Callsign</div><input type="text" id="wlCall"></div>
+      <div><div class="wlLbl" title="Your Winlink account password (needed by gateways that ask for it). Kept only on this computer; it is never sent - only the answer to the gateway's login challenge is.">Password</div><input type="password" id="wlPass" placeholder="(not set)"></div>
+    </div>
+    <label title="Your grid square (sent to the gateway when you connect) from the GPS module's position. Off: the grid square typed below."><span>Grid square from GPS</span><input type="checkbox" id="wlGps"></label>
+    <input type="text" id="wlGrid" placeholder="grid square, e.g. DM79" title="Your grid square - used when there's no GPS position">
+
+    <div data-sec="gw" class="wlSec" title="The gateways you connect to, and Connect">Connect</div>
+    <div class="wlBody" data-body="gw">
+      <div id="wlGws"></div>
+      <div class="wlRow2">
+        <div><div class="wlLbl" title="How you reach this gateway: Packet (this computer's own sound-card modem), Packet via a KISS TNC (Dire Wolf, a hardware TNC), ARDOP or VARA (their programs, on HF / VHF), or Telnet (internet, no radio)">Way</div>
+          <select id="wlNewWay"><option value="packet">Packet (built-in modem)</option><option value="kiss">Packet (KISS TNC)</option><option value="ardop">ARDOP</option><option value="vara">VARA</option><option value="telnet">Telnet (internet)</option></select></div>
+        <div><div class="wlLbl" title="The gateway's callsign with its SSID (e.g. W0ABC-10). Telnet needs none.">Gateway</div><input type="text" id="wlNewCall" placeholder="W0ABC-10"></div>
+      </div>
+      <div class="wlRow2">
+        <div><div class="wlLbl" title="The radio's dial frequency for this gateway, in kHz (e.g. 145050 for 145.050 MHz). With CAT the radio is tuned there when you connect; without CAT tune it yourself. Empty: the radio stays where it is.">Frequency (kHz)</div><input type="text" id="wlNewFreq"></div>
+        <div><div class="wlLbl" title="Packet only: digipeaters to go through, comma separated (most gateways need none)">Via</div><input type="text" id="wlNewVia"></div>
+      </div>
+      <button id="wlAddGw" class="wlBtn" style="width:100%; margin-bottom:6px;" title="Add this gateway to the list">Add gateway</button>
+      <div id="wlStatus" class="wlStatus"></div>
+      <pre id="wlLog" class="wlLog" title="What is happening on the link: the session with the gateway, line by line"></pre>
+      <button id="wlAbort" class="wlBtn" style="display:none; width:100%; margin-bottom:6px;" title="End the connection now">Disconnect</button>
+    </div>
+
+    <div data-sec="mail" class="wlSec" title="Messages: write, waiting to go, received">Mail</div>
+    <div class="wlBody" data-body="mail">
+      <div id="wlCounts" class="wlSub" style="margin-bottom:4px;"></div>
+      <div class="wlLbl">Newest received</div>
+      <div id="wlInbox"></div>
+      <div style="display:flex; gap:6px; margin:4px 0 6px;">
+        <button id="wlCompose" class="wlBtn" style="flex:1;" title="Write a message (any email address, a callsign, or several)">Write...</button>
+        <button id="wlMailbox" class="wlBtn" style="flex:1;" title="Inbox, outbox and sent messages, in a new tab">Mailbox...</button>
+      </div>
+    </div>
+
+    <div data-sec="wx" class="wlSec" title="Weather by Winlink - put a request in the outbox; the answer comes in the inbox on a later connection">Weather requests</div>
+    <div class="wlBody" data-body="wx">
+      <div class="wlLbl" title="Winlink's own catalog (INQUIRY): weather by state and region, marine, satellite pictures, and more. Request the catalog list first; then pick items from it.">Winlink catalog</div>
+      <div style="display:flex; gap:6px; margin-bottom:6px;">
+        <button id="wlCatList" class="wlBtn" style="flex:1;" title="Ask for the whole catalog list (its answer comes on the next connection; then items can be picked here)">Request the catalog</button>
+        <button id="wlCatPick" class="wlBtn" style="flex:1;" title="Search the catalog received and pick items to request">Pick items...</button>
+      </div>
+      <textarea id="wlCatItems" placeholder="catalog item IDs or web addresses, one per line"></textarea>
+      <button id="wlCatReq" class="wlBtn" style="width:100%; margin-bottom:6px;" title="Request these items (each comes back as its own message)">Request these</button>
+      <div class="wlLbl" title="Saildocs, a free service reached by Winlink email: forecasts for any point, and any web page sent back as text">Saildocs</div>
+      <div style="display:flex; gap:6px; margin-bottom:6px;">
+        <button id="wlSpot" class="wlBtn" style="flex:1;" title="A 5-day point forecast (wind, pressure, rain, temperature) for your GPS position">Point forecast here</button>
+        <button id="wlNws" class="wlBtn" style="flex:1;" title="The National Weather Service forecast for your position, as text">NWS forecast here</button>
+      </div>
+    </div>
+
+    <div data-sec="setup" class="wlSec" title="How each way reaches the radio">Radio setup</div>
+    <div class="wlBody" data-body="setup">
+      <div class="wlLbl" title="Packet with this computer's own modem: the radio's audio both ways through a sound card (e.g. a DigiRig), PTT through Radio Control">Packet (built-in modem)</div>
+      <select id="wlPkRadio" title="The radio that transmits (PTT, and CAT tuning if it has CAT). VOX: no PTT line."></select>
+      <div class="wlRow2">
+        <div><select id="wlPkIn" title="Sound card the radio's audio comes in on"></select></div>
+        <div><select id="wlPkOut" title="Sound card that feeds audio into the radio"></select></div>
+      </div>
+      <div class="wlRow2">
+        <div><div class="wlLbl" title="Transmit audio level. Start around 50%; too high over-deviates and gateways decode you less.">TX level %</div><input type="number" id="wlPkLevel" min="1" max="100"></div>
+        <div><div class="wlLbl" title="How long the transmitter is keyed before the data starts (lets the radio settle). 300 ms suits most radios.">TX delay ms</div><input type="number" id="wlPkDelay" min="50" max="2000"></div>
+      </div>
+      <label title="Tune the radio to the gateway's frequency (FM) through Radio Control when connecting. Off, or a radio without CAT: tune it yourself."><span>Tune by CAT</span><input type="checkbox" id="wlPkCat"></label>
+      <div class="wlLbl" title="A KISS TNC on the network: Dire Wolf (port 8001), or a hardware TNC with a TCP port">Packet (KISS TNC)</div>
+      <div class="wlRow2"><div><input type="text" id="wlKissHost" placeholder="host"></div><div><input type="number" id="wlKissPort" placeholder="port"></div></div>
+      <div class="wlLbl" title="The ARDOP program (ardopc) running on this computer or the network; it handles the HF audio. PTT: when it asks, the radio picked here is keyed through Radio Control.">ARDOP</div>
+      <div class="wlRow2"><div><input type="text" id="wlArHost" placeholder="host"></div><div><input type="number" id="wlArPort" placeholder="port (8515)"></div></div>
+      <div class="wlRow2">
+        <div><select id="wlArRadio" title="The radio ARDOP keys (PTT) and tunes (CAT)"></select></div>
+        <div><select id="wlArBw" title="ARDOP bandwidth: wider is faster; 500 suits most gateways"><option value="200MAX">200 Hz</option><option value="500MAX">500 Hz</option><option value="1000MAX">1000 Hz</option><option value="2000MAX">2000 Hz</option></select></div>
+      </div>
+      <label title="Tune the radio to the gateway's dial frequency (USB) through Radio Control when connecting"><span>Tune by CAT</span><input type="checkbox" id="wlArCat"></label>
+      <div class="wlLbl" title="The VARA HF or VARA FM program (on this computer or the network). PTT: when it asks, the radio picked here is keyed through Radio Control.">VARA</div>
+      <div class="wlRow2"><div><input type="text" id="wlVaHost" placeholder="host"></div><div><input type="number" id="wlVaPort" placeholder="port (8300)"></div></div>
+      <select id="wlVaRadio" title="The radio VARA keys (PTT) and tunes (CAT)"></select>
+      <label title="Tune the radio to the gateway's frequency through Radio Control when connecting"><span>Tune by CAT</span><input type="checkbox" id="wlVaCat"></label>
+    </div>
+  </div>
+</div>
+
+<div id="wlCompWin" style="display:none; position:fixed; z-index:9000; left:50%; top:80px; transform:translateX(-50%); width:520px; background:var(--panel,#16222f); border:1px solid var(--accent,#4ab3ff); border-radius:4px; padding:10px; box-shadow:0 6px 24px rgba(0,0,0,.6); font-size:12px; color:var(--text,#cde);">
+  <b>New message</b>
+  <div style="margin-top:6px;">To <input type="text" id="wlTo" style="width:100%;" placeholder="callsign or email, several with commas"></div>
+  <div style="margin-top:6px;">Cc <input type="text" id="wlCc" style="width:100%;"></div>
+  <div style="margin-top:6px;">Subject <input type="text" id="wlSubj" style="width:100%;"></div>
+  <textarea id="wlBodyIn" style="width:100%; height:200px; margin-top:6px; font-family:Consolas,monospace;"></textarea>
+  <div style="display:flex; gap:6px; justify-content:flex-end; margin-top:6px;"><button id="wlCompCancel" class="wlBtn">Cancel</button><button id="wlCompSend" class="wlBtn go" title="Put it in the outbox - it goes out on the next connection">To outbox</button></div>
+</div>
+<div id="wlCatWin" style="display:none; position:fixed; z-index:9000; left:50%; top:60px; transform:translateX(-50%); width:620px; max-height:80vh; overflow:auto; background:var(--panel,#16222f); border:1px solid var(--accent,#4ab3ff); border-radius:4px; padding:10px; box-shadow:0 6px 24px rgba(0,0,0,.6); font-size:12px; color:var(--text,#cde);">
+  <b>Winlink catalog</b> <span id="wlCatFrom" style="color:var(--dim,#8fa8bd);"></span>
+  <input type="search" id="wlCatQ" placeholder="search: state, WX_US, marine, satellite..." style="width:100%; margin:6px 0;">
+  <div id="wlCatList2"></div>
+  <div style="text-align:right; margin-top:6px;"><button id="wlCatClose" class="wlBtn">Close</button></div>
+</div>

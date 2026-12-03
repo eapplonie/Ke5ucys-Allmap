@@ -1,0 +1,11 @@
+{
+  "id": "winlink",
+  "name": "Winlink",
+  "entry": "server.js",
+  "publicDir": "public",
+  "routePrefix": "/api/modules/winlink",
+  "panelUrl": "/modules/winlink/panel.html",
+  "scriptUrl": "/modules/winlink/panel.js",
+  "resizable": false,
+  "manualUrl": "/modules/winlink/manual.html"
+}

@@ -43,7 +43,7 @@ class SameDecoder {
       const x = a[n];
       this.samples++;
       const ax = x < 0 ? -x : x;
-      this.level = ax > this.level ? ax : this.level * 0.9999;
+      this.level = ax > this.level ? ax : this.level * 0.9997;   // peak, falls back over about 0.15 s
       // sliding one-bit correlators against the two tones
       const mc = x * Math.cos(this.mph), ms = x * Math.sin(this.mph), sc = x * Math.cos(this.sph), ss = x * Math.sin(this.sph);
       this.mph += this.mstep; if (this.mph > 6.283185307179586) this.mph -= 6.283185307179586;

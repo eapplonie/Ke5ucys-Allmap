@@ -285,7 +285,7 @@ router.get('/some-online-thing', async (req, res) =&gt; {
 </ul>
 
 <h3>Installed module docs</h3>
-<p>Each installed module ships its own manual, not duplicated here - open it from the <strong>Manual</strong> link next to that module's row in the Module Manager panel. <a href="/modules/adsb/manual.html" target="_blank">ADS-B</a> &middot; <a href="/modules/mapPainter/manual.html" target="_blank">Map Painter</a> &middot; <a href="/modules/hfWeather/manual.html" target="_blank">HF Weather</a> (radiofax charts, SITOR-B, NAVTEX, RTTY) &middot; <a href="/modules/fisb/manual.html" target="_blank">FIS-B Weather</a> (radar, METARs, TAFs and more on 978 MHz) &middot; <a href="/modules/meteor/manual.html" target="_blank">Meteor Satellites</a> (satellite pictures on 137 MHz) &middot; <a href="/modules/goes/manual.html" target="_blank">GOES Satellite</a> (full-disk pictures and NWS text for the whole U.S.) &middot; <a href="/modules/nwrAlerts/manual.html" target="_blank">Weather Radio Alerts</a> (NOAA Weather Radio SAME alerts: warnings, watches, tests for your county).</p>
+<p>Each installed module ships its own manual, not duplicated here - open it from the <strong>Manual</strong> link next to that module's row in the Module Manager panel. <a href="/modules/adsb/manual.html" target="_blank">ADS-B</a> &middot; <a href="/modules/mapPainter/manual.html" target="_blank">Map Painter</a> &middot; <a href="/modules/hfWeather/manual.html" target="_blank">HF Weather</a> (radiofax charts, SITOR-B, NAVTEX, RTTY) &middot; <a href="/modules/fisb/manual.html" target="_blank">FIS-B Weather</a> (radar, METARs, TAFs and more on 978 MHz) &middot; <a href="/modules/meteor/manual.html" target="_blank">Meteor Satellites</a> (satellite pictures on 137 MHz) &middot; <a href="/modules/goes/manual.html" target="_blank">GOES Satellite</a> (full-disk pictures and NWS text for the whole U.S.) &middot; <a href="/modules/nwrAlerts/manual.html" target="_blank">Weather Radio Alerts</a> (NOAA Weather Radio SAME alerts: warnings, watches, tests for your county) &middot; <a href="/modules/winlink/manual.html" target="_blank">Winlink</a> (email by radio, and weather by request: the Winlink catalog and Saildocs).</p>
 
 <h3 id="weather">Weather by radio</h3>
 <p>Each kind of weather is its own module, started and stopped on its own in the Module Manager, with its own panel and manual. All of it is received and decoded in Allmap itself - no outside programs, no internet needed to receive.</p>
@@ -296,6 +296,7 @@ router.get('/some-online-thing', async (req, res) =&gt; {
   <tr><td><a href="/modules/meteor/manual.html" target="_blank">Meteor Satellites</a></td><td>Satellite pictures of your area, a few passes a day</td><td>Anywhere in the world</td><td>SDR</td><td>137 MHz V-dipole or QFH</td></tr>
   <tr><td><a href="/modules/goes/manual.html" target="_blank">GOES Satellite</a></td><td>Full-disk satellite pictures around the clock; EMWIN: every NWS forecast, warning and discussion for the whole U.S.</td><td>The Americas (GOES-East), western Americas / Pacific (GOES-West)</td><td>SDR</td><td>1.7 GHz dish + LNA</td></tr>
   <tr><td><a href="/modules/nwrAlerts/manual.html" target="_blank">Weather Radio Alerts</a></td><td>NOAA Weather Radio's digital alert headers (SAME): every warning, watch, statement and test, with the counties it covers and when it ends; your county marked</td><td>Within about 40 miles of a Weather Radio transmitter (over 1000 across the U.S.)</td><td>SDR (all seven channels at once), or any receiver / transceiver that tunes 162.4 - 162.55 MHz + sound card</td><td>2 m / 162 MHz antenna</td></tr>
+  <tr><td><a href="/modules/winlink/manual.html" target="_blank">Winlink</a></td><td>Weather by request over radio email: Winlink's catalog (forecasts by state and region, marine, satellite pictures) and Saildocs (a point forecast for where you are, the NWS forecast, any web page as text) - plus email to anyone</td><td>Anywhere a Winlink gateway can be reached: VHF / UHF packet locally, HF (ARDOP, VARA) across the country</td><td>Any radio + sound card (built-in packet modem), or a KISS TNC, ARDOP or VARA; a Winlink account (licensed amateurs)</td><td>The band's usual antenna</td></tr>
 </table>
 <h4>Which to use</h4>
 <ul>
@@ -304,6 +305,7 @@ router.get('/some-online-thing', async (req, res) =&gt; {
   <li><strong>Charts and marine forecasts, with the radios you already have</strong>: HF Weather - surface analysis, forecasts and sea state charts from the Coast Guard, received with an HF transceiver and its sound card.</li>
   <li><strong>Pictures of the clouds over you, anywhere</strong>: Meteor - a cheap antenna and an SDR.</li>
   <li><strong>Warnings for where you are, the moment they're issued</strong>: Weather Radio Alerts - any radio that tunes 162 MHz.</li>
+  <li><strong>Any forecast you ask for, from anywhere</strong>: Winlink - request it by radio, collect the answer on the next connection.</li>
 </ul>
 <p>They can all run at the same time - each needs its own radio while it is receiving.</p>
 <h4>Radios: SDR or transceiver</h4>
@@ -314,7 +316,7 @@ router.get('/some-online-thing', async (req, res) =&gt; {
 </ul>
 <p><strong>One radio, one module at a time.</strong> While a module is receiving, its radio is its own; another module that wants it says it's busy. With one SDR, switch it between modules as you need: stop receiving in one (or stop that module), start in the other. Meteor only takes its SDR during passes - between passes another module can use it.</p>
 <h4>Offline</h4>
-<p>The only things fetched from the internet, now and then while online, and kept for offline use: Meteor's satellite orbits (accurate for a week or two - refresh before a long time offline) and HF Weather's radiofax schedules (a copy ships with the module; updates are optional). GOES and FIS-B need nothing from the internet at all.</p>
+<p>Winlink's requests travel by radio to a gateway; the Winlink system answers them. Apart from that, the only things fetched from the internet, now and then while online, and kept for offline use: Meteor's satellite orbits (accurate for a week or two - refresh before a long time offline) and HF Weather's radiofax schedules (a copy ships with the module; updates are optional). GOES and FIS-B need nothing from the internet at all.</p>
 <h4>Location</h4>
 <p>Meteor (pass times) and GOES (where to point the dish) need your position: <em>Location from GPS</em> in their panels uses the GPS module (its live fix, else its last known one); otherwise type latitude / longitude. Travelling with GPS on, pass times and dish pointing follow you.</p>
 <h4>Hover help</h4>

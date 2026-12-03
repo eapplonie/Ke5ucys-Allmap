@@ -56,8 +56,7 @@
     $('nwrAudioRow').style.display = r && !sdr ? '' : 'none';
     $('nwrCatRow').style.display = r && (r.type === 'serial' || r.type === 'digirig') ? '' : 'none';
     $('nwrGps').checked = !!s.useGps;
-    if (editing !== 'nwrLat') $('nwrLat').value = s.lat === null ? '' : s.lat;
-    if (editing !== 'nwrLon') $('nwrLon').value = s.lon === null ? '' : s.lon;
+    showLocation();
     $('nwrBeep').checked = !s.ui || s.ui.beep !== false;
     $('nwrMap').checked = !s.ui || s.ui.map !== false;
   }
@@ -77,6 +76,37 @@
   $('nwrBeep').addEventListener('change', function (e) { put({ ui: { beep: e.target.checked } }); });
   $('nwrMap').addEventListener('change', function (e) { put({ ui: { map: e.target.checked } }).then(drawMap); });
   $('nwrAll').addEventListener('click', function () { window.open('/modules/nwrAlerts/viewer.html', '_blank'); });
+
+  // the latitude / longitude boxes show the GPS position while it's used
+  var gpsPos = null, gpsOn = false;
+  function pollGps() {
+    fetch('/api/modules').then(function (r) { return r.json(); }).then(function (list) {
+      var m = list.find(function (x) { return x.id === 'gps'; });
+      gpsOn = !!(m && m.running);
+      if (!gpsOn) { gpsPos = null; showLocation(); return; }
+      return fetch('/api/modules/gps/status').then(function (r) { return r.json(); }).then(function (st) {
+        if (st.hasFix && typeof st.lat === 'number') return { lat: st.lat, lon: st.lon, from: 'GPS fix' };
+        return fetch('/api/modules/gps/last-known').then(function (r) { return r.json(); }).then(function (lk) {
+          return typeof lk.lat === 'number' ? { lat: lk.lat, lon: lk.lon, from: 'GPS last known' } : null;
+        });
+      }).then(function (p) { gpsPos = p; showLocation(); });
+    }).catch(function () {});
+  }
+  function showLocation() {
+    if (!settings) return;
+    var t = settings, la = $('nwrLat'), lo = $('nwrLon');
+    var fromGps = t.useGps && gpsPos;
+    la.disabled = lo.disabled = !!fromGps;
+    if (fromGps) {
+      la.value = gpsPos.lat.toFixed(5); lo.value = gpsPos.lon.toFixed(5);
+      la.title = lo.title = 'From the ' + gpsPos.from + ' - untick Location from GPS to type your own';
+    } else {
+      if (editing !== 'nwrLat') la.value = t.lat === null ? '' : t.lat;
+      if (editing !== 'nwrLon') lo.value = t.lon === null ? '' : t.lon;
+      la.placeholder = lo.placeholder = t.useGps ? (gpsOn ? 'no GPS position yet' : 'GPS module not running') : '';
+      la.title = lo.title = t.useGps ? 'No GPS position - these are used until there is one' : '';
+    }
+  }
 
   // "also my counties": search, pick, remove
   var qTimer = null;
@@ -117,7 +147,9 @@
       if (st.tone) $('nwrTone').textContent = 'ALERT TONE ON THE AIR - ' + st.tone.mhz.toFixed(3) + ' MHz';
       $('nwrMine').textContent = st.myCounty ? 'Your county: ' + st.myCounty.name + ' (from ' + st.myCounty.from + ')' : 'Your county: needs a location (GPS or latitude / longitude)';
       var ml = $('nwrMyList');
-      ml.innerHTML = st.myCounties.map(function (c) { return esc(c.name) + ' <a href="#" data-rm="' + c.code + '" style="color:#ff9a9a;">x</a>'; }).join(' &nbsp; ');
+      var mlHtml = st.myCounties.map(function (c) { return esc(c.name) + ' <a href="#" data-rm="' + c.code + '" style="color:#ff9a9a;">x</a>'; }).join(' &nbsp; ');
+      if (ml.getAttribute('data-h') === mlHtml) return;   // unchanged (status comes twice a second)
+      ml.setAttribute('data-h', mlHtml); ml.innerHTML = mlHtml;
       Array.prototype.forEach.call(ml.querySelectorAll('a[data-rm]'), function (a) {
         a.addEventListener('click', function (e) { e.preventDefault(); put({ myCounties: (settings.myCounties || []).filter(function (c) { return c !== a.getAttribute('data-rm'); }) }).then(pollStatus); });
       });
@@ -193,8 +225,9 @@
 
   api('GET', '/settings').then(function (s) { settings = s; }).then(function () { return Promise.all([fillRadios(), fillAudio()]); }).then(function () {
     render();
-    pollStatus(); pollAlerts();
-    setInterval(pollStatus, 2000);
+    pollStatus(); pollAlerts(); pollGps();
+    setInterval(pollGps, 5000);
+    setInterval(pollStatus, 500);
     setInterval(pollAlerts, 5000);
     setInterval(fillRadios, 15000);
     var onMap = function () {

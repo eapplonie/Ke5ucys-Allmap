@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Winlink - mailbox</title>
+<style>
+  :root { --bg: #0f1923; --panel: #16222f; --border: #2a3d52; --text: #cde; --dim: #8fa8bd; --accent: #4ab3ff; color-scheme: dark; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 13px system-ui, sans-serif; display: flex; height: 100vh; }
+  #list { width: 360px; flex: 0 0 auto; overflow-y: auto; border-right: 1px solid var(--border); padding: 8px; box-sizing: border-box; }
+  #view { flex: 1 1 auto; overflow: auto; padding: 12px; box-sizing: border-box; }
+  h1 { font-size: 15px; margin: 0 0 8px; color: var(--accent); }
+  .tabs { display: flex; gap: 6px; margin-bottom: 8px; }
+  .tabs button, .act { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 3px; padding: 4px 10px; cursor: pointer; font-size: 12px; text-decoration: none; }
+  .tabs button.on { border-color: var(--accent); color: var(--accent); }
+  .item { padding: 5px; border: 1px solid var(--border); border-radius: 3px; margin-bottom: 4px; cursor: pointer; }
+  .item:hover, .item.sel { background: #1f2f3f; }
+  .sub { color: var(--dim); font-size: 11px; }
+  pre { white-space: pre-wrap; font: 12px Consolas, monospace; background: #0d1620; border: 1px solid var(--border); padding: 10px; border-radius: 3px; }
+  input[type=search] { background: var(--panel); color: var(--text); border: 1px solid var(--border); padding: 4px; width: 100%; box-sizing: border-box; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<div id="list">
+  <h1>Winlink mailbox</h1>
+  <div class="tabs"><button id="t-inbox" class="on">Inbox</button><button id="t-outbox">Outbox</button><button id="t-sent">Sent</button></div>
+  <input type="search" id="q" placeholder="Filter...">
+  <div id="items"></div>
+</div>
+<div id="view"><div class="sub">Pick a message. The outbox goes out on the next connection (Connect in the Winlink panel); replies arrive in the inbox on a connection after that.</div></div>
+<script>
+(function () {
+  var API = '/api/modules/winlink';
+  var box = 'inbox', list = [], sel = null;
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function when(ms) { return ms ? new Date(ms).toLocaleString() : ''; }
+  function load() { return fetch(API + '/mail/' + box).then(function (r) { return r.json(); }).then(function (d) { list = d; draw(); }); }
+  function draw() {
+    var q = document.getElementById('q').value.toLowerCase();
+    var l = list.filter(function (m) { return !q || JSON.stringify(m).toLowerCase().indexOf(q) >= 0; });
+    document.getElementById('items').innerHTML = l.map(function (m) {
+      return '<div class="item' + (m.mid === sel ? ' sel' : '') + '" data-mid="' + esc(m.mid) + '"><div>' + esc(m.subject || '(no subject)') + '</div><div class="sub">' + esc(box === 'inbox' ? 'from ' + m.from : 'to ' + (m.to || []).join(', ')) + ' - ' + when(m.at) + (m.files.length ? ' - ' + m.files.length + ' attachment' + (m.files.length > 1 ? 's' : '') : '') + '</div></div>';
+    }).join('') || '<div class="sub">Empty.</div>';
+    Array.prototype.forEach.call(document.querySelectorAll('.item'), function (el) { el.onclick = function () { show(el.getAttribute('data-mid')); }; });
+  }
+  function show(mid) {
+    sel = mid; location.hash = box + '/' + mid;
+    fetch(API + '/mail/' + box + '/' + encodeURIComponent(mid)).then(function (r) { return r.json(); }).then(function (m) {
+      document.getElementById('view').innerHTML = '<div><b>' + esc(m.subject || '(no subject)') + '</b></div><div class="sub">From ' + esc(m.from) + ' to ' + esc((m.to || []).join(', ')) + ((m.cc || []).length ? ' cc ' + esc(m.cc.join(', ')) : '') + ' - ' + esc(m.date) + (m.status ? ' - ' + esc(m.status) : '') + '</div>' +
+        (m.files || []).map(function (f, i) { return '<div style="margin-top:4px;"><a class="act" href="' + API + '/mail/' + box + '/' + encodeURIComponent(mid) + '/file/' + i + '">' + esc(f.name) + ' (' + f.size + ' bytes)</a></div>'; }).join('') +
+        '<pre>' + esc(m.body) + '</pre><button class="act" id="del">Delete</button>';
+      document.getElementById('del').onclick = function () { if (confirm('Delete this message?')) fetch(API + '/mail/' + box + '/' + encodeURIComponent(mid), { method: 'DELETE' }).then(load).then(function () { document.getElementById('view').innerHTML = ''; }); };
+      draw();
+    });
+  }
+  function setBox(b) { box = b; ['inbox', 'outbox', 'sent'].forEach(function (x) { document.getElementById('t-' + x).className = x === b ? 'on' : ''; }); sel = null; load(); }
+  ['inbox', 'outbox', 'sent'].forEach(function (x) { document.getElementById('t-' + x).onclick = function () { setBox(x); }; });
+  document.getElementById('q').oninput = draw;
+  var m = /^#(inbox|outbox|sent)\/(.+)$/.exec(location.hash);
+  if (m) { box = m[1]; setBox(m[1]); show(decodeURIComponent(m[2])); } else load();
+  setInterval(load, 15000);
+})();
+</script>
+</body>
+</html>

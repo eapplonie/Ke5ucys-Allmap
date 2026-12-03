@@ -28,7 +28,8 @@ const log = (type, msg) => moduleslog.log(ID, type, msg);
 function migrateFromWeather() {
   if (fs.existsSync(SETTINGS_PATH)) return;
   fs.mkdirSync(DATA_DIR, { recursive: true });
-  const old = path.join(__dirname, '..', 'weather', 'data');
+  // the Weather module's data: still in its folder, or moved aside when the module was removed
+  const old = [path.join(__dirname, '..', 'weather', 'data'), path.join(__dirname, '..', '..', 'removed-module-data', 'weather')].find((d) => fs.existsSync(path.join(d, 'settings.json')) || fs.existsSync(path.join(d, 'products.json'))) || path.join(__dirname, '..', 'weather', 'data');
   try {
     const s = JSON.parse(fs.readFileSync(path.join(old, 'settings.json'), 'utf8'));
     if (s.fisb) fs.writeFileSync(SETTINGS_PATH, JSON.stringify(s.fisb, null, 2));

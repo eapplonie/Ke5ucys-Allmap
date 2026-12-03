@@ -41,7 +41,8 @@ const log = (type, msg) => moduleslog.log(ID, type, msg);
 // it takes over its HF settings, charts, text messages and schedule files.
 function migrateFromWeather() {
   if (fs.existsSync(SETTINGS_PATH)) return;
-  const old = path.join(__dirname, '..', 'weather', 'data');
+  // the Weather module's data: still in its folder, or moved aside when the module was removed
+  const old = [path.join(__dirname, '..', 'weather', 'data'), path.join(__dirname, '..', '..', 'removed-module-data', 'weather')].find((d) => fs.existsSync(path.join(d, 'settings.json')) || fs.existsSync(path.join(d, 'products.json'))) || path.join(__dirname, '..', 'weather', 'data');
   fs.mkdirSync(IMG_DIR, { recursive: true });
   try {
     const s = JSON.parse(fs.readFileSync(path.join(old, 'settings.json'), 'utf8'));

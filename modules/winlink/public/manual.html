@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Winlink module manual - Ke5ucy's Allmap</title>
+<style>
+  body { font-family: Segoe UI, Arial, sans-serif; background: #0b1622; color: #cde; max-width: 860px; margin: 0 auto; padding: 24px 20px 60px; line-height: 1.5; }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  h2 { font-size: 16px; color: #66ccff; border-bottom: 1px solid #3a5a78; padding-bottom: 6px; margin-top: 28px; }
+  h3 { font-size: 14px; color: #b8cfe3; margin-bottom: 4px; }
+  code { background: #16222f; border: 1px solid #3a5a78; border-radius: 3px; padding: 1px 5px; }
+  td, th { border: 1px solid #3a5a78; padding: 4px 10px; text-align: left; font-size: 14px; vertical-align: top; }
+  table { border-collapse: collapse; margin: 8px 0; }
+  a { color: #66ccff; }
+  .note { background: #16222f; border-left: 3px solid #66ccff; padding: 6px 10px; margin: 8px 0; }
+</style>
+</head>
+<body>
+<h1>Winlink module</h1>
+<p>Part of <a href="/manual.html">Ke5ucy's Allmap</a>. One of the weather modules - <a href="/manual.html#weather">Weather by radio</a> in the Allmap manual compares them all.</p>
+
+<h2>What it does</h2>
+<p>Winlink is email by radio, run by volunteers for licensed amateurs: you connect by radio to a <em>gateway</em> station, which passes your messages to and from the Winlink system - and from there to any email address. This module is a Winlink client written into Allmap (no outside Winlink program):</p>
+<ul>
+  <li>Send and receive Winlink messages (to callsigns or any email address), with attachments received.</li>
+  <li><strong>Weather by Winlink</strong>: Winlink's own catalog (forecasts by state and region, marine, satellite pictures and more) and Saildocs (a point forecast for where you are, or any web page - e.g. the NWS forecast - sent back as text).</li>
+  <li>Any radio, five ways to reach a gateway (below). It only ever transmits when you press <em>Connect</em>.</li>
+</ul>
+<p>You need a <strong>Winlink account</strong> (free, for licensed amateurs - your callsign plus a password; Winlink Express or winlink.org sets one up) and a gateway you can reach.</p>
+
+<h2>Ways to reach a gateway</h2>
+<table>
+  <tr><th>Way</th><th>What you need</th><th>Speed / range</th></tr>
+  <tr><td><strong>Packet (built-in modem)</strong></td><td>Any 2 m / 70 cm FM radio, its audio both ways through a sound card (a DigiRig, SignaLink, or a radio's USB audio), PTT through Radio Control (or VOX). This computer is the modem - no TNC.</td><td>1200 baud; a local VHF / UHF packet gateway (tens of miles)</td></tr>
+  <tr><td><strong>Packet (KISS TNC)</strong></td><td>A KISS TNC reachable over the network: Dire Wolf (its KISS TCP port, 8001), or a hardware TNC with a TCP port. The TNC does the radio side.</td><td>Same as packet</td></tr>
+  <tr><td><strong>ARDOP</strong></td><td>The free ARDOP program (ardopc) running - it is the HF modem and uses the radio's sound card itself. Allmap talks to it on its port (8515 and 8516) and keys the radio through Radio Control when ARDOP asks.</td><td>HF gateways, hundreds to thousands of miles</td></tr>
+  <tr><td><strong>VARA</strong></td><td>The VARA HF or VARA FM program (by its own author, free to receive / try, paid for full speed) running, on its ports (8300 and 8301). Keys the radio through Radio Control when VARA asks.</td><td>Fast; HF (VARA HF) or VHF / UHF (VARA FM)</td></tr>
+  <tr><td><strong>Telnet</strong></td><td>Internet, no radio - straight to the Winlink system (CMS).</td><td>To check your account and mail when online</td></tr>
+</table>
+<p>Gateway lists and maps: winlink.org (RMS gateway list / map), and Winlink Express / Pat can list them while online. Pick one near you for packet / VARA FM; for HF, one at a distance the band supports at that time of day.</p>
+<div class="note">HF frequencies: ARDOP and VARA signals sit about 1.5 kHz above the USB dial (in the middle of the audio). Gateway lists give either the dial or the center frequency - check which, and enter the <em>dial</em> frequency here.</div>
+
+<h2>Setting up</h2>
+<ol>
+  <li>Start the module in the Module Manager (and Radio Control for PTT / CAT).</li>
+  <li><strong>Callsign</strong> and Winlink <strong>Password</strong>. The password stays on this computer; only the answer to the gateway's login challenge is sent.</li>
+  <li><strong>Grid square</strong>: from the GPS module, or typed in - sent to the gateway when you connect.</li>
+  <li><strong>Radio setup</strong> for the way(s) you use:
+    <ul>
+      <li>Packet (built-in): the radio (PTT and CAT; <em>VOX / no PTT</em> if the interface keys by VOX), the sound cards in and out, <em>TX level</em> (start about 50%), <em>TX delay</em> (300 ms suits most radios; raise it if gateways miss the start of your packets). <em>Tune by CAT</em> sets the gateway's frequency and FM when connecting (radios without CAT, e.g. the FTM-400: tune it yourself).</li>
+      <li>Packet (KISS): the TNC's address and port.</li>
+      <li>ARDOP / VARA: where the program runs (this computer = 127.0.0.1) and its port, the radio it keys, and for ARDOP the bandwidth (500 Hz suits most gateways). In the ARDOP / VARA program itself, pick the radio's sound card and set its own PTT to none / "by the host" so it asks Allmap.</li>
+    </ul></li>
+  <li><strong>Add gateway</strong>: the way, the gateway's callsign (with SSID, e.g. W0ABC-10), the dial frequency in kHz (optional - with CAT the radio is tuned there), and for packet any digipeaters (<em>Via</em>; most need none).</li>
+</ol>
+
+<h2>Using it</h2>
+<ul>
+  <li><strong>Write...</strong> puts a message in the outbox: to a callsign (another Winlink user), an email address, or several.</li>
+  <li><strong>Connect</strong> next to a gateway: the radio is tuned (with CAT), the link comes up, the outbox is sent and everything waiting for you is received, then it disconnects. The log shows each step (&gt; sent, &lt; received). <em>Disconnect</em> ends it early.</li>
+  <li>The panel lists the newest received; <strong>Mailbox...</strong> has inbox, outbox and sent, attachments, delete.</li>
+</ul>
+<div class="note">Requests (catalog, Saildocs) are answered by the Winlink system a few minutes after they arrive. Connect once to send the request, and again a little later to collect the answer.</div>
+
+<h2>Weather requests</h2>
+<h3>Winlink catalog</h3>
+<ol>
+  <li><strong>Request the catalog</strong> - asks for the whole catalog list (a message to INQUIRY, subject REQUEST, body <code>LIST</code>). Connect to send it, and again later to receive the catalog.</li>
+  <li><strong>Pick items...</strong> - search the catalog received (e.g. a state, <code>WX_US</code>, marine, satellite) and click items to add them; or type item IDs or web addresses, one per line.</li>
+  <li><strong>Request these</strong> - one request message; each item comes back as its own message. Refresh the catalog about once a month.</li>
+</ol>
+<h3>Saildocs</h3>
+<ul>
+  <li><strong>Point forecast here</strong>: a 5-day forecast (wind, pressure, rain, temperature, every 6 hours) for your GPS position (<code>send spot:...</code> to query@saildocs.com).</li>
+  <li><strong>NWS forecast here</strong>: the National Weather Service's forecast for your position, sent back as text.</li>
+</ul>
+
+<h2>Troubleshooting</h2>
+<table>
+  <tr><th>What you see</th><th>What to do</th></tr>
+  <tr><td>"no answer from ..." (packet)</td><td>Gateway out of range, wrong frequency / SSID, TX level too low or too high, TX delay too short, PTT not keying (check Radio Control's PTT method).</td></tr>
+  <tr><td>"is ARDOP / VARA running?"</td><td>Start the program; check the host / port here match its settings.</td></tr>
+  <tr><td>"set your Winlink password"</td><td>The gateway asked for a login - enter the password.</td></tr>
+  <tr><td>"gateway: secure login failed"</td><td>Wrong password, or the callsign isn't a Winlink account yet.</td></tr>
+  <tr><td>Link drops in the middle</td><td>Weak or noisy signal; for packet, lower the TX level a little if it's very high, raise TX delay.</td></tr>
+</table>
+
+<h2>How it works (technical)</h2>
+<p>The B2F protocol (the FBB B2 forwarding protocol as Winlink uses it): handshake with the gateway's SID and login challenge (MD5-based secure login), then turns of proposals (<code>FC EM mid size csize</code>, checksum), answers (<code>FS</code>), and messages in blocks with a checksum; messages in the B2 format (headers, body, attachments), compressed with LZHUF - checked byte for byte against Winlink's own test files. Packet: AX.25 v2.0 connected mode (connect, numbered frames with a window of 4, acknowledgements, retries, disconnect) over a 1200 baud AFSK modem (the APRS module's modem, its own copy here, taking connected-mode frames too). ARDOP / VARA: their TCP interfaces (commands on one port, data on the next), PTT requests passed to Radio Control. All written here; the protocol follows the open-source Pat / wl2k-go implementation (MIT).</p>
+<p>Tested with simulated gateways (the full exchange over packet through the modem, with frames lost on the way, and through a KISS TNC); not yet against a live Winlink gateway, ARDOP or VARA.</p>
+
+<h2>For other modules (API)</h2>
+<table>
+  <tr><th>Route</th><th>Does</th></tr>
+  <tr><td><code>GET /api/modules/winlink/mail/inbox</code> (<code>outbox</code>, <code>sent</code>)</td><td>Messages; <code>/mail/&lt;box&gt;/&lt;mid&gt;</code> one with its text</td></tr>
+  <tr><td><code>POST /api/modules/winlink/outbox</code></td><td><code>{ to, cc, subject, body }</code> - a message into the outbox</td></tr>
+  <tr><td><code>POST /api/modules/winlink/catalog-request</code></td><td><code>{ items }</code> - catalog items / web addresses, one per line</td></tr>
+  <tr><td><code>POST /api/modules/winlink/weather-request</code></td><td><code>{ kind: spot | nws | url }</code> - a Saildocs request</td></tr>
+  <tr><td><code>GET /api/modules/winlink/status</code></td><td>Connection state, live log, mail counts</td></tr>
+</table>
+<p>Saved in <code>modules/winlink/data/</code>: <code>settings.json</code> (including the password), <code>mail/</code>.</p>
+</body>
+</html>
