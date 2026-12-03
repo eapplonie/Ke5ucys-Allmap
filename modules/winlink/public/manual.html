@@ -37,7 +37,7 @@
   <tr><td><strong>VARA</strong></td><td>The VARA HF or VARA FM program (by its own author, free to receive / try, paid for full speed) running, on its ports (8300 and 8301). Keys the radio through Radio Control when VARA asks.</td><td>Fast; HF (VARA HF) or VHF / UHF (VARA FM)</td></tr>
   <tr><td><strong>Telnet</strong></td><td>Internet, no radio - straight to the Winlink system (CMS).</td><td>To check your account and mail when online</td></tr>
 </table>
-<p>Gateway lists and maps: winlink.org (RMS gateway list / map), and Winlink Express / Pat can list them while online. Pick one near you for packet / VARA FM; for HF, one at a distance the band supports at that time of day.</p>
+<p><strong>Which gateway?</strong> Press <em>Find gateways near me</em>: Winlink's gateway list (all of them, worldwide - it ships with Allmap, so it works offline; this copy is from November 1, 2026 and is renewed with Allmap updates) sorted by distance from you (the GPS module's position, else your grid square). Pick the way (Packet 1200 for the built-in modem, VARA, ARDOP) and the band: VHF / UHF gateways reach about 20 - 50 miles (line of sight); HF gateways hundreds to thousands of miles, depending on band and time of day. Each shows its distance and direction, mode, the radio's <em>dial</em> frequency and its hours (UTC); <em>Add</em> puts it in your list with the right way and frequency. A gateway's own list entry can be out of date - if one never answers, try the next.</p>
 <div class="note">HF frequencies: ARDOP and VARA signals sit about 1.5 kHz above the USB dial (in the middle of the audio). Gateway lists give either the dial or the center frequency - check which, and enter the <em>dial</em> frequency here.</div>
 
 <h2>Setting up</h2>
@@ -51,7 +51,7 @@
       <li>Packet (KISS): the TNC's address and port.</li>
       <li>ARDOP / VARA: where the program runs (this computer = 127.0.0.1) and its port, the radio it keys, and for ARDOP the bandwidth (500 Hz suits most gateways). In the ARDOP / VARA program itself, pick the radio's sound card and set its own PTT to none / "by the host" so it asks Allmap.</li>
     </ul></li>
-  <li><strong>Add gateway</strong>: the way, the gateway's callsign (with SSID, e.g. W0ABC-10), the dial frequency in kHz (optional - with CAT the radio is tuned there), and for packet any digipeaters (<em>Via</em>; most need none).</li>
+  <li><strong>Gateways</strong>: <em>Find gateways near me</em> and <em>Add</em> (above). Or add one by hand: the way, the gateway's callsign (with SSID, e.g. W0ABC-10), the dial frequency in kHz (optional - with CAT the radio is tuned there), and for packet any digipeaters (<em>Via</em>; most need none).</li>
 </ol>
 
 <h2>Using it</h2>
@@ -97,7 +97,8 @@
   <tr><td><code>POST /api/modules/winlink/catalog-request</code></td><td><code>{ items }</code> - catalog items / web addresses, one per line</td></tr>
   <tr><td><code>POST /api/modules/winlink/weather-request</code></td><td><code>{ kind: spot | nws | url }</code> - a Saildocs request</td></tr>
   <tr><td><code>GET /api/modules/winlink/status</code></td><td>Connection state, live log, mail counts</td></tr>
+  <tr><td><code>GET /api/modules/winlink/gateway-list</code></td><td>The nearest Winlink gateways (<code>?way=packet|vara|ardop|kiss|all</code>, <code>?band=vhf|hf|all</code>) with distance, direction, mode and dial frequency</td></tr>
 </table>
-<p>Saved in <code>modules/winlink/data/</code>: <code>settings.json</code> (including the password), <code>mail/</code>.</p>
+<p>Winlink's gateway list: <code>modules/winlink/lib/gateways.json</code> (from the copy kept in the Pat Winlink client). Saved in <code>modules/winlink/data/</code>: <code>settings.json</code> (including the password), <code>mail/</code>.</p>
 </body>
 </html>

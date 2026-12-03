@@ -33,7 +33,7 @@
     if (editing !== 'wlCall') $('wlCall').value = s.mycall;
     $('wlPass').placeholder = s.hasPassword ? '(set - type to change)' : '(not set)';
     $('wlGps').checked = !!s.useGps;
-    if (editing !== 'wlGrid') $('wlGrid').value = s.grid;
+    showGrid();
     $('wlPkRadio').value = s.packet.radioId; $('wlPkIn').value = s.packet.audioIn; $('wlPkOut').value = s.packet.audioOut;
     if (editing !== 'wlPkLevel') $('wlPkLevel').value = s.packet.txLevel;
     if (editing !== 'wlPkDelay') $('wlPkDelay').value = s.packet.txDelayMs;
@@ -53,11 +53,11 @@
       document.querySelector('#winlinkPanel [data-body="' + k + '"]').classList.toggle('shut', shut);
     });
     var gb = $('wlGws');
-    gb.innerHTML = s.gateways.length ? '' : '<div class="wlSub" style="margin-bottom:4px;">No gateways yet - add one below.</div>';
+    gb.innerHTML = s.gateways.length ? '' : '<div class="wlSub" style="margin-bottom:4px;">No gateways yet - press Find gateways near me.</div>';
     s.gateways.forEach(function (g) {
       var d = document.createElement('div');
       d.className = 'wlGw';
-      d.innerHTML = '<span><b>' + esc(g.call) + '</b> <span class="wlSub">' + esc(WAY[g.transport] || g.transport) + (g.freqKHz ? ' ' + g.freqKHz + ' kHz' : '') + (g.via ? ' via ' + esc(g.via) : '') + '</span></span>' +
+      d.innerHTML = '<span><b>' + esc(g.call) + '</b> <span class="wlSub">' + esc(g.note || WAY[g.transport] || g.transport) + (g.freqKHz ? ' ' + (g.freqKHz >= 30000 ? (g.freqKHz / 1000).toFixed(3) + ' MHz' : g.freqKHz + ' kHz') : '') + (g.via ? ' via ' + esc(g.via) : '') + '</span></span>' +
         '<button class="wlBtn go" title="Connect: send what is in the outbox, receive what is waiting (this transmits)">Connect</button><button class="wlBtn" title="Remove this gateway">x</button>';
       d.children[1].addEventListener('click', function () { lastLine = 0; $('wlLog').textContent = ''; api('POST', '/connect', { id: g.id }).catch(function (e) { note(e.message, true); }); });
       d.children[2].addEventListener('click', function () { if (confirm('Remove ' + g.call + '?')) api('DELETE', '/gateways/' + g.id).then(load); });
@@ -65,6 +65,19 @@
     });
   }
   function load() { return api('GET', '/settings').then(function (s) { settings = s; render(); }); }
+  // the grid box shows the GPS grid square (read-only) while "Grid square from GPS" is on and the GPS has a position
+  var gpsGrid = null;
+  function showGrid() {
+    if (!settings) return;
+    var g = $('wlGrid'), fromGps = settings.useGps && gpsGrid;
+    g.disabled = !!fromGps;
+    if (fromGps) { g.value = gpsGrid.grid; g.title = 'From the ' + gpsGrid.from + ' - untick Grid square from GPS to type your own'; }
+    else {
+      if (editing !== 'wlGrid') g.value = settings.grid;
+      g.placeholder = settings.useGps ? 'no GPS position yet - type one, e.g. DM79' : 'grid square, e.g. DM79';
+      g.title = settings.useGps ? 'No GPS position - this is used until there is one' : 'Your grid square';
+    }
+  }
   function track(id) { $(id).addEventListener('focus', function () { editing = id; }); $(id).addEventListener('blur', function () { if (editing === id) editing = null; }); }
   ['wlCall', 'wlGrid', 'wlPkLevel', 'wlPkDelay', 'wlKissHost', 'wlKissPort', 'wlArHost', 'wlArPort', 'wlVaHost', 'wlVaPort'].forEach(track);
   $('wlCall').addEventListener('change', function (e) { editing = null; put({ mycall: e.target.value }); });
@@ -88,6 +101,30 @@
       .then(function () { $('wlNewCall').value = ''; $('wlNewFreq').value = ''; $('wlNewVia').value = ''; return load(); }).catch(function (e) { note(e.message, true); });
   });
   $('wlAbort').addEventListener('click', function () { api('POST', '/abort').catch(function () {}); });
+  // find gateways near me (Winlink's list, shipped with the module)
+  var COMPASS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+  function findGateways() {
+    api('GET', '/gateway-list?way=' + $('wlFindWay').value + '&band=' + $('wlFindBand').value + '&limit=60').then(function (d) {
+      $('wlFindFrom').textContent = (d.from ? '(from ' + d.from + ')' : '(no location - set the GPS or a grid square; not sorted by distance)') + ' - list of ' + d.listDate;
+      var rows = d.gateways.map(function (g, i) {
+        var f = g.dialKHz >= 30000 ? (g.dialKHz / 1000).toFixed(3) + ' MHz' : g.dialKHz.toFixed(1) + ' kHz';
+        return '<tr style="border-bottom:1px solid var(--border,#2a3d52);"><td style="padding:3px;"><b>' + esc(g.call) + '</b><br><span class="wlSub">' + esc(g.grid) + '</span></td>' +
+          '<td>' + (g.distMi !== null ? g.distMi + ' mi ' + COMPASS[Math.round(g.az / 22.5) % 16] : '') + '</td><td>' + esc(g.mode) + '</td><td>' + f + '</td><td class="wlSub">hours ' + esc(g.hours || '?') + '</td>' +
+          '<td><button class="wlBtn go" data-i="' + i + '">Add</button></td></tr>';
+      }).join('');
+      $('wlFindTable').innerHTML = '<tr style="color:var(--dim,#8fa8bd);"><td>Gateway</td><td>Distance</td><td>Mode</td><td>Dial</td><td></td><td></td></tr>' + (rows || '<tr><td colspan="6">None found for this way.</td></tr>');
+      Array.prototype.forEach.call($('wlFindTable').querySelectorAll('button[data-i]'), function (b) {
+        b.addEventListener('click', function () {
+          var g = d.gateways[+b.getAttribute('data-i')];
+          api('POST', '/gateways', { call: g.call, transport: g.way, freqKHz: g.dialKHz, note: g.mode }).then(function () { b.textContent = 'Added'; b.disabled = true; return load(); }).catch(function (e) { alert(e.message); });
+        });
+      });
+    }).catch(function (e) { $('wlFindTable').innerHTML = '<tr><td>' + esc(e.message) + '</td></tr>'; });
+  }
+  $('wlFind').addEventListener('click', function () { $('wlFindWin').style.display = 'block'; findGateways(); });
+  $('wlFindWay').addEventListener('change', findGateways);
+  $('wlFindBand').addEventListener('change', findGateways);
+  $('wlFindClose').addEventListener('click', function () { $('wlFindWin').style.display = 'none'; });
   // compose
   $('wlCompose').addEventListener('click', function () { $('wlCompWin').style.display = 'block'; });
   $('wlCompCancel').addEventListener('click', function () { $('wlCompWin').style.display = 'none'; });
@@ -132,7 +169,8 @@
       if (busy) note((st.state === 'connecting' ? 'Connecting to ' : 'Connected to ') + st.gateway.call + ' (' + (WAY[st.gateway.transport] || '') + ')');
       else if (st.result && st.result.error) note('Last connection: ' + st.result.error, true);
       else if (st.result) note('Last connection: ' + st.result.sent + ' sent, ' + st.result.received + ' received');
-      else if (!$('wlStatus').textContent) note(st.grid ? 'Grid ' + st.grid + (st.gridFrom ? ' (' + st.gridFrom + ')' : '') : '');
+      gpsGrid = st.grid && /^GPS/.test(st.gridFrom || '') ? { grid: st.grid, from: st.gridFrom } : null;
+      showGrid();
       $('wlCounts').textContent = 'Inbox ' + st.counts.inbox + ' - outbox ' + st.counts.outbox + ' (goes out on the next connection) - sent ' + st.counts.sent;
     }).catch(function () {});
   }

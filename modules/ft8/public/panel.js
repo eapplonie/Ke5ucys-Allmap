@@ -486,7 +486,7 @@
   }
   function applySettingsToControls() {
     var s = settings, d = s.display;
-    $('f8Call').value = s.callsign || ''; $('f8Grid').value = s.gridManual || ''; $('f8GridGps').checked = !!s.gridFromGps;
+    $('f8Call').value = s.callsign || ''; $('f8GridGps').checked = !!s.gridFromGps; showGrid();
     $('f8Rx').checked = !!s.rxEnabled; $('f8Tx').checked = !!s.txEnabled;
     $('f8TxLevel').value = s.txLevel; $('f8TxLevelVal').textContent = s.txLevel + '%'; $('f8TxTiming').value = s.txTimingMs || 0;
     $('f8DecLo').value = s.decodeLo; $('f8DecHi').value = s.decodeHi;
@@ -531,9 +531,21 @@
       (c.gps ? (c.gps.offsetMs === null ? ' GPS time: none right now.' : ' GPS says ' + c.gps.offsetMs + ' ms.') : '');
     renderQso();
   }
+  // the grid box shows the GPS grid (read-only) while "Grid from GPS module" is on and the GPS has a position
+  function showGrid() {
+    var g = $('f8Grid');
+    if (!g || !settings) return;
+    var fromGps = status && status.gridFromGpsNow && status.myGrid;
+    g.disabled = !!fromGps;
+    if (fromGps) { g.value = status.myGrid; g.title = 'From the GPS module - untick Grid from GPS module to type your own'; }
+    else {
+      if (document.activeElement !== g) g.value = settings.gridManual || '';
+      g.title = settings.gridFromGps ? 'No GPS position - this grid is used until there is one' : 'Your Maidenhead grid square';
+    }
+  }
   function pollStatus() {
     return api('GET', '/status').then(function (s) {
-      status = s; renderStatus(); setOnAir(s.onAir || []);
+      status = s; renderStatus(); setOnAir(s.onAir || []); showGrid();
       txNext = s.txNext ? Object.assign({ at: Date.now() + s.txNext.inMs }, s.txNext) : null;
       renderTxBar();
     }).catch(function () {});

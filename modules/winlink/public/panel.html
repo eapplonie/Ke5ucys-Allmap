@@ -33,6 +33,8 @@
     <div data-sec="gw" class="wlSec" title="The gateways you connect to, and Connect">Connect</div>
     <div class="wlBody" data-body="gw">
       <div id="wlGws"></div>
+      <button id="wlFind" class="wlBtn go" style="width:100%; margin-bottom:6px;" title="Winlink's gateways nearest to you (from the GPS position, or your grid square), with the way to reach each, its distance and direction, dial frequency and hours - click Add to put one in the list above">Find gateways near me...</button>
+      <div class="wlLbl" title="Or add a gateway by hand">Add by hand</div>
       <div class="wlRow2">
         <div><div class="wlLbl" title="How you reach this gateway: Packet (this computer's own sound-card modem), Packet via a KISS TNC (Dire Wolf, a hardware TNC), ARDOP or VARA (their programs, on HF / VHF), or Telnet (internet, no radio)">Way</div>
           <select id="wlNewWay"><option value="packet">Packet (built-in modem)</option><option value="kiss">Packet (KISS TNC)</option><option value="ardop">ARDOP</option><option value="vara">VARA</option><option value="telnet">Telnet (internet)</option></select></div>
@@ -112,6 +114,16 @@
   <div style="margin-top:6px;">Subject <input type="text" id="wlSubj" style="width:100%;"></div>
   <textarea id="wlBodyIn" style="width:100%; height:200px; margin-top:6px; font-family:Consolas,monospace;"></textarea>
   <div style="display:flex; gap:6px; justify-content:flex-end; margin-top:6px;"><button id="wlCompCancel" class="wlBtn">Cancel</button><button id="wlCompSend" class="wlBtn go" title="Put it in the outbox - it goes out on the next connection">To outbox</button></div>
+</div>
+<div id="wlFindWin" style="display:none; position:fixed; z-index:9000; left:50%; top:60px; transform:translateX(-50%); width:720px; max-height:80vh; overflow:auto; background:var(--panel,#16222f); border:1px solid var(--accent,#4ab3ff); border-radius:4px; padding:10px; box-shadow:0 6px 24px rgba(0,0,0,.6); font-size:12px; color:var(--text,#cde);">
+  <b>Winlink gateways near you</b> <span id="wlFindFrom" style="color:var(--dim,#8fa8bd);"></span>
+  <div style="display:flex; gap:8px; margin:6px 0;">
+    <select id="wlFindWay"><option value="packet">Packet 1200 (built-in modem)</option><option value="vara">VARA (HF and FM)</option><option value="ardop">ARDOP</option><option value="kiss">Packet 9600 (needs a TNC that does it)</option><option value="all">Every way</option></select>
+    <select id="wlFindBand"><option value="all">VHF / UHF and HF</option><option value="vhf">VHF / UHF (local, FM)</option><option value="hf">HF (long distance)</option></select>
+  </div>
+  <div style="color:var(--dim,#8fa8bd); margin-bottom:6px;">VHF / UHF gateways are reachable within line of sight - usually up to 20 - 50 miles. HF gateways: hundreds to thousands of miles, depending on band and time of day. Frequencies are the radio's dial frequency (ARDOP / VARA HF: 1.5 kHz below the gateway's listed center).</div>
+  <table style="width:100%; border-collapse:collapse;" id="wlFindTable"></table>
+  <div style="text-align:right; margin-top:6px;"><button id="wlFindClose" class="wlBtn">Close</button></div>
 </div>
 <div id="wlCatWin" style="display:none; position:fixed; z-index:9000; left:50%; top:60px; transform:translateX(-50%); width:620px; max-height:80vh; overflow:auto; background:var(--panel,#16222f); border:1px solid var(--accent,#4ab3ff); border-radius:4px; padding:10px; box-shadow:0 6px 24px rgba(0,0,0,.6); font-size:12px; color:var(--text,#cde);">
   <b>Winlink catalog</b> <span id="wlCatFrom" style="color:var(--dim,#8fa8bd);"></span>

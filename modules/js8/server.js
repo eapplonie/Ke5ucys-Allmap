@@ -759,7 +759,7 @@ router.get('/status', (req, res) => {
   const recent = clockObs.filter((o) => Date.now() - o.t < 10 * 60000);
   const avgDt = recent.length ? recent.reduce((a, o) => a + o.dt, 0) / recent.length : null;
   res.json({
-    running, myCall: myCall(), myGrid: myGrid(), offline: isOffline(), version: VERSION,
+    running, myCall: myCall(), myGrid: myGrid(), gridFromGpsNow: !!(settings.gridFromGps && gps.ok), offline: isOffline(), version: VERSION,
     rx: { on: !!rx, device: rxDevice, error: rxError, level: Math.round(rxLevel * 10) / 10, peak: Math.round(rxPeak), decodes: decodeStats.count, lastDecodeMs: decodeStats.lastMs, queued: jobQueue.length },
     tx: { busy: tx.busy, error: tx.error, last: tx.last, enabled: settings.txEnabled, queue: txQueue.map((m) => ({ id: m.id, text: m.text, priority: m.priority })),
       current: txMsg ? { text: txMsg.text, left: txFrames.length, total: txMsg.total, speed: txMsg.speed } : null },

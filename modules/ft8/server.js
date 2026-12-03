@@ -711,7 +711,7 @@ router.get('/status', (req, res) => {
   const avgDt = recent.length ? recent.reduce((a, o) => a + o.dt, 0) / recent.length : null;
   const now = nowC(), slot = slotOf(now);
   res.json({
-    running, myCall: myCall(), myGrid: myGrid(), offline: isOffline(), version: VERSION,
+    running, myCall: myCall(), myGrid: myGrid(), gridFromGpsNow: !!(settings.gridFromGps && gps.ok), offline: isOffline(), version: VERSION,
     rx: { on: !!rx, device: rxDevice, error: rxError, level: Math.round(rxLevel * 10) / 10, peak: Math.round(rxPeak), decodes: decodeStats.count, lastDecodeMs: decodeStats.lastMs, queued: jobQueue.length },
     tx: { allowed: settings.txEnabled, on: txOn, busy: tx.busy, error: tx.error, last: tx.last, note: watchdogNote },
     clock: { driftMs: settings.clock.driftMs, avgDtSec: avgDt === null ? null : Math.round(avgDt * 100) / 100, samples: recent.length,
