@@ -40,7 +40,7 @@ const DEFAULTS = {
   gateways: [],                 // { id, call, transport, freqKHz, via, note }
   nearMiles: { vhf: 50, hf: 500 },   // "Find gateways near me": how far, set in its window
   // panel choices: closed sections, the finder's band and mode (per band), Add by hand's mode
-  ui: { collapsed: {}, findBand: 'vhf', findWay: { vhf: 'packet', hf: 'varahf' }, newWay: 'packet' }
+  ui: { collapsed: {}, findBand: 'vhf', findWay: { vhf: 'packet', hf: 'varahf' }, findMeters: { vhf: 'all', hf: 'all' }, newWay: 'packet' }
 };
 function loadJson(p, fb) { try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch (_) { return fb; } }
 function merge(base, add) { const out = Object.assign({}, base); for (const [k, v] of Object.entries(add || {})) out[k] = v && typeof v === 'object' && !Array.isArray(v) && base[k] && typeof base[k] === 'object' ? merge(base[k], v) : v; return out; }
@@ -279,6 +279,7 @@ router.put('/settings', (req, res) => {
     if (b.ui.collapsed) u.collapsed = Object.assign({}, u.collapsed, b.ui.collapsed);
     if (b.ui.findBand === 'vhf' || b.ui.findBand === 'hf') u.findBand = b.ui.findBand;
     if (b.ui.findWay && typeof b.ui.findWay === 'object') for (const k of ['vhf', 'hf']) if (b.ui.findWay[k] !== undefined) u.findWay[k] = String(b.ui.findWay[k]).slice(0, 20);
+    if (b.ui.findMeters && typeof b.ui.findMeters === 'object') for (const k of ['vhf', 'hf']) if (b.ui.findMeters[k] !== undefined) u.findMeters[k] = String(b.ui.findMeters[k]).slice(0, 10);
     if (b.ui.newWay !== undefined) u.newWay = String(b.ui.newWay).slice(0, 20);
   }
   saveSettings();
@@ -308,6 +309,10 @@ function gwListAge() {
 }
 function wayOf(kind) { return kind === 'varafm' || kind === 'varahf' ? 'vara' : kind === 'packet9600' || kind === 'packet4800' ? 'packet' : kind; }
 // the list gives center frequencies; ARDOP / VARA HF / Pactor are received 1.5 kHz above the USB dial
+// amateur bands by name (MHz edges) for the finder's frequency filter; 'other' = outside them all
+const HAM_BANDS = { '160m': [1.8, 2], '80m': [3.5, 4], '60m': [5.3, 5.41], '40m': [7, 7.3], '30m': [10.1, 10.15], '20m': [14, 14.35], '17m': [18.068, 18.168], '15m': [21, 21.45], '12m': [24.89, 24.99], '10m': [28, 29.7],
+  '6m': [50, 54], '2m': [144, 148], '1.25m': [222, 225], '70cm': [420, 450], '33cm': [902, 928], '23cm': [1240, 1300] };
+function hamBand(hz) { const m = hz / 1e6; for (const [k, [a, b]] of Object.entries(HAM_BANDS)) if (m >= a && m <= b) return k; return 'other'; }
 function dialHz(freq, mode) { return /fm/i.test(mode) || /^packet/i.test(mode) ? freq : freq - 1500; }
 // gateways added before their hours were kept: look them up in the list (same call and dial frequency)
 {
@@ -335,6 +340,7 @@ router.get('/gateway-list', async (req, res) => {
   if (!me && !all) return res.json({ listDate: GW_LIST.date, outdated: gwListAge().outdated, from: null, gps: where.gps, needLocation: true, gateways: [] });
   const want = String(req.query.way || 'all');
   const band = String(req.query.band || 'vhf');          // vhf (VHF / UHF) or hf - never both mixed
+  const meters = String(req.query.meters || 'all');      // one amateur band (40m, 2m...), 'other', or all
   const D = Math.PI / 180;
   const out = [];
   for (const g of GW_LIST.gateways) {
@@ -351,6 +357,7 @@ router.get('/gateway-list', async (req, res) => {
       const vhf = freq >= 30e6;
       if ((band === 'hf') === vhf) continue;
       if (!all && maxMi !== null && dist > maxMi) continue;
+      if (meters !== 'all' && hamBand(freq) !== meters) continue;
       out.push({ call: g.c, lat: g.a, lon: g.o, mode, kind, way: wayOf(kind), baud: kind === 'packet9600' ? 9600 : kind === 'packet4800' ? 4800 : kind === 'packet' ? 1200 : null, centerKHz: freq / 1000, dialKHz: dialHz(freq, mode) / 1000, grid, hours, distMi: dist === null ? null : Math.round(dist), az: az === null ? null : Math.round(az) });
     }
   }

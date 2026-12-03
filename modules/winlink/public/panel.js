@@ -133,11 +133,15 @@
     vhf: [['packet', 'Packet 1200'], ['packet4800', 'Packet 4800'], ['packet9600', 'Packet 9600'], ['varafm', 'VARA FM'], ['all', 'Every VHF/UHF mode']],
     hf: [['varahf', 'VARA HF'], ['ardop', 'ARDOP'], ['all', 'Every HF mode']]
   };
-  // the finder's band and mode are kept (server-side, per band)
+  // the finder's band, mode and frequency band are kept (server-side, per band)
+  var METERS = { hf: ['160m', '80m', '60m', '40m', '30m', '20m', '17m', '15m', '12m', '10m'], vhf: ['6m', '2m', '1.25m', '70cm', '33cm', '23cm'] };
   function fillFindWays() {
     var band = $('wlFindBand').value, sel = $('wlFindWay'), want = ((settings && settings.ui.findWay) || {})[band];
     sel.innerHTML = FIND_WAYS[band].map(function (w) { return '<option value="' + w[0] + '">' + w[1] + '</option>'; }).join('');
     if (FIND_WAYS[band].some(function (w) { return w[0] === want; })) sel.value = want;
+    var ms = METERS[band], wantM = ((settings && settings.ui.findMeters) || {})[band] || 'all';
+    $('wlFindMeters').innerHTML = '<option value="all">Every band</option>' + ms.map(function (m) { return '<option value="' + m + '">' + m + '</option>'; }).join('') + '<option value="other">Other frequencies</option>';
+    $('wlFindMeters').value = ms.indexOf(wantM) >= 0 || wantM === 'other' ? wantM : 'all';
   }
   function showFindChoices() {
     if (!settings) return;
@@ -151,7 +155,7 @@
     $('wlFindTitle').textContent = findAll ? 'All Winlink gateways' : 'Winlink gateways near you';
     $('wlFindNear').style.display = findAll ? 'none' : '';
     if (document.activeElement !== $('wlFindMiles')) $('wlFindMiles').value = (settings.nearMiles || {})[band] || '';
-    api('GET', '/gateway-list?way=' + $('wlFindWay').value + '&band=' + band + (findAll ? '&all=1' : '&maxMi=' + ((settings.nearMiles || {})[band] || ''))).then(function (d) {
+    api('GET', '/gateway-list?way=' + $('wlFindWay').value + '&band=' + band + '&meters=' + $('wlFindMeters').value + (findAll ? '&all=1' : '&maxMi=' + ((settings.nearMiles || {})[band] || ''))).then(function (d) {
       var gpsSays = GPS_SAYS[d.gps];
       $('wlFindFrom').textContent = (d.from ? '(from ' + d.from + (gpsSays ? ' - ' + gpsSays : '') + ')' : '') + ' - list of ' + d.listDate + (d.outdated ? ' (over a year old)' : '');
       if (d.needLocation) {
@@ -184,6 +188,7 @@
   $('wlFindMiles').addEventListener('change', function () { var p = {}; p[$('wlFindBand').value] = +$('wlFindMiles').value; put({ nearMiles: p }).then(function () { $('wlFindMiles').blur(); findGateways(); }); });
   $('wlFindWay').addEventListener('change', function () { var w = {}; w[$('wlFindBand').value] = $('wlFindWay').value; put({ ui: { findWay: w } }); findGateways(); });
   $('wlFindBand').addEventListener('change', function () { put({ ui: { findBand: $('wlFindBand').value } }); fillFindWays(); findGateways(); });
+  $('wlFindMeters').addEventListener('change', function () { var m = {}; m[$('wlFindBand').value] = $('wlFindMeters').value; put({ ui: { findMeters: m } }); findGateways(); });
   $('wlNewWay').addEventListener('change', function () { put({ ui: { newWay: $('wlNewWay').value } }); });
   $('wlFindClose').addEventListener('click', function () { $('wlFindWin').style.display = 'none'; });
   // moving: while the window is open, re-sort from wherever you are now
