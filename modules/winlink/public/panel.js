@@ -86,7 +86,7 @@
   }
   function fmtFreq(k) { return k >= 30000 ? (k / 1000).toFixed(3) + ' MHz' : k + ' kHz'; }
   setInterval(function () { if (settings) render(); }, 60000);   // hours colors follow the clock
-  function load() { return api('GET', '/settings').then(function (s) { settings = s; render(); }); }
+  function load() { return api('GET', '/settings').then(function (s) { settings = s; render(); showFindChoices(); }); }
   // the grid box shows the GPS grid square (read-only) while "Grid square from GPS" is on and the GPS has a position
   var gpsGrid = null, gpsState = '';
   var GPS_SAYS = { off: 'GPS module is off - start it in the Module Manager', nofix: 'The GPS has no position yet' };
@@ -133,10 +133,17 @@
     vhf: [['packet', 'Packet 1200'], ['packet4800', 'Packet 4800'], ['packet9600', 'Packet 9600'], ['varafm', 'VARA FM'], ['all', 'Every VHF/UHF mode']],
     hf: [['varahf', 'VARA HF'], ['ardop', 'ARDOP'], ['all', 'Every HF mode']]
   };
+  // the finder's band and mode are kept (server-side, per band)
   function fillFindWays() {
-    var sel = $('wlFindWay'), was = sel.value;
-    sel.innerHTML = FIND_WAYS[$('wlFindBand').value].map(function (w) { return '<option value="' + w[0] + '">' + w[1] + '</option>'; }).join('');
-    if (FIND_WAYS[$('wlFindBand').value].some(function (w) { return w[0] === was; })) sel.value = was;
+    var band = $('wlFindBand').value, sel = $('wlFindWay'), want = ((settings && settings.ui.findWay) || {})[band];
+    sel.innerHTML = FIND_WAYS[band].map(function (w) { return '<option value="' + w[0] + '">' + w[1] + '</option>'; }).join('');
+    if (FIND_WAYS[band].some(function (w) { return w[0] === want; })) sel.value = want;
+  }
+  function showFindChoices() {
+    if (!settings) return;
+    if (settings.ui.findBand && $('wlFindBand').value !== settings.ui.findBand) $('wlFindBand').value = settings.ui.findBand;
+    fillFindWays();
+    if (settings.ui.newWay && document.activeElement !== $('wlNewWay')) $('wlNewWay').value = settings.ui.newWay;
   }
   fillFindWays();
   function findGateways() {
@@ -175,8 +182,9 @@
   $('wlFind').addEventListener('click', function () { findAll = false; $('wlFindWin').style.display = 'block'; findGateways(); });
   $('wlFindAll').addEventListener('click', function () { findAll = true; $('wlFindWin').style.display = 'block'; findGateways(); });
   $('wlFindMiles').addEventListener('change', function () { var p = {}; p[$('wlFindBand').value] = +$('wlFindMiles').value; put({ nearMiles: p }).then(function () { $('wlFindMiles').blur(); findGateways(); }); });
-  $('wlFindWay').addEventListener('change', findGateways);
-  $('wlFindBand').addEventListener('change', function () { fillFindWays(); findGateways(); });
+  $('wlFindWay').addEventListener('change', function () { var w = {}; w[$('wlFindBand').value] = $('wlFindWay').value; put({ ui: { findWay: w } }); findGateways(); });
+  $('wlFindBand').addEventListener('change', function () { put({ ui: { findBand: $('wlFindBand').value } }); fillFindWays(); findGateways(); });
+  $('wlNewWay').addEventListener('change', function () { put({ ui: { newWay: $('wlNewWay').value } }); });
   $('wlFindClose').addEventListener('click', function () { $('wlFindWin').style.display = 'none'; });
   // moving: while the window is open, re-sort from wherever you are now
   setInterval(function () { if ($('wlFindWin').style.display === 'block') findGateways(); }, 30000);

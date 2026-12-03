@@ -39,7 +39,8 @@ const DEFAULTS = {
   vara: { host: '127.0.0.1', port: 8300, bandwidth: '' },
   gateways: [],                 // { id, call, transport, freqKHz, via, note }
   nearMiles: { vhf: 50, hf: 500 },   // "Find gateways near me": how far, set in its window
-  ui: { collapsed: {} }
+  // panel choices: closed sections, the finder's band and mode (per band), Add by hand's mode
+  ui: { collapsed: {}, findBand: 'vhf', findWay: { vhf: 'packet', hf: 'varahf' }, newWay: 'packet' }
 };
 function loadJson(p, fb) { try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch (_) { return fb; } }
 function merge(base, add) { const out = Object.assign({}, base); for (const [k, v] of Object.entries(add || {})) out[k] = v && typeof v === 'object' && !Array.isArray(v) && base[k] && typeof base[k] === 'object' ? merge(base[k], v) : v; return out; }
@@ -273,7 +274,13 @@ router.put('/settings', (req, res) => {
     if (k === 'ardop' && v.txLevel !== undefined) c.txLevel = Math.max(1, Math.min(100, c.txLevel));
   }
   if (b.nearMiles && typeof b.nearMiles === 'object') for (const k of ['vhf', 'hf']) if (b.nearMiles[k] !== undefined) settings.nearMiles[k] = Math.max(1, Math.min(13000, Math.round(+b.nearMiles[k]) || 1));
-  if (b.ui && b.ui.collapsed) settings.ui = { collapsed: Object.assign({}, (settings.ui || {}).collapsed, b.ui.collapsed) };
+  if (b.ui && typeof b.ui === 'object') {
+    const u = settings.ui;
+    if (b.ui.collapsed) u.collapsed = Object.assign({}, u.collapsed, b.ui.collapsed);
+    if (b.ui.findBand === 'vhf' || b.ui.findBand === 'hf') u.findBand = b.ui.findBand;
+    if (b.ui.findWay && typeof b.ui.findWay === 'object') for (const k of ['vhf', 'hf']) if (b.ui.findWay[k] !== undefined) u.findWay[k] = String(b.ui.findWay[k]).slice(0, 20);
+    if (b.ui.newWay !== undefined) u.newWay = String(b.ui.newWay).slice(0, 20);
+  }
   saveSettings();
   updateWhere().catch(() => {});
   res.json(publicSettings());
