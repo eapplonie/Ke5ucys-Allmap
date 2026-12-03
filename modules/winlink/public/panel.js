@@ -104,7 +104,7 @@
   // find gateways near me (Winlink's list, shipped with the module)
   var COMPASS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
   var FIND_WAYS = {
-    vhf: [['packet', 'Packet 1200 (built-in modem)'], ['varafm', 'VARA FM'], ['kiss', 'Packet 9600 / 4800 (needs a TNC that does it)'], ['all', 'Every FM way']],
+    vhf: [['packet', 'Packet 1200 (built-in modem)'], ['varafm', 'VARA FM'], ['kiss', 'Packet 9600 / 4800 (needs a TNC that does it)'], ['all', 'Every VHF/UHF way']],
     hf: [['varahf', 'VARA HF'], ['ardop', 'ARDOP'], ['all', 'Every HF way']]
   };
   function fillFindWays() {
