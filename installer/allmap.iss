@@ -62,6 +62,12 @@ Name: "modules\js8"; Description: "JS8"; Types: custom
 Name: "modules\mapAutoTune"; Description: "Map Auto Tune: right-click a frequency on the map to tune"; Types: custom
 Name: "modules\mapPainter"; Description: "Map Painter: draw on the map"; Types: custom
 Name: "modules\radioControl"; Description: "Radio Control: CAT control, RTL-SDR radios"; Types: custom
+Name: "modules\fisb"; Description: "FIS-B Weather: radar, METARs, TAFs from an SDR on 978 MHz"; Types: custom
+Name: "modules\goes"; Description: "GOES Satellite: full-disk pictures and NWS text (EMWIN) by dish + SDR"; Types: custom
+Name: "modules\hfWeather"; Description: "HF Weather: radiofax charts, SITOR-B, NAVTEX, RTTY"; Types: custom
+Name: "modules\meteor"; Description: "Meteor Satellites: weather satellite pictures on 137 MHz"; Types: custom
+Name: "modules\nwrAlerts"; Description: "Weather Radio Alerts: NOAA Weather Radio SAME alerts"; Types: custom
+Name: "modules\winlink"; Description: "Winlink: radio email, weather by request"; Types: custom
 Name: "profiles"; Description: "Radio profiles (used by Radio Control)"; Types: custom
 Name: "profiles\ft817"; Description: "Yaesu FT-817 / FT-817ND"; Types: custom
 Name: "profiles\ft857"; Description: "Yaesu FT-857"; Types: custom
@@ -110,6 +116,12 @@ Source: "{#Stage}\modules\js8\*"; DestDir: "{app}\modules\js8"; Components: modu
 Source: "{#Stage}\modules\mapAutoTune\*"; DestDir: "{app}\modules\mapAutoTune"; Components: modules\mapAutoTune; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#Stage}\modules\mapPainter\*"; DestDir: "{app}\modules\mapPainter"; Components: modules\mapPainter; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#Stage}\modules\radioControl\*"; DestDir: "{app}\modules\radioControl"; Components: modules\radioControl; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#Stage}\modules\fisb\*"; DestDir: "{app}\modules\fisb"; Components: modules\fisb; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#Stage}\modules\goes\*"; DestDir: "{app}\modules\goes"; Components: modules\goes; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#Stage}\modules\hfWeather\*"; DestDir: "{app}\modules\hfWeather"; Components: modules\hfWeather; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#Stage}\modules\meteor\*"; DestDir: "{app}\modules\meteor"; Components: modules\meteor; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#Stage}\modules\nwrAlerts\*"; DestDir: "{app}\modules\nwrAlerts"; Components: modules\nwrAlerts; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#Stage}\modules\winlink\*"; DestDir: "{app}\modules\winlink"; Components: modules\winlink; Flags: ignoreversion recursesubdirs createallsubdirs
 ; ---- radio profiles
 Source: "{#Stage}\profiles\ft817.json"; DestDir: "{app}\modules\radioControl\catProfiles"; Components: profiles\ft817; Flags: ignoreversion
 Source: "{#Stage}\profiles\ft857.json"; DestDir: "{app}\modules\radioControl\catProfiles"; Components: profiles\ft857; Flags: ignoreversion
@@ -150,7 +162,7 @@ Filename: "{app}\{#AppExe}"; Description: "Start {#AppName}"; Flags: postinstall
 [Code]
 const
   UninstKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{C0554343-38CE-4990-A734-CAABB065FFE9}_is1';
-  ModuleIds = 'adsb,aprs,audioRouting,ft8,gps,js8,mapAutoTune,mapPainter,radioControl';
+  ModuleIds = 'adsb,aprs,audioRouting,fisb,ft8,goes,gps,hfWeather,js8,mapAutoTune,mapPainter,meteor,nwrAlerts,radioControl,winlink';
   ProfileIds = 'ft817,ft857,ft891,ft950,ft991a,ftdx10,ftm400,qdx,trusdx';
 
 var

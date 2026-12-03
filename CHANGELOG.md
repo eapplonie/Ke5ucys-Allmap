@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.4.0 (2026-12-02)
+
+- New weather modules, all decoded in Allmap itself (no outside decoder programs, no internet needed to receive):
+  - HF Weather: radiofax charts (schedules for the U.S. Coast Guard stations, chart names and map areas, full-size live view, schedule window), SITOR-B high seas text, NAVTEX and RTTY. From an SDR or any HF radio's audio through a sound card, tuned by CAT through Radio Control.
+  - FIS-B Weather: the FAA's 978 MHz broadcast - regional and whole-U.S. NEXRAD radar on the map, METARs as flight-category dots with their TAFs, PIREPs, winds aloft, AIRMETs / SIGMETs, NOTAMs, ground stations heard.
+  - Meteor Satellites: Meteor-M LRPT pictures on 137 MHz, every pass above a set elevation recorded by itself; passes worked out from the satellites' orbits; location from the GPS module.
+  - GOES Satellite: GOES-East / GOES-West HRIT and EMWIN on 1694.1 MHz - full-disk pictures (one can be laid on the map), and every NWS forecast, discussion and warning for the whole U.S., searchable by state, office and product. Dish pointing from your location, signal quality bar for aiming.
+  - Weather Radio Alerts: NOAA Weather Radio's digital SAME alerts - an SDR hears all seven channels at once, or any radio's audio. Event, counties (named and on the map), times, sender; your county marked, with a sound.
+  - Winlink: radio email with a Winlink client written here - packet with a built-in sound-card modem, a KISS TNC, ARDOP, VARA or telnet; any radio through Radio Control. Weather by request: Winlink's catalog and Saildocs.
+- The old Weather module is gone; APRS weather stations stay in the APRS module. Each new module takes over its part of the old Weather module's data the first time it runs.
+- Radio Control: Yaesu FTM-400XDR / FTM-400DR profile (DigiRig on the DATA jack: audio and PTT; the radio has no CAT).
+- Hover help: no more (i) marks or question-mark cursor; every panel's descriptions show at once in a box by the mouse.
+- Pi: sound card input levels read back right (a USB card's Mic control has a monitor level and an input level - the monitor's was shown), and setting an input level turns the card's Auto Gain Control off (it drove the input to full scale whatever the level).
+- SDR modules: IQ samples stay paired when the network splits a read on an odd byte (I and Q could swap for the rest of the stream).
+- Manual: a Weather by radio section comparing the weather modules; every new module has its own manual.
+
 ## 0.3.2 (2026-11-30)
 
 - Map popups with no colors of their own (the aircraft popup) were white text on white since 0.3.0: the dark color scheme for input boxes was set for the whole page instead of just the panels. Now panels only.

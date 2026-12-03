@@ -19,8 +19,16 @@ Every module is optional and can be left out at install time.
 | **GPS** | Your position from a USB GPS or a TTGO GPS board on the network; remembers the last fix. |
 | **Map Auto Tune** | Right-click a frequency on the map (an airport or a repeater) to tune the radio to it. |
 | **Map Painter** | Draw on the map. |
+| **HF Weather** | Radiofax weather charts, SITOR-B high seas text, NAVTEX and RTTY, decoded here from an SDR or any HF radio's audio (CAT tuning through Radio Control). |
+| **FIS-B Weather** | The FAA's 978 MHz weather broadcast from an SDR: NEXRAD radar and METARs on the map, TAFs, PIREPs, winds aloft, AIRMETs / SIGMETs. |
+| **Meteor Satellites** | Meteor-M weather satellite pictures (LRPT, 137 MHz), recorded by itself on every pass and decoded here. |
+| **GOES Satellite** | GOES HRIT / EMWIN (1694.1 MHz, dish + SDR): full-disk satellite pictures and every NWS forecast and warning for the whole U.S. |
+| **Weather Radio Alerts** | NOAA Weather Radio's digital SAME alerts (all seven channels at once from an SDR, or any radio's audio): warnings for your county on the map. |
+| **Winlink** | Radio email (packet with a built-in modem, KISS TNC, ARDOP, VARA, telnet) and weather by request: the Winlink catalog and Saildocs. |
 
-Radio profiles included: Yaesu FT-817/ND, FT-857, FT-891, FT-950, FT-991A, FTDX10, QRP Labs QDX and (tr)uSDX.
+Radio profiles included: Yaesu FT-817/ND, FT-857, FT-891, FT-950, FT-991A, FTDX10, FTM-400XDR / FTM-400DR (DigiRig: audio and PTT), QRP Labs QDX and (tr)uSDX.
+
+All the weather is received and decoded in Allmap itself, with no internet needed to receive it; the manual's *Weather by radio* section compares the weather modules.
 
 ## Install
 
