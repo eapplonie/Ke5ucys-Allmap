@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Meteor Satellites - pictures</title>
+<style>
+  :root { --bg: #0f1923; --panel: #16222f; --border: #2a3d52; --text: #cde; --dim: #8fa8bd; --accent: #4ab3ff; color-scheme: dark; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 13px system-ui, sans-serif; display: flex; height: 100vh; }
+  #list { width: 340px; flex: 0 0 auto; overflow-y: auto; border-right: 1px solid var(--border); padding: 8px; box-sizing: border-box; }
+  #view { flex: 1 1 auto; overflow: auto; padding: 12px; box-sizing: border-box; }
+  h1 { font-size: 15px; margin: 0 0 8px; color: var(--accent); }
+  .act { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 3px; padding: 4px 10px; cursor: pointer; font-size: 12px; text-decoration: none; }
+  .item { display: flex; gap: 8px; padding: 5px; border: 1px solid var(--border); border-radius: 3px; margin-bottom: 4px; cursor: pointer; }
+  .item:hover, .item.sel { background: #1f2f3f; }
+  .item img { width: 72px; height: 54px; object-fit: cover; background: #000; flex: 0 0 auto; }
+  .sub { color: var(--dim); font-size: 11px; }
+  #view img { max-width: 100%; }
+  #view img.full { max-width: none; }
+  .bar { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<div id="list">
+  <h1>Meteor pictures</h1>
+  <div id="items"></div>
+</div>
+<div id="view"><div class="sub">Pick a picture on the left. Channels: 64 visible, 65 near infrared, 66 shortwave infrared (all daylight), 67 infrared, 68 / 69 thermal infrared (day and night). The color picture puts 66 (or 68) / 65 / 64 as red / green / blue.</div></div>
+<script>
+(function () {
+  var API = '/api/modules/meteor';
+  var data = { images: [] }, sel = null;
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function when(ms) { return new Date(ms).toISOString().slice(0, 16).replace('T', ' ') + 'Z'; }
+  function load() { return fetch(API + '/products').then(function (r) { return r.json(); }).then(function (d) { data = d; list(); }); }
+  function list() {
+    var box = document.getElementById('items');
+    if (!data.images.length) { box.innerHTML = '<div class="sub">Nothing yet.</div>'; return; }
+    box.innerHTML = data.images.map(function (x) {
+      return '<div class="item' + (sel === x.id ? ' sel' : '') + '" data-id="' + x.id + '"><img src="' + API + '/images/' + x.id + '/thumb.png" alt=""><div><div>' + esc(x.title) + '</div><div class="sub">' + (x.maxEl ? 'max ' + x.maxEl + '&deg; - ' : '') + when(x.started) + '<br>' + x.width + ' x ' + x.height + '</div></div></div>';
+    }).join('');
+    Array.prototype.forEach.call(box.querySelectorAll('.item'), function (el) { el.addEventListener('click', function () { show(el.getAttribute('data-id')); }); });
+  }
+  function show(id) {
+    var im = data.images.find(function (x) { return x.id === id; });
+    if (!im) return;
+    sel = id; location.hash = 'img=' + id;
+    var v = document.getElementById('view');
+    v.innerHTML = '<div class="bar"><b>' + esc(im.title) + '</b><span class="sub">' + when(im.started) + ' - ' + im.width + 'x' + im.height + '</span>' +
+      (im.channels && im.channels.length ? '<select class="act" id="chan"><option value="">' + (im.channels.length > 1 ? 'Color' : 'Picture') + '</option>' + im.channels.map(function (c) { return '<option value="' + c + '">Channel ' + c + '</option>'; }).join('') + '</select>' : '') +
+      '<button class="act" id="zoom">Full size</button><a class="act" id="dl" href="' + API + '/images/' + id + '.png" download="' + esc(im.title.replace(/[^\w .()-]/g, '_')) + '.png">Download</a><button class="act" id="del">Delete</button></div>' +
+      '<img id="pic" src="' + API + '/images/' + id + '.png" alt="">';
+    document.getElementById('zoom').onclick = function () { document.getElementById('pic').classList.toggle('full'); };
+    var ch = document.getElementById('chan');
+    if (ch) ch.onchange = function () { var u = API + '/images/' + id + (ch.value ? '/' + ch.value : '') + '.png'; document.getElementById('pic').src = u; document.getElementById('dl').href = u; };
+    document.getElementById('del').onclick = function () { if (confirm('Delete this picture?')) fetch(API + '/images/' + id, { method: 'DELETE' }).then(load).then(function () { v.innerHTML = ''; }); };
+    list();
+  }
+  load().then(function () { var m = /^#img=(\w+)/.exec(location.hash); if (m) show(m[1]); });
+  setInterval(load, 15000);
+})();
+</script>
+</body>
+</html>

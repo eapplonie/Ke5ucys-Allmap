@@ -1,0 +1,94 @@
+<style>
+  #allmapTip { position: fixed; z-index: 10000; max-width: 260px; padding: 5px 8px; background: var(--panel, #16222f); color: var(--text, #cde); border: 1px solid var(--accent, #4ab3ff); border-radius: 3px; font: 11px/1.35 system-ui, sans-serif; pointer-events: none; box-shadow: 0 2px 8px rgba(0,0,0,0.5); display: none; }
+  #goesPanel .goesLbl { font-size: 11px; color: var(--dim); margin-bottom: 3px; }
+  #goesPanel select, #goesPanel input[type="text"], #goesPanel input[type="number"] { width: 100%; font-size: 11px; margin-bottom: 6px; }
+  #goesPanel .goesRow2 { display: flex; gap: 6px; }
+  #goesPanel .goesRow2 > div { flex: 1 1 0; min-width: 0; }
+  #goesPanel .goesBtn { background: #16222f; color: #cde; border: 1px solid var(--border); border-radius: 3px; font-size: 11px; padding: 3px 8px; cursor: pointer; }
+  #goesPanel .goesBtn:hover { background: #1f2f3f; }
+  #goesPanel .goesStatus { font-size: 11px; margin: 2px 0 4px; min-height: 14px; }
+  #goesPanel .goesStatus.bad { color: #ff9a9a; }
+  #goesPanel .goesStatus.wait { color: #ffcc33; }
+  #goesPanel .goesStatus.ok { color: #6effb0; }
+  #goesPanel .goesMeter { height: 6px; background: #16222f; border-radius: 2px; margin-bottom: 6px; overflow: hidden; }
+  #goesPanel .goesMeter > div { height: 100%; width: 0; background: #6effb0; }
+  #goesPanel .goesPoint { font-size: 11px; background: #0d1620; border: 1px solid var(--border); border-radius: 3px; padding: 4px 6px; margin-bottom: 6px; }
+  #goesPanel .goesItem { display: flex; gap: 6px; align-items: center; padding: 3px; border: 1px solid var(--border); border-radius: 3px; margin-bottom: 3px; cursor: pointer; font-size: 11px; }
+  #goesPanel .goesItem:hover { background: #1f2f3f; }
+  #goesPanel .goesItem img { width: 40px; height: 40px; object-fit: cover; background: #000; flex: 0 0 auto; }
+  #goesPanel .goesSub { color: var(--dim); font-size: 10px; }
+  #goesPanel .goesNone { color: var(--dim); font-size: 11px; margin-bottom: 4px; }
+  #goesPanel .goesSec { font-size: 11px; color: var(--accent); font-weight: 600; margin: 8px 0 4px; padding-top: 6px; border-top: 1px solid var(--border); text-transform: uppercase; letter-spacing: 0.05em; cursor: pointer; user-select: none; }
+  #goesPanel .goesSec::before { content: "\25BE  "; color: var(--dim); }
+  #goesPanel .goesSec.shut::before { content: "\25B8  "; }
+  #goesPanel .goesBody.shut { display: none; }
+</style>
+
+<div id="goesPanel" class="floatPanel" style="top: 340px; right: 2644px; width: 280px;">
+  <h2 id="goesPanelHeader">GOES Satellite <span class="collapseArrow">&#9660;</span></h2>
+  <div class="floatPanelBody">
+    <label title="Receive GOES HRIT / EMWIN all the time with the SDR picked below. While on, that radio belongs to GOES Satellite - other modules can't use it."><span>Receive</span><input type="checkbox" id="goesOn"></label>
+    <div class="goesLbl" title="An SDR from Radio Control, connected to the dish's feed through an L-band LNA (low-noise amplifier with a 1.7 GHz filter). GOES HRIT is digital and about 1.2 MHz wide - a receiver's or transceiver's audio can't carry it, so it needs an SDR.">Radio (SDR)</div>
+    <select id="goesRadio"></select>
+    <div class="goesLbl" title="Which satellite the dish points at. GOES-East sees the Americas and the Atlantic; GOES-West the Americas and the Pacific. Both send the same EMWIN text; the pictures differ.">Satellite</div>
+    <select id="goesSat"></select>
+    <div class="goesRow2">
+      <div>
+        <div class="goesLbl" title="Receiver gain. Raise it until the signal quality bar is highest; too much overloads (the status line warns). With an LNA in front, 25 - 40 dB is usual. Auto = the dongle's automatic gain.">Gain</div>
+        <select id="goesGain"></select>
+      </div>
+      <div>
+        <div class="goesLbl" title="How fast the SDR is read. 2.4 MS/s decodes a little better; 2.048 MS/s is lighter on the computer. Both are well within what a Raspberry Pi 5 can do.">Sample rate</div>
+        <select id="goesRate"><option value="2400000">2.4 MS/s</option><option value="2048000">2.048 MS/s</option></select>
+      </div>
+    </div>
+    <div class="goesRow2">
+      <div>
+        <div class="goesLbl" title="HRIT / EMWIN downlink frequency. 1694.1 MHz for both GOES-East and GOES-West.">Frequency (MHz)</div>
+        <input type="text" id="goesFreq">
+      </div>
+      <div>
+        <label title="Sends power up the coax to an LNA that is powered that way (e.g. a SAWbird+ GOES or an LNA mounted at the dish). Only for SDRs that have a bias tee (e.g. RTL-SDR Blog V3 / V4). Leave off for an LNA with its own power, and never into a dish feed or splitter that shorts DC." style="margin-top:14px;"><span>Bias tee (LNA power)</span><input type="checkbox" id="goesBias"></label>
+      </div>
+    </div>
+    <label title="Use the GPS module's position (its live fix, else its last known one) to work out where to point the dish. Off, or no GPS: the latitude / longitude below."><span>Location from GPS</span><input type="checkbox" id="goesGps"></label>
+    <div class="goesRow2">
+      <div><div class="goesLbl" title="Your latitude in degrees (north positive) - used when there's no GPS position">Latitude</div><input type="text" id="goesLat"></div>
+      <div><div class="goesLbl" title="Your longitude in degrees (east positive, west negative)">Longitude</div><input type="text" id="goesLon"></div>
+    </div>
+    <div id="goesPoint" class="goesPoint" title="Where to point the dish from here. Azimuth is from TRUE north - a compass reads magnetic north, so correct for your area's magnetic declination (the manual shows how). Elevation is above the horizon. Skew is how far to turn a linear feed. Then fine-tune on the signal quality bar.">Point the dish: needs your location</div>
+    <div id="goesStatus" class="goesStatus"></div>
+    <div class="goesMeter" title="Signal quality: how many of the received bits come through without errors. Aim the dish, then turn the feed and set the gain for the highest bar. Frames start being decoded at about a third of the bar."><div id="goesMeter"></div></div>
+    <div id="goesDetail" class="goesSub" style="margin-bottom:6px;"></div>
+
+    <div data-sec="map" class="goesSec" title="A full-disk satellite picture laid on the map">On the map</div>
+    <div class="goesBody" data-body="map">
+      <div class="goesLbl" title="The newest full-disk picture of the chosen product, projected onto the map (updates as new pictures come in). Only pictures with navigation (the full-disk ABI bands) can be placed.">Picture on the map</div>
+      <select id="goesMap"></select>
+    </div>
+
+    <div data-sec="recv" class="goesSec" title="What has come in">Received</div>
+    <div class="goesBody" data-body="recv">
+      <div class="goesLbl" title="The newest warnings from EMWIN (tornado, severe thunderstorm, flash flood, winter weather and the rest), for the whole U.S. Click one to read it.">Newest warnings</div>
+      <div id="goesWarn"></div>
+      <div class="goesLbl" title="The newest pictures. Click one to open it.">Newest pictures</div>
+      <div id="goesRecent"></div>
+      <div style="display:flex; gap:6px; margin:4px 0 6px;">
+        <button id="goesViewPics" class="goesBtn" style="flex:1;" title="Every picture received, by product, in a new tab">Pictures...</button>
+        <button id="goesViewText" class="goesBtn" style="flex:1;" title="National Weather Service text (EMWIN) - forecasts, warnings, discussions, observations for the whole U.S. - in a new tab, with search and filters by state, office and product">Weather text...</button>
+      </div>
+    </div>
+
+    <div data-sec="store" class="goesSec" title="What is saved and for how long">Saving</div>
+    <div class="goesBody" data-body="store">
+      <label title="ABI bands (full disk, mesoscale) and pictures relayed from other satellites"><span>Satellite pictures</span><input type="checkbox" id="goesSaveSat"></label>
+      <label title="National Weather Service pictures: radar composites, charts, EMWIN graphics"><span>NWS pictures and charts</span><input type="checkbox" id="goesSaveNws"></label>
+      <label title="EMWIN text: forecasts, warnings, discussions, observations. The newest of each product is kept; warnings are all kept for 3 days."><span>Weather text (EMWIN)</span><input type="checkbox" id="goesSaveText"></label>
+      <div class="goesRow2">
+        <div><div class="goesLbl" title="How many pictures of each product to keep (e.g. the last 12 full-disk band 13 pictures)">Keep per product</div><input type="number" id="goesKeepN" min="1" max="500"></div>
+        <div><div class="goesLbl" title="Most disk space the pictures may use, in MB. The oldest go first. A day of everything is several GB.">Max space (MB)</div><input type="number" id="goesMaxMB" min="100"></div>
+      </div>
+      <div id="goesStored" class="goesSub"></div>
+    </div>
+  </div>
+</div>

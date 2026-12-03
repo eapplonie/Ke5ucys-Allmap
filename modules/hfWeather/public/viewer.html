@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Weather - received charts and text</title>
+<title>HF Weather - received charts and text</title>
 <style>
   :root { --bg: #0f1923; --panel: #16222f; --border: #2a3d52; --text: #cde; --dim: #8fa8bd; --accent: #4ab3ff; color-scheme: dark; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 13px system-ui, sans-serif; display: flex; height: 100vh; }
@@ -25,16 +25,15 @@
 </head>
 <body>
 <div id="list">
-  <h1>Weather received</h1>
-  <div class="tabs"><button id="tabImg" class="on">Charts</button><button id="tabTxt">Text</button><button id="tabFisb">FIS-B</button></div>
-  <select id="fisbType" style="display:none;width:100%;margin-bottom:8px;background:var(--panel);color:var(--text);border:1px solid var(--border);padding:3px;"></select>
+  <h1>HF Weather received</h1>
+  <div class="tabs"><button id="tabImg" class="on">Charts</button><button id="tabTxt">Text</button></div>
   <input type="search" id="filter" placeholder="Filter by title, station, text...">
   <div id="items"></div>
 </div>
 <div id="view"><div class="sub">Pick a chart or a message on the left.</div></div>
 <script>
 (function () {
-  var API = '/api/modules/weather';
+  var API = '/api/modules/hfWeather';
   var tab = 'img', data = { images: [], bulletins: [] }, sel = null;
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function when(ms) { var d = new Date(ms); return d.toISOString().slice(0, 16).replace('T', ' ') + 'Z'; }
@@ -42,33 +41,9 @@
   function load() {
     return fetch(API + '/products').then(function (r) { return r.json(); }).then(function (d) { data = d; list(); });
   }
-  var fisb = [];
-  function loadFisb() {
-    var t = document.getElementById('fisbType').value;
-    return fetch(API + '/fisb/types').then(function (r) { return r.json(); }).then(function (types) {
-      var sel = document.getElementById('fisbType'), cur = sel.value;
-      sel.innerHTML = '<option value="">All types</option>' + Object.keys(types).sort().map(function (k) { return '<option value="' + esc(k) + '">' + esc(k) + ' (' + types[k] + ')</option>'; }).join('');
-      sel.value = cur;
-      return fetch(API + '/fisb/reports' + (t ? '?type=' + encodeURIComponent(t) : '')).then(function (r) { return r.json(); });
-    }).then(function (d) { fisb = d; if (tab === 'fisb') list(); });
-  }
   function list() {
     var q = document.getElementById('filter').value.toLowerCase();
     var box = document.getElementById('items');
-    if (tab === 'fisb') {
-      var rs = fisb.filter(function (x) { return !q || JSON.stringify(x).toLowerCase().indexOf(q) >= 0; });
-      if (!rs.length) { box.innerHTML = '<div class="sub">Nothing yet.</div>'; return; }
-      box.innerHTML = rs.map(function (r, i) {
-        return '<div class="item" data-i="' + i + '"><div><div>' + esc(r.type + ' ' + r.location) + (r.category ? ' - ' + r.category : '') + '</div><div class="sub">' + esc((r.name ? r.name + ' - ' : '') + r.time) + '</div></div></div>';
-      }).join('');
-      Array.prototype.forEach.call(box.querySelectorAll('.item'), function (el) {
-        el.addEventListener('click', function () {
-          var r = rs[+el.getAttribute('data-i')];
-          document.getElementById('view').innerHTML = '<div class="bar"><b>' + esc(r.type + ' ' + r.location) + '</b><span class="sub">' + esc(r.name || '') + ' - received ' + new Date(r.received).toISOString().slice(0, 16).replace('T', ' ') + 'Z</span></div><pre>' + esc(r.type + ' ' + r.location + ' ' + r.time + '\n' + r.text) + '</pre>';
-        });
-      });
-      return;
-    }
     var arr = tab === 'img' ? data.images : data.bulletins;
     arr = arr.filter(function (x) { return !q || JSON.stringify(x).toLowerCase().indexOf(q) >= 0; });
     if (!arr.length) { box.innerHTML = '<div class="sub">Nothing yet.</div>'; return; }
@@ -89,12 +64,9 @@
       location.hash = 'img=' + id;
       v.innerHTML = '<div class="bar"><b>' + esc(im.title) + '</b><span class="sub">' + esc(im.station) + ' ' + khz(im.freqHz) + ' - ' + when(im.started) +
         (im.valid ? ' - valid ' + esc(im.valid) : '') + (im.area ? ' - area ' + im.area.south + '..' + im.area.north + ' lat' : '') + ' - ' + im.width + 'x' + im.height + '</span>' +
-        (im.channels && im.channels.length ? '<select class="act" id="chan"><option value="">Composite</option>' + im.channels.map(function (c) { return '<option value="' + c + '">Channel ' + c + '</option>'; }).join('') + '</select>' : '') +
         '<button class="act" id="zoom">Full size</button><a class="act" href="' + API + '/images/' + id + '.png" download="' + esc(im.title.replace(/[^\w .()-]/g, '_')) + '.png">Download</a><button class="act" id="del">Delete</button></div>' +
         '<img id="pic" src="' + API + '/images/' + id + '.png" alt="">';
       document.getElementById('zoom').onclick = function () { document.getElementById('pic').classList.toggle('full'); };
-      var ch = document.getElementById('chan');
-      if (ch) ch.onchange = function () { document.getElementById('pic').src = API + '/images/' + id + (ch.value ? '/' + ch.value : '') + '.png'; };
       document.getElementById('del').onclick = function () { if (confirm('Delete this chart?')) fetch(API + '/images/' + id, { method: 'DELETE' }).then(load).then(function () { v.innerHTML = ''; }); };
     } else {
       location.hash = 'txt=' + id;
@@ -109,20 +81,16 @@
     tab = t;
     document.getElementById('tabImg').className = t === 'img' ? 'on' : '';
     document.getElementById('tabTxt').className = t === 'txt' ? 'on' : '';
-    document.getElementById('tabFisb').className = t === 'fisb' ? 'on' : '';
-    document.getElementById('fisbType').style.display = t === 'fisb' ? '' : 'none';
-    if (t === 'fisb') loadFisb(); else list();
+    list();
   }
   document.getElementById('tabImg').onclick = function () { setTab('img'); };
   document.getElementById('tabTxt').onclick = function () { setTab('txt'); };
-  document.getElementById('tabFisb').onclick = function () { setTab('fisb'); };
-  document.getElementById('fisbType').onchange = loadFisb;
   document.getElementById('filter').oninput = list;
   load().then(function () {
     var m = /^#(img|txt)=(\w+)/.exec(location.hash);
     if (m) { setTab(m[1]); show(m[1], m[2]); }
   });
-  setInterval(function () { load(); if (tab === 'fisb') loadFisb(); }, 15000);
+  setInterval(load, 15000);
 })();
 </script>
 </body>

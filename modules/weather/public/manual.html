@@ -2,9 +2,9 @@
 <html>
 <head>
 <meta charset="utf-8" />
-<title>Weather module manual - Ke5ucy's Allmap</title>
+<title>Weather - guide to weather by radio - Ke5ucy's Allmap</title>
 <style>
-  body { font-family: Segoe UI, Arial, sans-serif; background: #0b1622; color: #cde; max-width: 820px; margin: 0 auto; padding: 24px 20px 60px; line-height: 1.5; }
+  body { font-family: Segoe UI, Arial, sans-serif; background: #0b1622; color: #cde; max-width: 900px; margin: 0 auto; padding: 24px 20px 60px; line-height: 1.5; }
   h1 { font-size: 22px; margin-bottom: 4px; }
   h2 { font-size: 16px; color: #66ccff; border-bottom: 1px solid #3a5a78; padding-bottom: 6px; margin-top: 28px; }
   h3 { font-size: 14px; color: #b8cfe3; margin-bottom: 4px; }
@@ -12,90 +12,70 @@
   td, th { border: 1px solid #3a5a78; padding: 4px 10px; text-align: left; font-size: 14px; vertical-align: top; }
   table { border-collapse: collapse; margin: 8px 0; }
   a { color: #66ccff; }
+  .note { background: #16222f; border-left: 3px solid #66ccff; padding: 6px 10px; margin: 8px 0; }
 </style>
 </head>
 <body>
-<h1>Weather module</h1>
-<p>Part of <a href="/manual.html">Ke5ucy's Allmap</a>.</p>
+<h1>Weather by radio - the guide</h1>
+<p>Part of <a href="/manual.html">Ke5ucy's Allmap</a>. This is the Weather module's manual and the guide to every way Allmap gets weather by radio - all of it offline, decoded in Allmap itself with no outside programs.</p>
 
-<h2>What it does</h2>
-<p>Receives digital weather broadcasts with your own radios and decodes them itself - no outside decoder programs:</p>
+<h2>The weather modules</h2>
+<p>Each kind of weather is its own module, started and stopped on its own in the Module Manager, each with its own panel and manual:</p>
+<table>
+  <tr><th>Module</th><th>What you get</th><th>Where it works</th><th>Radio</th><th>Antenna</th></tr>
+  <tr><td><a href="/modules/hfWeather/manual.html">HF Weather</a></td><td>Radiofax weather charts; SITOR-B high seas text; NAVTEX coastal text; RTTY text</td><td>Far and wide (HF travels hundreds to thousands of miles); NAVTEX within a few hundred miles of a coast station</td><td>Transceiver / receiver with CAT + sound card, a receiver + sound card, or an SDR</td><td>Any HF antenna; a long wire for NAVTEX</td></tr>
+  <tr><td><a href="/modules/fisb/manual.html">FIS-B Weather</a></td><td>NEXRAD radar, METARs (with flight category), TAFs, PIREPs, winds aloft, AIRMETs / SIGMETs, NOTAMs</td><td>U.S., within line of sight of an FAA ground station (on the ground: tens of miles, near airports)</td><td>SDR</td><td>978 MHz (7.7 cm ground plane)</td></tr>
+  <tr><td><a href="/modules/meteor/manual.html">Meteor Satellites</a></td><td>Satellite pictures of your area, a few passes a day</td><td>Anywhere in the world</td><td>SDR</td><td>137 MHz V-dipole or QFH</td></tr>
+  <tr><td><a href="/modules/goes/manual.html">GOES Satellite</a></td><td>Full-disk satellite pictures around the clock; EMWIN: every NWS forecast, warning and discussion for the whole U.S.</td><td>The Americas (GOES-East), western Americas / Pacific (GOES-West)</td><td>SDR</td><td>1.7 GHz dish + LNA</td></tr>
+  <tr><td>Weather (this module)</td><td>APRS weather stations on the map</td><td>Wherever the APRS module hears them</td><td>Whatever the <a href="/modules/aprs/manual.html">APRS module</a> uses</td><td>-</td></tr>
+</table>
+
+<h2>Which to use</h2>
 <ul>
-  <li><strong>HF broadcasts</strong>: Radiofax (WEFAX) weather charts, SITOR-B high seas text, NAVTEX coastal text, RTTY teletype text.</li>
-  <li><strong>FIS-B</strong> (978 MHz UAT, from the FAA's ground stations): NEXRAD radar, METARs, TAFs, PIREPs, winds aloft and the other FIS-B text reports.</li>
-  <li><strong>Weather satellites</strong>: Meteor-M LRPT pictures on 137 MHz, recorded by themselves on every pass.</li>
-  <li><strong>APRS weather stations</strong>, read from the <a href="/modules/aprs/manual.html">APRS module</a> (it has to be running; nothing in the APRS module is changed).</li>
+  <li><strong>The most weather, anywhere in the U.S.</strong>: GOES (EMWIN) - forecasts, warnings and discussions for every county, plus satellite pictures. Needs a dish and a clear view south.</li>
+  <li><strong>Radar and airport weather near you</strong>: FIS-B - if you are near an airport / ground station.</li>
+  <li><strong>Charts and marine forecasts, with the radios you already have</strong>: HF Weather - surface analysis, forecasts and sea state charts from the Coast Guard, received with an HF transceiver and its sound card.</li>
+  <li><strong>Pictures of the clouds over you, anywhere</strong>: Meteor - a cheap antenna and an SDR.</li>
+  <li><strong>Local conditions right now</strong>: APRS weather stations (this module).</li>
 </ul>
-<p>Radios come from <a href="/modules/radioControl/manual.html">Radio Control</a>; the radio lists show only radios that are connected there. A radio another module is using (e.g. ADS-B on the 978 MHz dongle) can't be used at the same time - the panel says it's busy; free it in that module or pick another radio. With one SDR you switch it between modules as you need it.</p>
-<p>The module only runs while it is started in the Module Manager. Stopped means every radio it had is released.</p>
+<p>They can all run at the same time - each needs its own radio while it is receiving.</p>
 
-<h2>HF broadcasts</h2>
-<p>Tick <em>Receive</em>, pick a radio and a mode, then a station (or type a dial frequency).</p>
+<h2>Radios: SDR or transceiver</h2>
+<p>All radios come from <a href="/modules/radioControl/manual.html">Radio Control</a> (which has to be running); each module's radio list shows only radios connected there right now.</p>
 <ul>
-  <li><strong>SDR</strong>: tuned and read directly (240 kHz of spectrum, upper sideband taken out of it here). An SDR that reaches HF only with <em>Direct sampling</em>: turn it on (usually the Q branch). An SDR behind an upconverter: direct sampling off and the converter's offset in <em>Upconverter (MHz)</em>.</li>
-  <li><strong>HF rig</strong> (serial / DigiRig radio in Radio Control): with <em>Tune the radio by CAT</em> on, it's set to the dial frequency and USB through Radio Control. Its receive audio comes in on the <em>Sound card</em> you pick.</li>
-  <li><strong>Sound-card radio</strong>: you tune it yourself; audio from the sound card you pick.</li>
+  <li>A <strong>transceiver or receiver</strong> hands out <em>audio</em> - what it has already demodulated, about 3 kHz wide in SSB. That is enough for HF Weather (fax, SITOR-B, NAVTEX and RTTY are all audio tones). CAT through Radio Control only tunes it (frequency, mode); the signal comes in on its sound card (built-in USB audio, or an interface on the data jack).</li>
+  <li>An <strong>SDR</strong> hands out the raw radio signal (IQ), as wide as it is set to. FIS-B (1 MHz wide), Meteor (150 kHz, digital phase) and GOES (1.2 MHz) need that - no audio output can carry them. HF Weather can also use an SDR.</li>
 </ul>
-<p>Dial frequencies are upper sideband. Stations list their <em>assigned</em> frequency: Radiofax is received with the dial 1.9 kHz below it, SITOR-B 1.7 kHz below (the stations' own notes). Picking a station does this for you. The FSK modes find their two tones by themselves (anywhere from 300 to 3000 Hz), so being a little off frequency is fine.</p>
+<p><strong>One radio, one module at a time.</strong> While a module is receiving, its radio is its own; another module that wants it says it's busy. With one SDR, switch it between modules as you need: stop receiving in one (or stop that module), start in the other. Meteor only takes its SDR during passes - between passes another module can use it.</p>
 
-<h3>Radiofax</h3>
-<p>A chart starts by itself on the station's start tone, lines itself up on the phasing signal (which also straightens it - the difference between the station's and your sound card's clocks), and ends on the stop tone. Tuned in late, after the start tone? <em>Start chart now</em> starts one right away (not lined up). While a chart is coming in, that button is replaced by <em>Stop chart</em>, which ends and saves it. If charts from a sound card still lean, change <em>Slant (ppm)</em> in steps of about 50 until they come out straight. The chart being received shows in the panel as it comes in. <em>Full size</em> (shown while a chart is coming in), or clicking that small picture, opens a window with the chart at full size (1810 pixels wide) growing line by line; <em>Follow</em> keeps the newest line in view, <em>Fit width</em> shrinks it to the window. When the chart ends the window says so, with a link to the saved chart, and the next chart starts in the same window.</p>
-<p>Station presets are the U.S. Coast Guard / NWS radiofax stations (Boston NMF, New Orleans NMG, Pt. Reyes NMC, Honolulu KVM70, Kodiak NOJ) with their frequencies and on-air times, from the NWS schedule files (<code>tgftp.nws.noaa.gov/fax/</code>). A copy ships with the module; while online, newer copies are downloaded once a week. A chart received on a schedule station's frequency gets its name, valid time and map area from the schedule (matched by start time, within 4 minutes). The HF section's <em>Received</em> list (under the live text / chart) has the newest five charts and text messages; hover a chart there to see its map area outlined on the map.</p>
-<p><strong>Schedule</strong> opens the picked station's whole broadcast schedule in its own window: every chart's start time (UTC, both daily cycles), lines per minute / IOC, valid time and map area, the hours nothing is sent, and the next chart with how long until it starts. Colors: <em>green</em> = started and probably still being sent (until the next chart starts, at most 15 minutes), <em>yellow</em> = starts within 15 minutes, blue lines = the next chart to start. It updates every 30 seconds. A different station can be picked there.</p>
-
-<h3>SITOR-B, NAVTEX</h3>
-<p>100 baud, 170 Hz shift, each character sent twice (forward error correction): the decoder uses whichever copy is good. Characters neither copy got show as <code>_</code>. SITOR-B presets: the U.S. Coast Guard high seas broadcasts (Boston, Pt. Reyes, Honolulu, Guam) with their times. NAVTEX: 518 kHz (international, English) and 490 kHz (local language). NAVTEX messages are saved one per <code>ZCZC ... NNNN</code>, named from their header (station letter, subject, number); SITOR-B and RTTY text is saved as a message after 60 s without characters.</p>
-
-<h3>RTTY</h3>
-<p>Pick the station's baud rate and shift (e.g. 50 baud / 450 Hz); <em>Rev</em> swaps the tones.</p>
-
-<h2>FIS-B (978 MHz)</h2>
-<p>Needs an SDR with an antenna for 978 MHz (a transceiver's audio is too narrow for FIS-B), and a FIS-B ground station within line of sight (usually near airports). The status line shows frames per minute, ground stations heard, reports stored and radar blocks.</p>
+<h2>Offline</h2>
+<p>Everything is received and decoded on your own computer - no internet needed to receive. The only things fetched from the internet, now and then while online, and kept for offline use:</p>
 <ul>
-  <li><strong>Radar - regional / whole U.S.</strong>: the NEXRAD radar as map overlays (regional is the detailed one around the ground station). Colors from light green (light precipitation) through yellow, orange and red to magenta (heaviest). Regional radar is dropped 20 minutes after its last update, whole-U.S. after 45.</li>
-  <li><strong>METARs</strong>: airports with a METAR as dots colored by flight category - green VFR, blue MVFR (ceiling 1000-3000 ft or visibility 3-5 miles), red IFR (500-999 ft or 1 to under 3 miles), magenta LIFR (under 500 ft or under 1 mile); grey = not enough in the report to tell. Click one for its METAR and TAF. Airports are placed from Allmap's airport data.</li>
-  <li><strong>Ground stations</strong>: the FIS-B ground stations being heard, as white dots.</li>
+  <li>Meteor: the satellites' orbits (TLEs) - accurate for a week or two; refresh before a long time offline.</li>
+  <li>HF Weather: the NWS radiofax schedules - a copy ships with the module; updates are optional.</li>
 </ul>
-<p>All FIS-B text reports (METAR, TAF, PIREP, WINDS and the rest, as received) are in the viewer's <em>FIS-B</em> tab. Reports are kept until they're old (METAR / PIREP 3 hours, TAF / winds 14 hours, others 12 hours), also across restarts.</p>
+<p>GOES, FIS-B and the APRS weather stations need nothing from the internet at all.</p>
 
-<h2>Satellites (137 MHz)</h2>
-<p>Meteor-M weather satellites send their pictures (LRPT) on 137 MHz as they pass over - a pass lasts 10 to 15 minutes. Needs an SDR with a 137 MHz antenna (a V-dipole or QFH; the antenna matters more than anything else here) and your location. A transceiver's audio is too narrow for these pictures.</p>
+<h2>Location</h2>
+<p>Meteor (pass times) and GOES (where to point the dish) need your position: <em>Location from GPS</em> in their panels uses the <a href="/modules/gps/manual.html">GPS module</a> (its live fix, else its last known one); otherwise type latitude / longitude. Travelling: with GPS on, pass times and dish pointing follow you.</p>
+
+<h2>APRS weather stations (this module's panel)</h2>
+<p>Weather stations heard by the <a href="/modules/aprs/manual.html">APRS module</a> (on the radio or APRS-IS) as blue dots with temperature and wind next to them. Click one for everything it reports: temperature, wind and gusts, humidity, pressure, rain (last hour, 24 hours, since midnight), snow, sunlight. Read from the APRS module's API - nothing in the APRS module is changed.</p>
 <ul>
-  <li><strong>Record passes</strong>: every pass of the ticked satellites that rises at least <em>Min elevation</em> is recorded with the SDR picked, from when it rises until 30 s after it sets. During a pass that radio belongs to Weather; if another module has it, the panel says busy and keeps trying for the rest of the pass.</li>
-  <li><strong>Satellites</strong>: Meteor-M2 3 and Meteor-M2 4, each with its frequency (137.9 or 137.1 MHz - pick the one it is transmitting on). <em>Symbol rate</em>: 72k is the usual one.</li>
-  <li><strong>Location</strong>: from the GPS module (live fix, else its last known position) with <em>Location from GPS</em> on - the latitude / longitude boxes then show that position and can't be typed in. With it off, or while the GPS module has no position (or isn't running), the position you type in the boxes is used.</li>
-  <li><strong>Next passes</strong>: the coming passes (UTC) with highest elevation and length. Hover one to see its ground track on the map.</li>
-  <li><strong>Record now</strong> records the first ticked satellite for 12 minutes right away (to test an antenna); <strong>Stop</strong> ends a recording and saves what came in.</li>
+  <li><strong>APRS weather stations on the map</strong>, <strong>Labels</strong>: show them, with temperature / wind.</li>
+  <li><strong>Hide stations older than</strong>: stations not heard for longer are left off.</li>
 </ul>
-<p>Pass times come from the satellites' orbits (TLEs) from CelesTrak, downloaded once a day while online and kept for offline use (they stay good for a week or two). Orbits are worked out here (SGP4).</p>
-<p>The pictures are saved when the pass ends: a color composite (channels 66 / 65 / 64 as red / green / blue) and each channel on its own (64 and 65 visible / near infrared, 66 thermal infrared). They're in the Satellites section's own <em>Received</em> list (newest four) and the viewer, where each channel can be shown; hovering one in that list shows its pass track on the map. The picture is 1568 pixels wide; its length depends on how long the satellite was heard.</p>
-<p>The decoding is all done here: QPSK demodulator (Doppler followed automatically), Viterbi, Reed-Solomon, the satellites' packet format and their JPEG-like picture compression. The status line shows <em>looking for the signal</em> until it locks, then frames and lines as they come in.</p>
-
-<h2>APRS weather</h2>
-<p>This section is only in the panel while the APRS module is running. Weather stations the APRS module has heard (on the radio or APRS-IS), as blue dots with temperature and wind next to them. Click one for everything it reports (temperature, wind and gusts, humidity, pressure, rain, snow, sunlight). Stations not heard for longer than <em>Hide stations older than</em> are left off.</p>
-
-<h2>Received charts and text</h2>
-<p>Each section lists what it received itself (HF: charts and text; Satellites: pictures). <em>All charts and text...</em> / <em>All pictures...</em> open the viewer in a new tab: charts (full size, download, delete), text messages, and FIS-B reports, with a filter. Charts and messages are kept 14 days.</p>
+<p>The settings show only while the APRS module is running (they'd have nothing to show otherwise).</p>
 
 <h2>Hover help</h2>
-<p>Hold the mouse over a setting, button or section title in the panel and its description shows right away in a box next to the mouse.</p>
+<p>In every weather panel, hold the mouse over a setting, button or title and its description shows right away in a box next to the mouse.</p>
 
 <h2>For other modules (API)</h2>
 <table>
   <tr><th>Route</th><th>Returns</th></tr>
-  <tr><td><code>GET /api/modules/weather/status</code></td><td>HF, FIS-B and APRS state</td></tr>
-  <tr><td><code>GET /api/modules/weather/products</code></td><td>Received charts and text messages, newest first (<code>?since=</code> ms for only newer ones)</td></tr>
-  <tr><td><code>GET /api/modules/weather/images/&lt;id&gt;.png</code></td><td>A chart (also <code>/thumb.png</code>)</td></tr>
-  <tr><td><code>GET /api/modules/weather/bulletins/&lt;id&gt;</code></td><td>A text message with its full text</td></tr>
-  <tr><td><code>GET /api/modules/weather/fisb/reports</code></td><td>FIS-B text reports (<code>?type=METAR</code> etc.)</td></tr>
-  <tr><td><code>GET /api/modules/weather/fisb/metars</code></td><td>METARs with position, flight category, wind, temperature and the airport's TAF</td></tr>
-  <tr><td><code>GET /api/modules/weather/fisb/radar/63.png</code>, <code>64.png</code></td><td>Regional / whole-U.S. radar image (Web Mercator rows); <code>.json</code> gives its bounds</td></tr>
-  <tr><td><code>GET /api/modules/weather/fisb/towers</code></td><td>FIS-B ground stations heard</td></tr>
-  <tr><td><code>GET /api/modules/weather/aprs</code></td><td>APRS weather stations</td></tr>
-  <tr><td><code>GET /api/modules/weather/sat/passes</code></td><td>Next satellite passes with ground tracks</td></tr>
-  <tr><td><code>GET /api/modules/weather/images/&lt;id&gt;/&lt;channel&gt;.png</code></td><td>One channel of a satellite picture</td></tr>
-  <tr><td><code>GET /api/modules/weather/fax/schedules</code></td><td>The parsed radiofax schedules</td></tr>
+  <tr><td><code>GET /api/modules/weather/aprs</code></td><td>APRS weather stations: position, readings, last heard</td></tr>
+  <tr><td><code>GET /api/modules/weather/status</code></td><td>Running, station count, error</td></tr>
 </table>
-<p>Saved in <code>modules/weather/data/</code>: <code>settings.json</code>, <code>products.json</code> + <code>images/</code> (charts and messages), <code>fisb.json</code> (FIS-B reports), <code>schedules/</code> (downloaded schedule files), <code>tle.txt</code> (satellite orbits).</p>
+<p>The other weather modules' APIs are in their manuals. Saved in <code>modules/weather/data/</code>: <code>settings.json</code>.</p>
 </body>
 </html>

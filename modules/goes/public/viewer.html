@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GOES - pictures</title>
+<style>
+  :root { --bg: #0f1923; --panel: #16222f; --border: #2a3d52; --text: #cde; --dim: #8fa8bd; --accent: #4ab3ff; color-scheme: dark; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 13px system-ui, sans-serif; display: flex; height: 100vh; }
+  #list { width: 360px; flex: 0 0 auto; overflow-y: auto; border-right: 1px solid var(--border); padding: 8px; box-sizing: border-box; }
+  #view { flex: 1 1 auto; overflow: auto; padding: 12px; box-sizing: border-box; }
+  h1 { font-size: 15px; margin: 0 0 8px; color: var(--accent); }
+  .act { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 3px; padding: 4px 10px; cursor: pointer; font-size: 12px; text-decoration: none; }
+  .item { display: flex; gap: 8px; padding: 5px; border: 1px solid var(--border); border-radius: 3px; margin-bottom: 4px; cursor: pointer; }
+  .item:hover, .item.sel { background: #1f2f3f; }
+  .item img { width: 56px; height: 56px; object-fit: cover; background: #000; flex: 0 0 auto; }
+  .sub { color: var(--dim); font-size: 11px; }
+  #view img { max-width: 100%; background: #000; }
+  #view img.full { max-width: none; }
+  .bar { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+  select { background: var(--panel); color: var(--text); border: 1px solid var(--border); padding: 4px; width: 100%; box-sizing: border-box; margin-bottom: 8px; }
+  #anim { display: none; }
+</style>
+</head>
+<body>
+<div id="list">
+  <h1>GOES pictures</h1>
+  <select id="prod" title="Pick a product to see all its pictures (newest first) - or all products"></select>
+  <div id="items"></div>
+</div>
+<div id="view"><div class="sub">Pick a picture on the left. Full disk = the whole Earth as GOES sees it; bands: 2 is visible light (daytime), 7 shortwave infrared (fog, fires), 8-10 water vapor (moisture at upper / mid / low levels), 13-15 infrared (cloud tops, day and night). <em>Play</em> loops a product's pictures as an animation.</div></div>
+<script>
+(function () {
+  var API = '/api/modules/goes';
+  var list = [], prods = [], sel = null, timer = null;
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function when(ms) { return new Date(ms).toISOString().slice(0, 16).replace('T', ' ') + 'Z'; }
+  function load() {
+    var key = document.getElementById('prod').value;
+    return fetch(API + '/image-products').then(function (r) { return r.json(); }).then(function (p) {
+      prods = p;
+      var s = document.getElementById('prod'), cur = s.value;
+      s.innerHTML = '<option value="">All products (' + p.reduce(function (a, x) { return a + x.count; }, 0) + ')</option>' + p.map(function (x) { return '<option value="' + esc(x.key) + '">' + esc(x.title) + ' (' + x.count + ')</option>'; }).join('');
+      s.value = cur;
+      return fetch(API + '/images?limit=1000' + (key ? '&key=' + encodeURIComponent(key) : '')).then(function (r) { return r.json(); });
+    }).then(function (d) { list = d; draw(); });
+  }
+  function draw() {
+    var box = document.getElementById('items');
+    if (!list.length) { box.innerHTML = '<div class="sub">Nothing yet.</div>'; return; }
+    box.innerHTML = list.map(function (x) {
+      return '<div class="item' + (sel === x.id ? ' sel' : '') + '" data-id="' + x.id + '"><img src="' + API + '/images/' + x.id + '/thumb" alt="" loading="lazy"><div><div>' + esc(x.title) + '</div><div class="sub">' + when(x.time) + (x.width ? ' - ' + x.width + ' x ' + x.height : '') + (x.missingLines ? ' - ' + x.missingLines + ' lines lost' : '') + '</div></div></div>';
+    }).join('');
+    Array.prototype.forEach.call(box.querySelectorAll('.item'), function (el) { el.addEventListener('click', function () { show(el.getAttribute('data-id')); }); });
+  }
+  function show(id) {
+    if (timer) { clearInterval(timer); timer = null; }
+    var im = list.find(function (x) { return x.id === id; });
+    if (!im) return;
+    sel = id; location.hash = 'img=' + id;
+    var v = document.getElementById('view');
+    var ext = (im.file || '').split('.').pop();
+    v.innerHTML = '<div class="bar"><b>' + esc(im.title) + '</b><span class="sub">' + when(im.time) + (im.width ? ' - ' + im.width + 'x' + im.height : '') + (im.segments ? ' - segments ' + esc(im.segments) : '') + '</span>' +
+      '<button class="act" id="zoom">Full size</button><button class="act" id="play" title="Loop this product\'s pictures (oldest to newest)">Play</button>' +
+      '<a class="act" href="' + API + '/images/' + id + '/file" download="' + esc((im.name || im.title).replace(/[^\w .()-]/g, '_').replace(/\.\w+$/, '')) + '.' + ext + '">Download</a><button class="act" id="del">Delete</button></div>' +
+      '<div class="sub" style="margin-bottom:6px;">' + esc(im.name || '') + '</div><img id="pic" src="' + API + '/images/' + id + '/file" alt="">';
+    document.getElementById('zoom').onclick = function () { document.getElementById('pic').classList.toggle('full'); };
+    document.getElementById('del').onclick = function () { if (confirm('Delete this picture?')) fetch(API + '/images/' + id, { method: 'DELETE' }).then(load).then(function () { v.innerHTML = ''; }); };
+    document.getElementById('play').onclick = function () {
+      if (timer) { clearInterval(timer); timer = null; this.textContent = 'Play'; return; }
+      var frames = list.filter(function (x) { return x.key === im.key; }).slice().reverse();
+      if (frames.length < 2) return;
+      frames.forEach(function (f) { var i = new Image(); i.src = API + '/images/' + f.id + '/file'; });
+      var k = 0, btn = this;
+      btn.textContent = 'Stop';
+      timer = setInterval(function () { var f = frames[k++ % frames.length]; document.getElementById('pic').src = API + '/images/' + f.id + '/file'; }, 500);
+    };
+    draw();
+  }
+  document.getElementById('prod').onchange = load;
+  load().then(function () { var m = /^#img=(\w+)/.exec(location.hash); if (m) show(m[1]); });
+  setInterval(function () { if (!timer) load(); }, 30000);
+})();
+</script>
+</body>
+</html>

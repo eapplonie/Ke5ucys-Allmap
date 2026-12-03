@@ -35,7 +35,7 @@
 <div class="sub" id="foot"></div>
 <script>
 (function () {
-  var API = '/api/modules/weather';
+  var API = '/api/modules/hfWeather';
   var data = {};
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function mins(t) { return +t.slice(0, 2) * 60 + +t.slice(2); }

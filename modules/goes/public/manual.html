@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>GOES Satellite module manual - Ke5ucy's Allmap</title>
+<style>
+  body { font-family: Segoe UI, Arial, sans-serif; background: #0b1622; color: #cde; max-width: 860px; margin: 0 auto; padding: 24px 20px 60px; line-height: 1.5; }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  h2 { font-size: 16px; color: #66ccff; border-bottom: 1px solid #3a5a78; padding-bottom: 6px; margin-top: 28px; }
+  h3 { font-size: 14px; color: #b8cfe3; margin-bottom: 4px; }
+  code { background: #16222f; border: 1px solid #3a5a78; border-radius: 3px; padding: 1px 5px; }
+  td, th { border: 1px solid #3a5a78; padding: 4px 10px; text-align: left; font-size: 14px; vertical-align: top; }
+  table { border-collapse: collapse; margin: 8px 0; }
+  a { color: #66ccff; }
+  .note { background: #16222f; border-left: 3px solid #66ccff; padding: 6px 10px; margin: 8px 0; }
+</style>
+</head>
+<body>
+<h1>GOES Satellite module</h1>
+<p>Part of <a href="/manual.html">Ke5ucy's Allmap</a>. One of the weather modules - the <a href="/modules/weather/manual.html">weather guide</a> compares them all.</p>
+
+<h2>What it does</h2>
+<p>NOAA's GOES weather satellites hang still in the sky over the equator, 36,000 km up, and send a continuous stream of weather data to the ground - <strong>HRIT / EMWIN on 1694.1 MHz</strong>. This module receives it with an SDR, a small dish and an amplifier, and decodes everything here - no internet, no outside programs, around the clock:</p>
+<ul>
+  <li><strong>Satellite pictures</strong>: the whole Earth disk as GOES sees it (full disk) in several bands - visible, infrared, water vapor - plus close-up mesoscale pictures, and pictures relayed from other satellites.</li>
+  <li><strong>EMWIN</strong> (Emergency Managers Weather Information Network): the National Weather Service's text products for the <strong>whole U.S.</strong> - zone and point forecasts, forecast discussions, hazardous weather outlooks, every warning, watches, observations, hurricane advisories - plus NWS pictures (radar composites, charts).</li>
+</ul>
+<p>Because the satellite never moves, the dish is pointed once and then left. Pictures and text keep coming as long as Allmap runs.</p>
+<table>
+  <tr><th>Satellite</th><th>Position</th><th>Sees</th></tr>
+  <tr><td>GOES-East (GOES-19)</td><td>75.2&deg; W</td><td>North and South America, the Atlantic</td></tr>
+  <tr><td>GOES-West (GOES-18)</td><td>137.2&deg; W</td><td>Western North America, Alaska, Hawaii, the Pacific</td></tr>
+</table>
+<p>Both send EMWIN for the whole U.S.; the pictures differ. From most of the U.S. both are above the horizon - pick the one higher in your sky or with the clearer view. The panel shows where each one is from your location.</p>
+
+<h2>What you need</h2>
+<table>
+  <tr><th>Part</th><th>What</th></tr>
+  <tr><td>Dish</td><td>A parabolic dish for 1.7 GHz: commonly a 2.4 GHz WiFi grid dish (about 60 x 100 cm) with its feed adjusted for 1.7 GHz (the GOES-receiving community has write-ups on this), or a solid dish of about 1 m or more with a 1.7 GHz feed. Bigger is better; the signal is weak.</td></tr>
+  <tr><td>LNA with filter</td><td>A low-noise amplifier with a 1.7 GHz band filter, right at the dish feed (e.g. Nooelec SAWbird+ GOES). Without it the signal is too weak by the time it reaches the SDR. Powered by its own USB lead, or through the coax from the SDR's bias tee.</td></tr>
+  <tr><td>SDR</td><td>An RTL-SDR in <a href="/modules/radioControl/manual.html">Radio Control</a>, preferably with a TCXO and bias tee (RTL-SDR Blog V3 / V4). GOES HRIT is digital and about 1.2 MHz wide - a receiver's or transceiver's audio can't carry it, and few radios tune 1.7 GHz.</td></tr>
+  <tr><td>Coax</td><td>As short as practical; low-loss (LMR-240 / LMR-400 or similar) for longer runs. The LNA at the dish makes up for some loss.</td></tr>
+  <tr><td>Mount</td><td>Solid and wind-proof: the beam is only a few degrees wide, so a dish that moves loses the signal.</td></tr>
+  <tr><td>Computer</td><td>A Raspberry Pi 5 or a PC. Receiving takes about two CPU cores (two threads: the radio + demodulator, and the error correction).</td></tr>
+</table>
+
+<h2>Setting up</h2>
+<ol>
+  <li>Start the module in the Module Manager (and Radio Control; the GPS module for the location).</li>
+  <li>Pick the <em>Radio (SDR)</em> and the <em>Satellite</em>.</li>
+  <li><strong>Location</strong>: <em>Location from GPS</em> uses the GPS module's fix (or its last known position); otherwise type latitude / longitude. The panel then shows <strong>where to point the dish</strong>: azimuth, elevation, feed skew.</li>
+  <li><strong>LNA power</strong>: tick <em>Bias tee</em> if the LNA is powered through the coax (only SDRs with a bias tee; leave off for an LNA with its own power - never put DC into something that shorts it).</li>
+  <li>Tick <em>Receive</em>. Now aim the dish (below) while watching the status line and the signal quality bar.</li>
+</ol>
+
+<h3>Aiming the dish</h3>
+<ul>
+  <li><strong>Azimuth</strong> is from <em>true</em> north. A compass points to <em>magnetic</em> north; the difference (magnetic declination) depends on where you are - from a map, a compass / phone app, or NOAA's declination calculator. Compass bearing to aim at = true azimuth <strong>minus</strong> an <em>east</em> declination, or <strong>plus</strong> a <em>west</em> declination. (Phone compass apps set to "true north" do this for you.) Landmarks or the sun's position at a known time are also good references.</li>
+  <li><strong>Elevation</strong> above the horizon: set it with an angle finder / inclinometer app on the dish's back (allowing for an offset dish's built-in angle if it has one).</li>
+  <li><strong>Skew</strong>: for a feed with linear polarization (most grid dishes), turn the feed by the skew angle shown, then fine-tune by turning it while watching the bar.</li>
+  <li><strong>Fine-tune</strong>: sweep slowly - a degree or two at a time, pausing a couple of seconds (the bar updates every second) - in azimuth, then elevation, then feed rotation, and leave it where the bar is highest. Then tighten everything.</li>
+  <li>The line of sight must be clear: trees, buildings and even wet leaves block 1.7 GHz.</li>
+</ul>
+
+<h3>What the status line means</h3>
+<table>
+  <tr><th>Status</th><th>Meaning</th></tr>
+  <tr><td>Listening - no signal yet</td><td>Nothing found: aim, LNA power, cable, frequency.</td></tr>
+  <tr><td>Signal found - not decoding yet</td><td>The carrier is there but too weak or distorted to decode: aim more carefully, rotate the feed, adjust the gain.</td></tr>
+  <tr><td>Receiving ... frames/min</td><td>Decoding. A perfect signal gives about 3400 frames a minute; fewer means some are lost (pictures may get lost lines).</td></tr>
+  <tr><td>bit errors x%</td><td>How many received bits the error correction had to fix: under 5% is good; decoding stops around 10 - 12%.</td></tr>
+  <tr><td>overloaded - lower the gain</td><td>The SDR's input is clipping (too much gain or a very strong LNA).</td></tr>
+  <tr><td>weak input - raise the gain</td><td>The level into the SDR is low.</td></tr>
+  <tr><td>carrier +x kHz</td><td>How far the SDR's frequency is off - found and followed by itself; a dongle without TCXO can be off by tens of kHz, which is fine.</td></tr>
+</table>
+<p><strong>Gain</strong>: with an LNA, 25 - 40 dB is usual - raise it until the bar stops improving, back off if "overloaded" shows. <strong>Sample rate</strong>: 2.4 MS/s decodes slightly better, 2.048 MS/s uses less CPU. <strong>Frequency</strong>: 1694.1 MHz for both satellites.</p>
+
+<h2>What comes in</h2>
+<h3>Pictures</h3>
+<p>What NOAA sends, and how often, is NOAA's choice and changes over time; the full-disk bands typically come every 15 minutes to every few hours, each in several pieces (segments) that are put together as they arrive - the status line shows pictures <em>coming</em>. ABI bands:</p>
+<table>
+  <tr><th>Band</th><th>What it shows</th></tr>
+  <tr><td>2 - red / visible (0.64 um)</td><td>Clouds as you'd see them - daytime only</td></tr>
+  <tr><td>7 - shortwave infrared (3.9 um)</td><td>Fog and low cloud at night, fires / hot spots</td></tr>
+  <tr><td>8, 9, 10 - water vapor (6.2 / 6.9 / 7.3 um)</td><td>Moisture in the upper / middle / lower atmosphere - jet streams, storms, dry slots</td></tr>
+  <tr><td>13, 14, 15 - infrared (10.3 / 11.2 / 12.3 um)</td><td>Cloud-top temperature, day and night - cold (bright) tops are high, strong storms</td></tr>
+</table>
+<p><em>Received</em> shows the newest; <em>Pictures...</em> opens the viewer: by product, full size, download, delete, and <em>Play</em> to loop a product's pictures as an animation.</p>
+<p><strong>On the map</strong>: pick a full-disk product and its newest picture is laid on the map (projected from the satellite's view), updating as new ones arrive.</p>
+
+<h3>Weather text (EMWIN)</h3>
+<p><em>Weather text...</em> opens the text viewer: the newest of every product received, with search (city, office, words), and filters by state and product type; <em>Warnings</em> lists every warning received (kept 3 days). The panel shows the newest three warnings. Products are named <em>type + office</em>: ZFPBOU = zone forecast (ZFP) from Boulder (BOU).</p>
+<table>
+  <tr><th>Code</th><th>Product</th></tr>
+  <tr><td>ZFP</td><td>Zone forecast - plain-language forecast for each county / zone, next 7 days</td></tr>
+  <tr><td>PFM / SFT</td><td>Point forecast matrix / state forecast table</td></tr>
+  <tr><td>AFD</td><td>Area forecast discussion - the forecasters' reasoning</td></tr>
+  <tr><td>HWO</td><td>Hazardous weather outlook</td></tr>
+  <tr><td>RWR</td><td>Regional weather roundup - current conditions by city</td></tr>
+  <tr><td>SWO</td><td>Storm Prediction Center convective outlook</td></tr>
+  <tr><td>TOR / SVR / FFW</td><td>Tornado / severe thunderstorm / flash flood warning</td></tr>
+  <tr><td>WSW / NPW / RFW</td><td>Winter weather / wind, heat, fog / red flag (fire) messages</td></tr>
+  <tr><td>SPS / LSR</td><td>Special weather statement / local storm report</td></tr>
+  <tr><td>TCP / TCD / TWO</td><td>Hurricane public advisory / discussion / tropical weather outlook</td></tr>
+  <tr><td>CWF / OFF / NSH</td><td>Coastal waters / offshore / nearshore marine forecasts</td></tr>
+  <tr><td>MTR / TAF</td><td>Airport observations / forecasts</td></tr>
+</table>
+<p>Data collection platform messages (DCS - river gauges and the like) are counted but not stored.</p>
+
+<h3>Saving</h3>
+<p>In the panel's <em>Saving</em> section: which kinds to save (satellite pictures, NWS pictures, text), how many pictures of each product to keep (the newest), and the most disk space pictures may take (the oldest go first). Everything is also dropped after 14 days. A full day of every picture is several GB - on a Pi's SD card keep the limits modest.</p>
+
+<h2>Troubleshooting</h2>
+<table>
+  <tr><th>What you see</th><th>What to do</th></tr>
+  <tr><td>"is below the horizon from here"</td><td>Pick the other satellite.</td></tr>
+  <tr><td>No signal at all</td><td>LNA not powered (bias tee setting, or its USB lead), cable / connector, aim far off (check azimuth and elevation again), something in the line of sight.</td></tr>
+  <tr><td>Signal found, never decodes</td><td>Fine-tune the aim and feed rotation; gain; a bigger dish; shorter / better coax.</td></tr>
+  <tr><td>Decodes, but pictures have lost lines</td><td>Signal is marginal - improve aim; wind moving the dish; rain fade.</td></tr>
+  <tr><td>Drops out in rain or wind</td><td>Rain weakens 1.7 GHz a little; a stiffer mount, a bigger dish.</td></tr>
+  <tr><td>"is in use by another module"</td><td>Another module has the SDR - GOES needs one of its own while receiving.</td></tr>
+</table>
+
+<h2>How it works (technical)</h2>
+<p>The SDR is read at 2.4 (or 2.048) MS/s on 1694.1 MHz. <strong>Demodulator</strong> (thread 1): DC removal, NCO (coarse frequency from the squared signal's spectrum, fine from a BPSK Costas loop), root-raised-cosine matched filter, Gardner timing at 927 ksymbols/s, soft symbols. <strong>Frames</strong> (thread 2): the convolutionally coded sync word 0x1ACFFC1D is searched in every polarity and symbol order, Viterbi decoding (k=7, r=1/2) of each 1024-byte frame, CCSDS derandomizing, Reed-Solomon (255,223) x4 interleaved (dual basis or plain - found and kept). <strong>Data</strong>: VCDUs by virtual channel, M_PDU to CCSDS space packets (CRC-checked), packets of one APID to a file: transport header, LRIT/HRIT header records (primary, image structure, navigation, annotation, time, NOAA product, segment, Rice compression), Rice-compressed (CCSDS 121) images decoded line by line so a lost packet costs only its lines, segments assembled, ZIP (EMWIN) unpacked, text indexed by AWIPS ID. Full-disk pictures go on the map through the satellite's navigation (CGMS geostationary projection). All written here from the published CCSDS / CGMS / NOAA descriptions.</p>
+<p>Tested end to end with synthetic GOES signals (made here from the same standards: frames, packets, compressed segmented pictures, EMWIN files) through the real receive path, on a PC and a Raspberry Pi 5 in real time; not yet with a dish on the real satellites.</p>
+
+<h2>For other modules (API)</h2>
+<table>
+  <tr><th>Route</th><th>Returns</th></tr>
+  <tr><td><code>GET /api/modules/goes/status</code></td><td>Receiver state, signal (carrier, frames/min, bit errors, input level), files, pictures coming, storage</td></tr>
+  <tr><td><code>GET /api/modules/goes/pointing</code></td><td>Azimuth / elevation / skew to both satellites from the current location</td></tr>
+  <tr><td><code>GET /api/modules/goes/images</code></td><td>Pictures, newest first (<code>?key=</code> one product, <code>?group=sat|nws|other</code>)</td></tr>
+  <tr><td><code>GET /api/modules/goes/image-products</code></td><td>One entry per product with its newest picture</td></tr>
+  <tr><td><code>GET /api/modules/goes/images/&lt;id&gt;/file</code></td><td>A picture (PNG, GIF or JPEG as sent); <code>/thumb</code> a small one</td></tr>
+  <tr><td><code>GET /api/modules/goes/map.json?key=</code>, <code>map.png?key=</code></td><td>The newest full-disk picture of a product projected for the map, and its bounds</td></tr>
+  <tr><td><code>GET /api/modules/goes/text</code></td><td>EMWIN products (<code>?q=</code>, <code>?type=</code>, <code>?state=</code>, <code>?office=</code>); <code>/text/&lt;AWIPS ID&gt;</code> one with its text; <code>/text-types</code> the types, states and offices</td></tr>
+  <tr><td><code>GET /api/modules/goes/warnings</code></td><td>Warnings, newest first (<code>?state=</code>); <code>/warnings/&lt;id&gt;</code> one with its text</td></tr>
+</table>
+<p>Saved in <code>modules/goes/data/</code>: <code>settings.json</code>, <code>index.json</code>, <code>images/</code>, <code>text/</code> (newest of each product), <code>warnings/</code>.</p>
+</body>
+</html>

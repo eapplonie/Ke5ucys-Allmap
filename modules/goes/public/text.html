@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GOES - weather text (EMWIN)</title>
+<style>
+  :root { --bg: #0f1923; --panel: #16222f; --border: #2a3d52; --text: #cde; --dim: #8fa8bd; --accent: #4ab3ff; color-scheme: dark; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 13px system-ui, sans-serif; display: flex; height: 100vh; }
+  #list { width: 400px; flex: 0 0 auto; overflow-y: auto; border-right: 1px solid var(--border); padding: 8px; box-sizing: border-box; }
+  #view { flex: 1 1 auto; overflow: auto; padding: 12px; box-sizing: border-box; }
+  h1 { font-size: 15px; margin: 0 0 8px; color: var(--accent); }
+  .tabs { display: flex; gap: 6px; margin-bottom: 8px; }
+  .tabs button { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 3px; padding: 4px 10px; cursor: pointer; font-size: 12px; }
+  .tabs button.on { border-color: var(--accent); color: var(--accent); }
+  .item { padding: 5px; border: 1px solid var(--border); border-radius: 3px; margin-bottom: 4px; cursor: pointer; }
+  .item:hover, .item.sel { background: #1f2f3f; }
+  .warn { color: #ffb27a; }
+  .sub { color: var(--dim); font-size: 11px; }
+  pre { white-space: pre-wrap; font: 12px Consolas, monospace; background: #0d1620; border: 1px solid var(--border); padding: 10px; border-radius: 3px; }
+  select, input[type=search] { background: var(--panel); color: var(--text); border: 1px solid var(--border); padding: 4px; width: 100%; box-sizing: border-box; margin-bottom: 6px; }
+  .row { display: flex; gap: 6px; } .row > * { flex: 1 1 0; min-width: 0; }
+</style>
+</head>
+<body>
+<div id="list">
+  <h1>Weather text (EMWIN, by GOES)</h1>
+  <div class="tabs"><button id="tabAll" class="on" title="The newest of every product received">Products</button><button id="tabWarn" title="Every warning received (kept 3 days)">Warnings</button></div>
+  <input type="search" id="q" placeholder="Search: city, office, words in the text...">
+  <div class="row">
+    <select id="state" title="Only products for this state (from the zones / counties they cover)"></select>
+    <select id="type" title="Only this kind of product"></select>
+  </div>
+  <div id="count" class="sub" style="margin-bottom:6px;"></div>
+  <div id="items"></div>
+</div>
+<div id="view"><div class="sub">
+  <p>National Weather Service products for the whole U.S., received from GOES (EMWIN) - no internet needed. Pick one on the left.</p>
+  <p>Useful ones: <b>ZFP</b> zone forecast (your area, next days, plain language), <b>AFD</b> area forecast discussion (the forecasters' reasoning), <b>HWO</b> hazardous weather outlook, <b>PFM</b> point forecast matrix, <b>SFT</b> state forecast table, <b>RWR</b> current conditions by city, <b>SWO</b> severe weather outlook, warnings (<b>TOR</b> tornado, <b>SVR</b> severe thunderstorm, <b>FFW</b> flash flood, <b>WSW</b> winter weather, <b>NPW</b> wind / heat / fog). The name is product + office: ZFPBOU = zone forecast from the Boulder office.</p>
+</div></div>
+<script>
+(function () {
+  var API = '/api/modules/goes';
+  var tab = 'all', items = [], sel = null;
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function when(ms) { return new Date(ms).toISOString().slice(0, 16).replace('T', ' ') + 'Z'; }
+  function filters() {
+    return fetch(API + '/text-types').then(function (r) { return r.json(); }).then(function (d) {
+      var st = document.getElementById('state'), ty = document.getElementById('type'), cs = st.value, ct = ty.value;
+      st.innerHTML = '<option value="">All states</option>' + Object.keys(d.states).sort().map(function (k) { return '<option value="' + k + '">' + k + ' (' + d.states[k] + ')</option>'; }).join('');
+      ty.innerHTML = '<option value="">All products</option>' + d.types.filter(function (t) { return t.type; }).map(function (t) { return '<option value="' + esc(t.type) + '">' + esc(t.type + (t.name ? ' - ' + t.name : '')) + ' (' + t.count + ')</option>'; }).join('');
+      st.value = cs; ty.value = ct;
+    });
+  }
+  function load() {
+    var q = document.getElementById('q').value.trim(), st = document.getElementById('state').value, ty = document.getElementById('type').value;
+    var url = tab === 'warn' ? API + '/warnings?state=' + encodeURIComponent(st) : API + '/text?q=' + encodeURIComponent(q) + '&state=' + encodeURIComponent(st) + '&type=' + encodeURIComponent(ty);
+    return fetch(url).then(function (r) { return r.json(); }).then(function (d) {
+      items = tab === 'warn' && q ? d.filter(function (w) { return (w.title + ' ' + w.preview).toUpperCase().indexOf(q.toUpperCase()) >= 0; }) : d;
+      draw();
+    });
+  }
+  function draw() {
+    var box = document.getElementById('items');
+    document.getElementById('count').textContent = items.length + (tab === 'warn' ? ' warnings' : ' products');
+    if (!items.length) { box.innerHTML = '<div class="sub">Nothing yet.</div>'; return; }
+    box.innerHTML = items.map(function (t, i) {
+      var id = tab === 'warn' ? t.id : t.key;
+      return '<div class="item' + (sel === id ? ' sel' : '') + '" data-i="' + i + '"><div class="' + (tab === 'warn' || /warning/i.test(t.typeName || '') ? 'warn' : '') + '">' + esc(t.title) + '</div><div class="sub">' + esc((t.key || '') + ' - ' + (t.states || []).join(' ') + ' - ' + when(t.time)) + '</div></div>';
+    }).join('');
+    Array.prototype.forEach.call(box.querySelectorAll('.item'), function (el) { el.addEventListener('click', function () { open(items[+el.getAttribute('data-i')]); }); });
+  }
+  function open(t) {
+    var isWarn = tab === 'warn';
+    sel = isWarn ? t.id : t.key;
+    location.hash = (isWarn ? 'warn=' : 'txt=') + encodeURIComponent(sel);
+    fetch(API + (isWarn ? '/warnings/' : '/text/') + encodeURIComponent(sel)).then(function (r) { return r.json(); }).then(function (d) {
+      document.getElementById('view').innerHTML = '<div><b>' + esc(d.title) + '</b> <span class="sub">' + esc((d.key || '') + ' ' + (d.wmo || '') + ' - received ' + when(d.time)) + '</span></div><pre>' + esc(d.text) + '</pre>';
+    });
+    draw();
+  }
+  function setTab(t) { tab = t; document.getElementById('tabAll').className = t === 'all' ? 'on' : ''; document.getElementById('tabWarn').className = t === 'warn' ? 'on' : ''; document.getElementById('type').style.display = t === 'warn' ? 'none' : ''; load(); }
+  document.getElementById('tabAll').onclick = function () { setTab('all'); };
+  document.getElementById('tabWarn').onclick = function () { setTab('warn'); };
+  var qt = null;
+  document.getElementById('q').oninput = function () { clearTimeout(qt); qt = setTimeout(load, 250); };
+  document.getElementById('state').onchange = load;
+  document.getElementById('type').onchange = load;
+  filters().then(function () {
+    var m = /^#(warn|txt)=(.+)/.exec(location.hash);
+    if (m && m[1] === 'warn') { tab = 'warn'; setTab('warn'); fetch(API + '/warnings/' + m[2]).then(function (r) { return r.json(); }).then(function (d) { if (d.id) open(d); }); }
+    else { load().then(function () { if (m) fetch(API + '/text/' + m[2]).then(function (r) { return r.json(); }).then(function (d) { if (d.key) open(d); }); }); }
+  });
+  setInterval(function () { filters(); load(); }, 60000);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Meteor Satellites module manual - Ke5ucy's Allmap</title>
+<style>
+  body { font-family: Segoe UI, Arial, sans-serif; background: #0b1622; color: #cde; max-width: 860px; margin: 0 auto; padding: 24px 20px 60px; line-height: 1.5; }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  h2 { font-size: 16px; color: #66ccff; border-bottom: 1px solid #3a5a78; padding-bottom: 6px; margin-top: 28px; }
+  h3 { font-size: 14px; color: #b8cfe3; margin-bottom: 4px; }
+  code { background: #16222f; border: 1px solid #3a5a78; border-radius: 3px; padding: 1px 5px; }
+  td, th { border: 1px solid #3a5a78; padding: 4px 10px; text-align: left; font-size: 14px; vertical-align: top; }
+  table { border-collapse: collapse; margin: 8px 0; }
+  a { color: #66ccff; }
+  .note { background: #16222f; border-left: 3px solid #66ccff; padding: 6px 10px; margin: 8px 0; }
+</style>
+</head>
+<body>
+<h1>Meteor Satellites module</h1>
+<p>Part of <a href="/manual.html">Ke5ucy's Allmap</a>. One of the weather modules - the <a href="/modules/weather/manual.html">weather guide</a> compares them all.</p>
+
+<h2>What it does</h2>
+<p>Russia's Meteor-M weather satellites circle the Earth from pole to pole (about 800 km up) and send the pictures they take as they go, on <strong>137 MHz</strong> (LRPT, digital). Anyone under them can receive the picture of their own area. This module works out when they pass over you, records every pass high enough by itself, and decodes the pictures here - no outside programs.</p>
+<ul>
+  <li>A pass lasts 10 - 15 minutes; each satellite passes within reach a few times a day (morning and evening).</li>
+  <li>The picture is a strip about 2800 km wide along the satellite's path, 1568 pixels across (about 1 km a pixel), as long as the satellite was heard.</li>
+  <li>Three of the camera's six channels at a time (visible / infrared - which three is up to the satellite's operators), plus a color picture made from them.</li>
+  <li>Works anywhere in the world.</li>
+</ul>
+
+<h2>What you need</h2>
+<ul>
+  <li><strong>An SDR</strong> (RTL-SDR) in <a href="/modules/radioControl/manual.html">Radio Control</a>. The pictures are digital (QPSK) and about 150 kHz wide - a receiver's or transceiver's FM audio is far too narrow and throws away what the decoder needs, so it needs an SDR. A dongle with a TCXO (RTL-SDR Blog V3 / V4) keeps its frequency steady.</li>
+  <li><strong>An antenna for 137 MHz</strong> that hears the whole sky:
+    <ul>
+      <li><strong>V-dipole</strong> (simplest, works well): two straight elements about <strong>53 cm</strong> long each, spread 120 degrees apart in a V, mounted horizontally, with the V's opening pointing north or south; coax to the two elements at the point of the V.</li>
+      <li><strong>QFH</strong> (quadrifilar helix): better toward the horizon, more work to build.</li>
+      <li>A 2 m ham vertical or a scanner antenna can hear the strongest passes, poorly.</li>
+    </ul>
+    Outdoors, clear view of the sky. The antenna matters more than anything else.</li>
+  <li>Optional: an FM broadcast band-stop filter and / or a 137 MHz LNA at the antenna if strong FM stations nearby overload the SDR.</li>
+  <li><strong>Your location</strong>: from the <a href="/modules/gps/manual.html">GPS module</a>, or typed in.</li>
+  <li><strong>The satellites' orbits</strong> (TLEs): downloaded from CelesTrak once a day while online and kept for offline use. They stay accurate for a week or two - go online once in a while to refresh them; the status line says if there are none yet.</li>
+</ul>
+
+<h2>Using it</h2>
+<ol>
+  <li>Start the module in the Module Manager (and Radio Control; the GPS module for the location).</li>
+  <li>Tick <em>Record passes</em>, pick the SDR, tick the satellites to record and pick each one's frequency.</li>
+  <li><em>Next passes</em> lists the coming passes above <em>Min elevation</em> with their highest elevation and length (UTC); hover one to see its ground track on the map.</li>
+  <li>Leave it running. At each pass the SDR is taken for the pass (it belongs to this module until 30 seconds after the satellite sets) and the picture is saved when it ends.</li>
+</ol>
+<ul>
+  <li><strong>Satellites and frequencies</strong>: Meteor-M2 3 and Meteor-M2 4, each on 137.9 or 137.1 MHz - the satellites are switched between the two from time to time; if a pass gives nothing while the status said <em>locked</em> on the other, try the other frequency.</li>
+  <li><strong>Min elevation</strong>: passes lower than this are skipped. Low passes give a short, noisy picture; 20 - 30 degrees is a good start, lower with a good antenna and clear horizon.</li>
+  <li><strong>Symbol rate</strong>: 72k (the usual). 80k was an older satellite's.</li>
+  <li><strong>Location from GPS</strong>: the GPS module's live fix, else its last known position; the boxes then show it and can't be typed in. Off, or no GPS position: the latitude / longitude you type.</li>
+  <li><strong>Record now</strong> records the first ticked satellite for 12 minutes right away - to test the antenna and radio when you know one is overhead; <strong>Stop</strong> ends a recording and saves what came in.</li>
+</ul>
+<p>While a pass is recorded the status line says <em>looking for the signal</em> until the decoder locks, then counts frames and picture lines. If another module has the SDR when a pass starts, the status says it's busy and it keeps trying for the rest of the pass.</p>
+
+<h2>The pictures</h2>
+<p><em>Received</em> lists the newest four; hover one to see its pass track on the map; <em>All pictures...</em> opens the viewer.</p>
+<table>
+  <tr><th>Channel</th><th>What it shows</th></tr>
+  <tr><td>64</td><td>Visible (0.5 - 0.7 um) - clouds, land, sea in daylight</td></tr>
+  <tr><td>65</td><td>Near infrared (0.7 - 1.1 um) - land / water contrast, daylight</td></tr>
+  <tr><td>66</td><td>Shortwave infrared (1.6 - 1.8 um) - tells snow and ice from cloud, daylight</td></tr>
+  <tr><td>67</td><td>Infrared (3.5 - 4.1 um)</td></tr>
+  <tr><td>68, 69</td><td>Thermal infrared (10.5 - 12.5 um) - temperature: cold cloud tops bright; works at night</td></tr>
+  <tr><td>Color</td><td>66 (or 68) / 65 / 64 as red / green / blue</td></tr>
+</table>
+<p>The picture runs along the satellite's path: a pass from south to north is the right way up, north to south is upside down. Kept 14 days.</p>
+
+<h2>Troubleshooting</h2>
+<table>
+  <tr><th>What you see</th><th>What to do</th></tr>
+  <tr><td>"No satellite orbits yet"</td><td>Go online once (the module downloads them by itself).</td></tr>
+  <tr><td>"Need your location"</td><td>Start the GPS module, or untick <em>Location from GPS</em> and type latitude / longitude.</td></tr>
+  <tr><td>"looking for the signal" the whole pass</td><td>Antenna (most often), wrong frequency (try the other), satellite not transmitting pictures at the moment, or FM broadcast overload (add a filter).</td></tr>
+  <tr><td>Short or striped picture</td><td>Signal lost part of the pass: low pass, obstructions, antenna placement.</td></tr>
+  <tr><td>"is in use by another module"</td><td>Free the SDR in that module, or give Meteor its own SDR.</td></tr>
+</table>
+
+<h2>How it works (technical)</h2>
+<p>The SDR is read at 1.024 MS/s, 150 kHz below the satellite. QPSK demodulator: mix to 0 Hz, decimate, root-raised-cosine filter, carrier from a 4th-power spectrum (follows the Doppler shift) plus a Costas loop, Gardner symbol timing. Frames: the coded sync word is searched in all 8 QPSK phase / I-Q ambiguities, Viterbi (k=7, r=1/2), CCSDS derandomizing, Reed-Solomon (255,223) x4 interleaved (dual basis or plain - whichever the satellite uses is found and kept). Packets per channel (APIDs 64-69), then the MSU-MR picture compression (8x8 DCT blocks, JPEG Huffman and quantization tables) into lines. Orbits by SGP4 from the TLEs. All written here.</p>
+
+<h2>For other modules (API)</h2>
+<table>
+  <tr><th>Route</th><th>Returns</th></tr>
+  <tr><td><code>GET /api/modules/meteor/status</code></td><td>State, location, recording progress, orbit age</td></tr>
+  <tr><td><code>GET /api/modules/meteor/passes</code></td><td>Next passes with ground tracks</td></tr>
+  <tr><td><code>GET /api/modules/meteor/products</code></td><td>Received pictures, newest first</td></tr>
+  <tr><td><code>GET /api/modules/meteor/images/&lt;id&gt;.png</code></td><td>A picture (also <code>/thumb.png</code>, <code>/&lt;channel&gt;.png</code>)</td></tr>
+</table>
+<p>Saved in <code>modules/meteor/data/</code>: <code>settings.json</code>, <code>products.json</code> + <code>images/</code>, <code>tle.txt</code> (orbits). (Moved here from the Weather module the first time this module ran.)</p>
+</body>
+</html>

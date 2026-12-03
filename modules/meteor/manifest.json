@@ -1,0 +1,11 @@
+{
+  "id": "meteor",
+  "name": "Meteor Satellites",
+  "entry": "server.js",
+  "publicDir": "public",
+  "routePrefix": "/api/modules/meteor",
+  "panelUrl": "/modules/meteor/panel.html",
+  "scriptUrl": "/modules/meteor/panel.js",
+  "resizable": false,
+  "manualUrl": "/modules/meteor/manual.html"
+}

@@ -1,0 +1,58 @@
+<style>
+  #allmapTip { position: fixed; z-index: 10000; max-width: 260px; padding: 5px 8px; background: var(--panel, #16222f); color: var(--text, #cde); border: 1px solid var(--accent, #4ab3ff); border-radius: 3px; font: 11px/1.35 system-ui, sans-serif; pointer-events: none; box-shadow: 0 2px 8px rgba(0,0,0,0.5); display: none; }
+  #meteorPanel .metLbl { font-size: 11px; color: var(--dim); margin-bottom: 3px; }
+  #meteorPanel select, #meteorPanel input[type="text"] { width: 100%; font-size: 11px; margin-bottom: 6px; }
+  #meteorPanel .metRow2 { display: flex; gap: 6px; }
+  #meteorPanel .metRow2 > div { flex: 1 1 0; min-width: 0; }
+  #meteorPanel .metBtn { background: #16222f; color: #cde; border: 1px solid var(--border); border-radius: 3px; font-size: 11px; padding: 3px 8px; cursor: pointer; }
+  #meteorPanel .metBtn:hover { background: #1f2f3f; }
+  #meteorPanel .metStatus { font-size: 11px; margin: 2px 0 6px; min-height: 14px; }
+  #meteorPanel .metStatus.bad { color: #ff9a9a; }
+  #meteorPanel .metStatus.wait { color: #ffcc33; }
+  #meteorPanel .metStatus.ok { color: #6effb0; }
+  #meteorPanel .metItem { display: flex; gap: 6px; align-items: center; padding: 3px; border: 1px solid var(--border); border-radius: 3px; margin-bottom: 3px; cursor: pointer; font-size: 11px; }
+  #meteorPanel .metItem:hover { background: #1f2f3f; }
+  #meteorPanel .metItem img { width: 48px; height: 36px; object-fit: cover; background: #000; flex: 0 0 auto; }
+  #meteorPanel .metSub { color: var(--dim); font-size: 10px; }
+  #meteorPanel .metNone { color: var(--dim); font-size: 11px; margin-bottom: 4px; }
+  #meteorPanel .metPass { font-size: 11px; padding: 2px 4px; border-bottom: 1px solid #1a2a38; cursor: default; }
+  #meteorPanel .metPass:hover { background: #1f2f3f; }
+  #meteorPanel .metSatRow { display: flex; align-items: center; gap: 6px; font-size: 11px; margin-bottom: 4px; }
+  #meteorPanel .metSatRow span { flex: 1 1 auto; }
+  #meteorPanel .metSatRow select { width: 90px; margin: 0; }
+</style>
+
+<div id="meteorPanel" class="floatPanel" style="top: 250px; right: 2068px; width: 280px;">
+  <h2 id="meteorPanelHeader">Meteor Satellites <span class="collapseArrow">&#9660;</span></h2>
+  <div class="floatPanelBody">
+    <label title="Record every pass of the ticked satellites above the minimum elevation, with the SDR picked below. During a pass that radio belongs to Meteor Satellites."><span>Record passes</span><input type="checkbox" id="metOn"></label>
+    <div class="metLbl" title="An SDR from Radio Control with a 137 MHz antenna (V-dipole or QFH). The pictures are digital and about 150 kHz wide - a receiver's or transceiver's audio is far too narrow for them, so it needs an SDR.">Radio (SDR)</div>
+    <select id="metRadio"></select>
+    <div id="metSats"></div>
+    <div class="metRow2">
+      <div>
+        <div class="metLbl" title="Only passes that rise at least this high are recorded - low passes give little or no picture">Min elevation</div>
+        <select id="metMinEl"><option value="10">10&deg;</option><option value="15">15&deg;</option><option value="20">20&deg;</option><option value="30">30&deg;</option><option value="40">40&deg;</option></select>
+      </div>
+      <div>
+        <div class="metLbl" title="The satellites' LRPT symbol rate. 72k is the usual one; 80k was Meteor-M2-2's.">Symbol rate</div>
+        <select id="metRate"><option value="72000">72k</option><option value="80000">80k</option></select>
+      </div>
+    </div>
+    <label title="Use the GPS module's position (its live fix, else its last known one) for pass times. Off, or no GPS: the latitude / longitude below."><span>Location from GPS</span><input type="checkbox" id="metGps"></label>
+    <div class="metRow2">
+      <div><div class="metLbl" title="Your latitude in degrees (north positive) - used when there's no GPS position">Latitude</div><input type="text" id="metLat"></div>
+      <div><div class="metLbl" title="Your longitude in degrees (east positive, west negative)">Longitude</div><input type="text" id="metLon"></div>
+    </div>
+    <div id="metStatus" class="metStatus"></div>
+    <div class="metLbl" title="The next passes above the minimum elevation (UTC), with highest elevation and length. Hover one to see its ground track on the map.">Next passes</div>
+    <div id="metPasses"></div>
+    <div style="display:flex; gap:6px; margin:4px 0 6px;">
+      <button id="metRecNow" class="metBtn" title="Record the first ticked satellite now, for 12 minutes - for testing the antenna and radio">Record now</button>
+      <button id="metStop" class="metBtn" title="Stop the recording now and save what was received">Stop</button>
+    </div>
+    <div class="metLbl" title="The newest satellite pictures. Hover one to see its pass track on the map; click it to open it.">Received</div>
+    <div id="metRecent"></div>
+    <button id="metViewer" class="metBtn" style="width:100%; margin-bottom:6px;" title="All received satellite pictures, in a new tab - each channel can be shown on its own">All pictures...</button>
+  </div>
+</div>

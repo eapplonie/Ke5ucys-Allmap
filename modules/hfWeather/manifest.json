@@ -1,0 +1,11 @@
+{
+  "id": "hfWeather",
+  "name": "HF Weather",
+  "entry": "server.js",
+  "publicDir": "public",
+  "routePrefix": "/api/modules/hfWeather",
+  "panelUrl": "/modules/hfWeather/panel.html",
+  "scriptUrl": "/modules/hfWeather/panel.js",
+  "resizable": false,
+  "manualUrl": "/modules/hfWeather/manual.html"
+}

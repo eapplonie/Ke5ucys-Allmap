@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>HF Weather module manual - Ke5ucy's Allmap</title>
+<style>
+  body { font-family: Segoe UI, Arial, sans-serif; background: #0b1622; color: #cde; max-width: 860px; margin: 0 auto; padding: 24px 20px 60px; line-height: 1.5; }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  h2 { font-size: 16px; color: #66ccff; border-bottom: 1px solid #3a5a78; padding-bottom: 6px; margin-top: 28px; }
+  h3 { font-size: 14px; color: #b8cfe3; margin-bottom: 4px; }
+  code { background: #16222f; border: 1px solid #3a5a78; border-radius: 3px; padding: 1px 5px; }
+  td, th { border: 1px solid #3a5a78; padding: 4px 10px; text-align: left; font-size: 14px; vertical-align: top; }
+  table { border-collapse: collapse; margin: 8px 0; }
+  a { color: #66ccff; }
+  .note { background: #16222f; border-left: 3px solid #66ccff; padding: 6px 10px; margin: 8px 0; }
+</style>
+</head>
+<body>
+<h1>HF Weather module</h1>
+<p>Part of <a href="/manual.html">Ke5ucy's Allmap</a>. One of the weather modules - the <a href="/modules/weather/manual.html">weather guide</a> compares them all.</p>
+
+<h2>What it does</h2>
+<p>Receives the weather that is broadcast on HF (shortwave) and decodes it here, with no outside programs and no internet:</p>
+<table>
+  <tr><th>Mode</th><th>What you get</th><th>Who sends it</th></tr>
+  <tr><td><strong>Radiofax</strong> (WEFAX, HF fax)</td><td>Weather charts: surface analysis and forecasts, wind / wave, sea state, tropical, satellite pictures, ice - black and white, about 1810 pixels wide</td><td>U.S. Coast Guard for the National Weather Service: Pt. Reyes CA, Boston MA, New Orleans LA, Honolulu HI, Kodiak AK (and many stations worldwide)</td></tr>
+  <tr><td><strong>SITOR-B</strong></td><td>High seas text forecasts and warnings</td><td>U.S. Coast Guard: Boston, Pt. Reyes, Honolulu, Guam</td></tr>
+  <tr><td><strong>NAVTEX</strong></td><td>Coastal warnings, forecasts, navigation warnings (518 kHz English, 490 kHz local language)</td><td>Coast stations around the coasts (U.S. list below)</td></tr>
+  <tr><td><strong>RTTY</strong></td><td>Teletype weather text</td><td>e.g. Deutscher Wetterdienst (Germany)</td></tr>
+</table>
+<p>HF signals travel hundreds to thousands of miles by bouncing off the ionosphere, so these work far inland and far from any station - which frequency works depends on the time of day and the distance (see <a href="#propagation">Which frequency</a>).</p>
+
+<h2>What you need</h2>
+<h3>A radio - any of these</h3>
+<ul>
+  <li><strong>A transceiver or receiver with CAT</strong> (e.g. FT-991, FT-857, FT-817, QDX, IC-7300) set up in <a href="/modules/radioControl/manual.html">Radio Control</a> (serial or DigiRig radio), plus its <strong>receive audio into a sound card</strong>:
+    <ul>
+      <li>Radios with a built-in USB sound card (FT-991, IC-7300, QDX...): the USB cable is both the CAT port and the sound card - pick that sound card.</li>
+      <li>Radios without one (FT-857, FT-817...): the radio's data / accessory jack into an interface (DigiRig, SignaLink or similar) - pick the interface's sound card.</li>
+    </ul>
+    HF Weather tunes the radio to the dial frequency and USB through Radio Control. Untick <em>Tune the radio by CAT</em> to tune it yourself.</li>
+  <li><strong>A receiver with no CAT</strong>, audio into a sound card: set up as a sound-card radio in Radio Control; you tune it, in USB, to the dial frequency shown.</li>
+  <li><strong>An SDR</strong> (RTL-SDR in Radio Control): tuned and read directly - no sound card. Most RTL-SDR dongles reach HF only with <em>Direct sampling</em> (usually the <em>Q branch</em>); an SDR that tunes HF by itself: leave it off. A dongle behind an upconverter: direct sampling off, the converter's offset (e.g. 125 MHz) in <em>Upconverter</em>.</li>
+</ul>
+<h3>An antenna</h3>
+<ul>
+  <li>Radiofax / SITOR-B / RTTY (2 - 22 MHz): any HF antenna - a dipole, end-fed wire, vertical, or a long wire into a tuner. Outdoors and away from house noise matters more than the type.</li>
+  <li>NAVTEX (518 / 490 kHz): much lower than ham bands - a long wire (20 m or more), an active whip / loop, or a ham antenna with a tuner that will match it. Range is a few hundred miles from the coast station.</li>
+</ul>
+<h3>Radio settings (transceiver / receiver)</h3>
+<ul>
+  <li>Mode <strong>USB</strong> (CAT sets it); receive filter at least <strong>2.4 kHz</strong> wide (3 kHz is fine).</li>
+  <li><strong>Turn off</strong> noise reduction (DNR / NR), auto-notch, and any DSP "contour" - they damage the tones.</li>
+  <li>AGC on (fast or slow both work), RF gain up, preamp as needed. Attenuate if a strong station overloads.</li>
+  <li>Audio level: the green bar in the panel should move around a third to two thirds - if it is near zero, raise the radio's data / USB audio output level (menu item, e.g. "DATA OUT LEVEL" / "USB AUDIO OUT LEVEL") or the sound card's input level; if it is always full, lower it.</li>
+</ul>
+
+<h2>Using it</h2>
+<ol>
+  <li>Start the module in the Module Manager (and Radio Control, which owns the radios).</li>
+  <li>Tick <em>Receive</em>, pick the <em>Radio</em> (and for a transceiver the <em>Sound card</em> its audio comes in on).</li>
+  <li>Pick a <em>Mode</em>, then a <em>Station</em> - that sets the dial frequency. Or type a dial frequency.</li>
+  <li>The status line says what it is doing; the green bar is the audio level. Charts and text appear under <em>Received</em> and in the viewer.</li>
+</ol>
+<p>While <em>Receive</em> is on, the radio belongs to HF Weather - other modules can't use it (they show it as busy), and HF Weather says when another module has it. Untick Receive, or stop the module, to give it back. The radio list shows only radios connected in Radio Control right now.</p>
+<p><strong>Dial frequency vs. listed frequency.</strong> Stations list their <em>assigned</em> (center) frequency. In USB, Radiofax is received with the dial <strong>1.9 kHz below</strong> it and SITOR-B / NAVTEX <strong>1.7 kHz below</strong> (the stations' own instructions). Picking a station does this for you. The decoders find the tones by themselves (anywhere from 300 to 3000 Hz in the audio), so being a few hundred Hz off is fine.</p>
+
+<h2>Radiofax</h2>
+<p>A chart starts by itself on the station's <em>start tone</em> (a few seconds of 300 Hz), lines itself up on the <em>phasing</em> lines (which also straightens it), and ends on the <em>stop tone</em> (450 Hz) - then it is saved. A chart takes about 8 to 20 minutes at 120 lines a minute, depending on its length.</p>
+<ul>
+  <li><strong>Start chart now</strong>: tuned in late, after the start tone? This starts a chart right away (not lined up - the picture may be shifted sideways; the next chart will be right). While a chart is coming in, the button becomes <strong>Stop chart</strong> (ends and saves it).</li>
+  <li><strong>Full size</strong> (or click the small picture): a window with the chart at full size growing line by line. <em>Follow</em> keeps the newest line in view, <em>Fit width</em> shrinks it to the window. When the chart ends the window links to the saved chart and waits for the next.</li>
+  <li><strong>Schedule</strong>: the station's whole broadcast schedule in a window - every chart's start time (UTC), its lines-per-minute / IOC, valid time and map area, the gaps when nothing is sent. <span style="color:#6effb0;">Green</span> = probably being sent now, <span style="color:#ffcc33;">yellow</span> = starts within 15 minutes, blue lines = the next one. It updates every 30 seconds; another station can be picked there.</li>
+  <li><strong>Slant (ppm)</strong>: charts are straightened automatically from the phasing lines. If a chart from a sound card still leans, change this in steps of about 50 until the next one is straight.</li>
+  <li><strong>LPM / IOC</strong>: lines per minute / index of cooperation. All U.S. Coast Guard charts are 120 / 576 (the schedule lists the exceptions).</li>
+</ul>
+<p>A chart received on a schedule station's frequency gets its name, valid time and map area from the schedule (matched by its start time, within 4 minutes) - hover it in <em>Received</em> to see the area outlined on the map. The schedules ship with the module and are refreshed from NWS once a week while online (<code>tgftp.nws.noaa.gov/fax/</code>).</p>
+<div class="note">Charts are sent on a fixed schedule, not all the time - between charts there is only the carrier or silence. Open <em>Schedule</em> to see when the next one is.</div>
+
+<h3>U.S. radiofax stations</h3>
+<table>
+  <tr><th>Station</th><th>Assigned frequencies, kHz (hours UTC when not all day)</th></tr>
+  <tr><td>NMC Pt. Reyes, California</td><td>4346 (0140-1608), 8682, 12786, 17151.2, 22527 (1840-2356)</td></tr>
+  <tr><td>NMF Boston, Massachusetts</td><td>4235 (0230-1039), 6340.5, 9110, 12750 (1400-2239)</td></tr>
+  <tr><td>NMG New Orleans, Louisiana</td><td>4317.9, 8503.9, 12789.9, 17146.4 (1200-2045)</td></tr>
+  <tr><td>KVM70 Honolulu, Hawaii</td><td>9982.5 (0519-1556), 11090, 16135 (1719-0356)</td></tr>
+  <tr><td>NOJ Kodiak, Alaska</td><td>2054, 4298, 8459, 12412.5</td></tr>
+</table>
+<p>From the NWS schedule files the module carries; the <em>Station</em> list always has the current ones.</p>
+
+<h2>SITOR-B and NAVTEX</h2>
+<p>100 baud FSK, 170 Hz shift; every character is sent twice and the decoder uses whichever copy arrived good. Characters neither copy got show as <code>_</code>. The status line says <em>in sync</em> once it has locked on.</p>
+<h3>U.S. Coast Guard SITOR-B high seas broadcasts</h3>
+<table>
+  <tr><th>Station</th><th>kHz (assigned)</th><th>Times UTC</th></tr>
+  <tr><td>NMF Boston</td><td>6314, 8416.5, 12579</td><td>0140</td></tr>
+  <tr><td>NMF Boston</td><td>8416.5, 12579, 16806.5</td><td>1630</td></tr>
+  <tr><td>NMC Pt. Reyes</td><td>8416.5, 16806.5</td><td>0015, 1730</td></tr>
+  <tr><td>NMO Honolulu</td><td>8416.5, 12579, 22376</td><td>0130, 2030</td></tr>
+  <tr><td>NMO Honolulu</td><td>8416.5, 12579</td><td>0730, 1330</td></tr>
+  <tr><td>NRV Guam</td><td>12579, 16806.5, 22376</td><td>0230, 0500, 0900, 1500, 1900, 2315</td></tr>
+</table>
+<p>SITOR-B text is saved as one message after 60 seconds with no characters, titled with the station that broadcasts at that time on that frequency.</p>
+<h3>NAVTEX</h3>
+<p>518 kHz (international, English) and 490 kHz (local language). Each station transmits in its own 10-minute slots every 4 hours. U.S. stations (letter, place, first slot of each 4-hour cycle, UTC): A Miami 0000, C San Francisco 0020, E Charleston 0040, F Boston 0050, G New Orleans 0100, J Kodiak 0130, N Portsmouth 0210, O Honolulu 0220, Q Cambria 0240, R San Juan 0250, V Marianas 0330, W Astoria 0340, X Kodiak 0350 - then every 4 hours after.</p>
+<p>Messages are saved one each, from <code>ZCZC</code> to <code>NNNN</code>, named from their header: station letter, subject, number. Subjects: A navigational warning, B meteorological warning, C ice report, D search and rescue / piracy, E meteorological forecast, F pilot service, G AIS, H LORAN, J satellite navigation, K other navaids, L navigational warning (additional), V-Y special, Z no messages.</p>
+
+<h2>RTTY</h2>
+<p>Pick the station's baud rate and shift (e.g. Deutscher Wetterdienst: 50 baud, 450 Hz shift); <em>Rev</em> swaps the two tones if the text comes out as garbage. Text is saved as a message after 60 seconds with no characters.</p>
+
+<h2 id="propagation">Which frequency</h2>
+<ul>
+  <li>Daytime: the higher frequencies (12 - 22 MHz) reach far; the lower ones fade out over long distances.</li>
+  <li>Night: the lower ones (2 - 9 MHz) work; the higher ones go quiet.</li>
+  <li>Around dawn and dusk the middle ones (6 - 12 MHz) are usually best.</li>
+  <li>Close to a station (a few hundred miles) the lowest frequency it uses usually works best; far away, a higher one.</li>
+  <li>If one frequency is noise, try the next - the station sends the same chart on all of them at once.</li>
+</ul>
+
+<h2>Received charts and text</h2>
+<p><em>Received</em> lists the newest five charts and messages; <em>All charts and text...</em> opens the viewer: charts (full size, download, delete) and text messages, with a filter. Everything is kept 14 days.</p>
+
+<h2>Troubleshooting</h2>
+<table>
+  <tr><th>What you see</th><th>What to do</th></tr>
+  <tr><td>Green bar near zero</td><td>No audio reaching the decoder: wrong sound card picked, radio's data / USB audio output level too low, or the radio is on the wrong mode / frequency.</td></tr>
+  <tr><td>"looking for a signal" never changes to "in sync" (SITOR-B / NAVTEX)</td><td>Nothing is being sent right now (check the times), the band is closed (try another frequency), or the signal is too weak. Turn off noise reduction and notch.</td></tr>
+  <tr><td>Chart is all noise / grey</td><td>Signal too weak or the band is closed - try another of the station's frequencies.</td></tr>
+  <tr><td>Chart leans</td><td>Change <em>Slant</em> in steps of 50 until the next chart is straight.</td></tr>
+  <tr><td>Chart shifted sideways / split</td><td>It was started with <em>Start chart now</em> (no phasing) - the next one with a start tone lines itself up.</td></tr>
+  <tr><td>Chart is a negative / garbled</td><td>Radio in LSB instead of USB.</td></tr>
+  <tr><td>"is in use by another module"</td><td>Another module has that radio (e.g. FT8, APRS) - stop it there or pick another radio.</td></tr>
+  <tr><td>"Waiting for Radio Control to open ..."</td><td>Normal for a few seconds after Allmap starts.</td></tr>
+  <tr><td>"has no CAT frequency control"</td><td>The radio's CAT profile in Radio Control has no frequency command - untick <em>Tune the radio by CAT</em> and tune it yourself.</td></tr>
+  <tr><td>"Sound card: ..." error</td><td>The sound card is unplugged or used by another program - pick it again, or replug it.</td></tr>
+</table>
+
+<h2>How it works (technical)</h2>
+<p>Audio (from the sound card at 48 kHz, or taken out of the SDR's IQ as upper sideband) is brought to 12 kHz. Radiofax: FM discriminator 1500 Hz black - 2300 Hz white, start / stop tones by Goertzel filters, line phase and clock slant from the phasing lines. FSK modes: the two tones are found from the spectrum, then a two-tone demodulator and bit clock; SITOR-B uses CCIR 476 (7-bit, 4 marks) with time diversity; RTTY uses ITA2 (Baudot). All written here.</p>
+
+<h2>For other modules (API)</h2>
+<table>
+  <tr><th>Route</th><th>Returns</th></tr>
+  <tr><td><code>GET /api/modules/hfWeather/status</code></td><td>Receiver state, mode, frequency, level, fax progress, live text</td></tr>
+  <tr><td><code>GET /api/modules/hfWeather/products</code></td><td>Received charts and text messages, newest first (<code>?since=</code> ms)</td></tr>
+  <tr><td><code>GET /api/modules/hfWeather/images/&lt;id&gt;.png</code></td><td>A chart (also <code>/thumb.png</code>)</td></tr>
+  <tr><td><code>GET /api/modules/hfWeather/bulletins/&lt;id&gt;</code></td><td>A text message with its full text</td></tr>
+  <tr><td><code>GET /api/modules/hfWeather/fax/schedules</code></td><td>The parsed radiofax schedules</td></tr>
+  <tr><td><code>GET /api/modules/hfWeather/stations</code></td><td>SITOR-B and NAVTEX stations</td></tr>
+  <tr><td><code>GET /api/modules/hfWeather/fax/live.json</code>, <code>live.png</code>, <code>live.bin</code></td><td>The chart coming in</td></tr>
+</table>
+<p>Saved in <code>modules/hfWeather/data/</code>: <code>settings.json</code>, <code>products.json</code> + <code>images/</code>, <code>schedules/</code>. (Moved here from the Weather module the first time this module ran.)</p>
+</body>
+</html>

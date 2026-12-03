@@ -176,6 +176,24 @@ const PN = Uint8Array.from([
 ]);
 
 const rsCcsds = makeRs(0x187, 112, 11, 32, 0);
+// CCSDS defines its Reed-Solomon code in the dual basis (Berlekamp): bytes are
+// turned into the ordinary representation for the decoder and back. Not every
+// satellite / decoder does this, so both are tried and the one that works is kept.
+const TAL = [0x8d, 0xef, 0xec, 0x86, 0xfa, 0x99, 0xaf, 0x7b];
+const TO_DUAL = new Uint8Array(256), FROM_DUAL = new Uint8Array(256);
+for (let i = 0; i < 256; i++) {
+  let v = 0;
+  for (let j = 0; j < 8; j++) for (let k = 0; k < 8; k++) if (i & (1 << k)) v ^= TAL[7 - k] & (1 << j);
+  TO_DUAL[i] = v; FROM_DUAL[v] = i;
+}
+// one interleaved block, in place; returns errors fixed or -1
+function rsBlock(blk, dual) {
+  if (!dual) return rsCcsds.decode(blk);
+  for (let i = 0; i < blk.length; i++) blk[i] = FROM_DUAL[blk[i]];
+  const n = rsCcsds.decode(blk);
+  for (let i = 0; i < blk.length; i++) blk[i] = TO_DUAL[blk[i]];
+  return n;
+}
 
 // the 8 phase / I-Q ambiguities of QPSK, applied to one (I, Q) pair
 function fixPair(i, q, v) {
@@ -231,7 +249,7 @@ class LrptFramer {
     this.onFrame = onFrame;
     this.buf = new Int8Array(0);
     this.variant = -1; this.pos = 0;
-    this.frames = 0; this.bad = 0; this.rsFixed = 0;
+    this.frames = 0; this.bad = 0; this.rsFixed = 0; this.dual = null;
   }
   push(sym) {
     const b = new Int8Array(this.buf.length + sym.length);
@@ -287,18 +305,28 @@ class LrptFramer {
       if (this.pos > SOFT_FRAME * 4) { this.buf = this.buf.slice(this.pos); this.pos = 0; }
     }
   }
+  rsFrame(data, dual) {
+    const out = new Uint8Array(892);
+    const blk = new Uint8Array(255);
+    let fixed = 0;
+    for (let j = 0; j < 4; j++) {
+      for (let i = 0; i < 255; i++) blk[i] = data[4 + i * 4 + j];
+      const n = rsBlock(blk, dual);
+      if (n < 0) return null;
+      fixed += n;
+      for (let i = 0; i < 223; i++) out[i * 4 + j] = blk[i];
+    }
+    this.rsFixed += fixed;
+    return out;
+  }
   frame(data, syncErrors) {
     if (syncErrors > 8) return false;
     for (let j = 0; j < FRAME_BYTES - 4; j++) data[4 + j] ^= PN[j % 255];
-    const out = new Uint8Array(892);
-    const blk = new Uint8Array(255);
-    for (let j = 0; j < 4; j++) {
-      for (let i = 0; i < 255; i++) blk[i] = data[4 + i * 4 + j];
-      const n = rsCcsds.decode(blk);
-      if (n < 0) return false;
-      this.rsFixed += n;
-      for (let i = 0; i < 223; i++) out[i * 4 + j] = blk[i];
-    }
+    // the basis that worked last time first, then the other
+    const order = this.dual === true ? [true, false] : [false, true];
+    let out = null;
+    for (const dual of order) { out = this.rsFrame(data, dual); if (out) { this.dual = dual; break; } }
+    if (!out) return false;
     this.frames++;
     this.onFrame(out);
     return true;
@@ -510,6 +538,7 @@ class MsuMrImage {
 }
 
 module.exports = {
+  TO_DUAL, FROM_DUAL, rsBlock,
   QpskDemod, LrptFramer, PacketParser, MsuMrImage, viterbi, rrcTaps, fixPair, PN, rsCcsds, PARITY, POLY_A, POLY_B, SYNC,
   AC_CODES, DC_LEN, QTAB, ZIGZAG, qtable, idct, FRAME_BYTES, WIDTH, MCU_PER_PACKET
 };

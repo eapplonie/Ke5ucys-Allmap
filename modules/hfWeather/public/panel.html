@@ -1,0 +1,87 @@
+<style>
+  #allmapTip { position: fixed; z-index: 10000; max-width: 260px; padding: 5px 8px; background: var(--panel, #16222f); color: var(--text, #cde); border: 1px solid var(--accent, #4ab3ff); border-radius: 3px; font: 11px/1.35 system-ui, sans-serif; pointer-events: none; box-shadow: 0 2px 8px rgba(0,0,0,0.5); display: none; }
+  #hfWeatherPanel .hfwLbl { font-size: 11px; color: var(--dim); margin-bottom: 3px; }
+  #hfWeatherPanel select, #hfWeatherPanel input[type="text"], #hfWeatherPanel input[type="number"] { width: 100%; font-size: 11px; margin-bottom: 6px; }
+  #hfWeatherPanel .hfwRow2 { display: flex; gap: 6px; }
+  #hfWeatherPanel .hfwRow2 > div { flex: 1 1 0; min-width: 0; }
+  #hfWeatherPanel .hfwBtn { background: #16222f; color: #cde; border: 1px solid var(--border); border-radius: 3px; font-size: 11px; padding: 3px 8px; cursor: pointer; }
+  #hfWeatherPanel .hfwBtn:hover { background: #1f2f3f; }
+  #hfWeatherPanel .hfwStatus { font-size: 11px; margin: 2px 0 6px; min-height: 14px; }
+  #hfWeatherPanel .hfwStatus.bad { color: #ff9a9a; }
+  #hfWeatherPanel .hfwStatus.wait { color: #ffcc33; }
+  #hfWeatherPanel .hfwStatus.ok { color: #6effb0; }
+  #hfWeatherPanel .hfwMeter { height: 4px; background: #16222f; border-radius: 2px; margin-bottom: 6px; overflow: hidden; }
+  #hfWeatherPanel .hfwMeter > div { height: 100%; width: 0; background: #6effb0; }
+  #hfWeatherPanel .hfwText { font-family: Consolas, monospace; font-size: 10px; background: #0d1620; border: 1px solid var(--border); border-radius: 3px; padding: 4px; height: 110px; overflow-y: auto; white-space: pre-wrap; word-break: break-word; margin: 0 0 6px; color: #cde; }
+  #hfWeatherPanel .hfwLive { width: 100%; image-rendering: pixelated; border: 1px solid var(--border); margin-bottom: 6px; display: none; cursor: zoom-in; }
+  #hfWeatherPanel .hfwItem { display: flex; gap: 6px; align-items: center; padding: 3px; border: 1px solid var(--border); border-radius: 3px; margin-bottom: 3px; cursor: pointer; font-size: 11px; }
+  #hfWeatherPanel .hfwItem:hover { background: #1f2f3f; }
+  #hfWeatherPanel .hfwItem img { width: 48px; height: 36px; object-fit: cover; background: #fff; flex: 0 0 auto; }
+  #hfWeatherPanel .hfwSub { color: var(--dim); font-size: 10px; }
+  #hfWeatherPanel .hfwNone { color: var(--dim); font-size: 11px; margin-bottom: 4px; }
+</style>
+
+<div id="hfWeatherPanel" class="floatPanel" style="top: 8px; right: 2356px; width: 280px;">
+  <h2 id="hfWeatherPanelHeader">HF Weather <span class="collapseArrow">&#9660;</span></h2>
+  <div class="floatPanelBody">
+    <label title="Receive and decode HF weather broadcasts with the radio picked below. While on, that radio belongs to HF Weather - other modules can't use it."><span>Receive</span><input type="checkbox" id="hfwOn"></label>
+    <div class="hfwLbl" title="A radio from Radio Control. SDR: tuned and read directly. Radio with CAT: tuned through Radio Control, audio from the sound card below. Radio without CAT (sound card only): you tune it, audio from the sound card. A radio another module is using shows as busy.">Radio</div>
+    <select id="hfwRadio"></select>
+    <div id="hfwAudioRow" style="display:none;">
+      <div class="hfwLbl" title="The sound card the radio's receive audio comes in on (the radio in USB, upper sideband)">Sound card (radio audio in)</div>
+      <select id="hfwAudio"></select>
+      <label id="hfwCatRow" title="Tune the radio to the dial frequency (and USB) through Radio Control's CAT when receiving starts or the frequency changes. Off: you tune the radio yourself."><span>Tune the radio by CAT</span><input type="checkbox" id="hfwCat"></label>
+    </div>
+    <div class="hfwLbl" title="Radiofax: weather charts. SITOR-B: Coast Guard high seas text forecasts. NAVTEX: coastal warnings and forecasts on 518 / 490 kHz. RTTY: teletype text (e.g. Deutscher Wetterdienst).">Mode</div>
+    <select id="hfwMode">
+      <option value="wefax">Radiofax (charts)</option>
+      <option value="sitor">SITOR-B (high seas text)</option>
+      <option value="navtex">NAVTEX (coastal text)</option>
+      <option value="rtty">RTTY (teletype text)</option>
+    </select>
+    <div class="hfwLbl" title="A station and frequency from the broadcast schedules - sets the dial frequency below. Radiofax charts from a schedule station get their names and map areas from its schedule.">Station</div>
+    <select id="hfwPreset"></select>
+    <div class="hfwLbl" title="USB dial frequency in kHz. Radiofax: 1.9 kHz below the station's listed (assigned) frequency. SITOR-B and NAVTEX: 1.7 kHz below. The tones are found automatically, so being a little off is fine.">Dial frequency (kHz, USB)</div>
+    <input type="text" id="hfwDial">
+    <div id="hfwSdrRow" style="display:none;" class="hfwRow2">
+      <div>
+        <div class="hfwLbl" title="For an SDR that reaches HF (below 24 MHz) only through direct sampling - most use the Q branch. Off: for an SDR behind an upconverter, or one that tunes HF itself.">Direct sampling</div>
+        <select id="hfwDirect"><option value="0">Off</option><option value="2">Q branch</option><option value="1">I branch</option></select>
+      </div>
+      <div>
+        <div class="hfwLbl" title="If the SDR is behind an upconverter, its offset in MHz (e.g. 125). 0 = none.">Upconverter (MHz)</div>
+        <input type="number" id="hfwConv" step="any">
+      </div>
+    </div>
+    <div id="hfwFaxRow" style="display:none;">
+      <div class="hfwRow2">
+        <div>
+          <div class="hfwLbl" title="Corrects a slanted chart: the difference between the sound card's clock and the station's, in parts per million. Charts are straightened automatically from the phasing signal; this is added on top - if a chart still leans, change it (steps of about 50) until the next one comes out straight.">Slant (ppm)</div>
+          <input type="number" id="hfwSlant" step="1">
+        </div>
+        <div>
+          <div class="hfwLbl" title="Lines per minute / index of cooperation. All U.S. Coast Guard charts are 120 / 576.">LPM / IOC</div>
+          <select id="hfwFmt"><option value="120/576">120 / 576</option><option value="60/576">60 / 576</option><option value="90/576">90 / 576</option><option value="240/576">240 / 576</option><option value="120/288">120 / 288</option></select>
+        </div>
+      </div>
+      <div style="display:flex; gap:6px; margin-bottom:6px;">
+        <button id="hfwFaxStart" class="hfwBtn" title="Start a chart now - for tuning in after its start tone. Charts with a start tone begin by themselves.">Start chart now</button>
+        <button id="hfwFaxStop" class="hfwBtn" style="display:none;" title="End the chart being received and save it">Stop chart</button>
+        <button id="hfwFaxWatch" class="hfwBtn" style="display:none;" title="Watch the chart coming in at full size, in its own window">Full size</button>
+        <button id="hfwFaxSched" class="hfwBtn" title="The station's whole broadcast schedule in a new window: every chart's start time (UTC), its valid time and map area, the quiet gaps, and which chart is next">Schedule</button>
+      </div>
+    </div>
+    <div id="hfwRttyRow" style="display:none;" class="hfwRow2">
+      <div><div class="hfwLbl" title="Speed of the teletype signal">Baud</div><select id="hfwRttyBaud"><option>45.45</option><option>50</option><option>75</option><option>100</option></select></div>
+      <div><div class="hfwLbl" title="Distance between the two tones, Hz">Shift</div><select id="hfwRttyShift"><option>85</option><option>170</option><option>425</option><option>450</option><option>850</option></select></div>
+      <div><label title="Swap the two tones (some stations send them the other way round)" style="margin-top:14px;"><span>Rev</span><input type="checkbox" id="hfwRttyRev"></label></div>
+    </div>
+    <div id="hfwStatus" class="hfwStatus"></div>
+    <div class="hfwMeter" title="Audio level going into the decoder"><div id="hfwMeter"></div></div>
+    <img id="hfwFaxLive" class="hfwLive" alt="" title="The chart coming in - click to watch it at full size">
+    <pre id="hfwText" class="hfwText" style="display:none;"></pre>
+    <div class="hfwLbl" title="The newest charts and text messages received here. Hover a chart to see its area on the map (schedule charts only); click one to open it.">Received</div>
+    <div id="hfwRecent"></div>
+    <button id="hfwViewer" class="hfwBtn" style="width:100%; margin-bottom:6px;" title="All received charts and text messages, in a new tab">All charts and text...</button>
+  </div>
+</div>

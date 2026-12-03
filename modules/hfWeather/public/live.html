@@ -27,7 +27,7 @@
 <div id="wrap"><canvas id="cv" width="1810" height="10"></canvas></div>
 <script>
 (function () {
-  var API = '/api/modules/weather';
+  var API = '/api/modules/hfWeather';
   var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
   var chart = null, width = 0, have = 0, pixels = null, busy = false;
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -54,13 +54,13 @@
     if (busy) return;
     busy = true;
     fetch(API + '/fax/live.json').then(function (r) { return r.json(); }).then(function (s) {
-      if (!s.on) { setState('Radiofax is not on (Weather panel: HF, mode Radiofax)', true); return; }
+      if (!s.on) { setState('Radiofax is not on (HF Weather panel: Receive on, mode Radiofax)', true); return; }
       var receiving = s.state === 'picture' && s.started && s.width;
       if (s.state === 'phasing') setState('Start tone heard - lining up (phasing)', false);
       else if (!receiving) setState('Waiting for a chart (its start tone) on ' + (s.dialHz / 1000).toFixed(1) + ' kHz', true);
       if (chart && (!receiving || s.started !== chart)) {
         // the chart we were showing has ended
-        if (s.last && s.last.started === chart) document.getElementById('done').innerHTML = 'Done - saved as <a href="/modules/weather/viewer.html#img=' + esc(s.last.id) + '" target="_blank">' + esc(s.last.title) + '</a>';
+        if (s.last && s.last.started === chart) document.getElementById('done').innerHTML = 'Done - saved as <a href="/modules/hfWeather/viewer.html#img=' + esc(s.last.id) + '" target="_blank">' + esc(s.last.title) + '</a>';
         else document.getElementById('done').textContent = 'That chart ended';
         chart = null;
       }

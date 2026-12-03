@@ -1,0 +1,11 @@
+{
+  "id": "goes",
+  "name": "GOES Satellite",
+  "entry": "server.js",
+  "publicDir": "public",
+  "routePrefix": "/api/modules/goes",
+  "panelUrl": "/modules/goes/panel.html",
+  "scriptUrl": "/modules/goes/panel.js",
+  "resizable": false,
+  "manualUrl": "/modules/goes/manual.html"
+}

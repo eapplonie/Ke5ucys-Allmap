@@ -1,0 +1,11 @@
+{
+  "id": "fisb",
+  "name": "FIS-B Weather",
+  "entry": "server.js",
+  "publicDir": "public",
+  "routePrefix": "/api/modules/fisb",
+  "panelUrl": "/modules/fisb/panel.html",
+  "scriptUrl": "/modules/fisb/panel.js",
+  "resizable": false,
+  "manualUrl": "/modules/fisb/manual.html"
+}

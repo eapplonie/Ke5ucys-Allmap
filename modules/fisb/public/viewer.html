@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FIS-B Weather - reports</title>
+<style>
+  :root { --bg: #0f1923; --panel: #16222f; --border: #2a3d52; --text: #cde; --dim: #8fa8bd; --accent: #4ab3ff; color-scheme: dark; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 13px system-ui, sans-serif; display: flex; height: 100vh; }
+  #list { width: 360px; flex: 0 0 auto; overflow-y: auto; border-right: 1px solid var(--border); padding: 8px; box-sizing: border-box; }
+  #view { flex: 1 1 auto; overflow: auto; padding: 12px; box-sizing: border-box; }
+  h1 { font-size: 15px; margin: 0 0 8px; color: var(--accent); }
+  .item { padding: 5px; border: 1px solid var(--border); border-radius: 3px; margin-bottom: 4px; cursor: pointer; }
+  .item:hover, .item.sel { background: #1f2f3f; }
+  .sub { color: var(--dim); font-size: 11px; }
+  pre { white-space: pre-wrap; font: 12px Consolas, monospace; background: #0d1620; border: 1px solid var(--border); padding: 10px; border-radius: 3px; }
+  select, input[type=search] { background: var(--panel); color: var(--text); border: 1px solid var(--border); padding: 4px; width: 100%; box-sizing: border-box; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<div id="list">
+  <h1>FIS-B reports</h1>
+  <select id="type" title="Report type"></select>
+  <input type="search" id="filter" placeholder="Filter: airport, text...">
+  <div id="items"></div>
+</div>
+<div id="view"><div class="sub">Pick a report on the left. Types: METAR / SPECI (airport observations), TAF (airport forecasts), PIREP (pilot reports), WINDS (winds and temperatures aloft), AIRMET / SIGMET / CWA (hazards), NOTAM, and others as received.</div></div>
+<script>
+(function () {
+  var API = '/api/modules/fisb';
+  var reports = [], sel = null;
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function load() {
+    var t = document.getElementById('type').value;
+    return fetch(API + '/types').then(function (r) { return r.json(); }).then(function (types) {
+      var s = document.getElementById('type'), cur = s.value;
+      s.innerHTML = '<option value="">All types</option>' + Object.keys(types).sort().map(function (k) { return '<option value="' + esc(k) + '">' + esc(k) + ' (' + types[k] + ')</option>'; }).join('');
+      s.value = cur;
+      return fetch(API + '/reports' + (t ? '?type=' + encodeURIComponent(t) : '')).then(function (r) { return r.json(); });
+    }).then(function (d) { reports = d; list(); });
+  }
+  function list() {
+    var q = document.getElementById('filter').value.toLowerCase();
+    var box = document.getElementById('items');
+    var rs = reports.filter(function (x) { return !q || JSON.stringify(x).toLowerCase().indexOf(q) >= 0; });
+    if (!rs.length) { box.innerHTML = '<div class="sub">Nothing yet.</div>'; return; }
+    box.innerHTML = rs.map(function (r, i) {
+      var key = r.type + ' ' + r.location + ' ' + r.time;
+      return '<div class="item' + (sel === key ? ' sel' : '') + '" data-i="' + i + '"><div>' + esc(r.type + ' ' + r.location) + (r.category ? ' - ' + r.category : '') + '</div><div class="sub">' + esc((r.name ? r.name + ' - ' : '') + r.time) + '</div></div>';
+    }).join('');
+    Array.prototype.forEach.call(box.querySelectorAll('.item'), function (el) {
+      el.addEventListener('click', function () {
+        var r = rs[+el.getAttribute('data-i')];
+        sel = r.type + ' ' + r.location + ' ' + r.time;
+        document.getElementById('view').innerHTML = '<div><b>' + esc(r.type + ' ' + r.location) + '</b> <span class="sub">' + esc(r.name || '') + ' - received ' + new Date(r.received).toISOString().slice(0, 16).replace('T', ' ') + 'Z</span></div><pre>' + esc(r.type + ' ' + r.location + ' ' + r.time + '\n' + r.text) + '</pre>';
+        list();
+      });
+    });
+  }
+  document.getElementById('type').onchange = load;
+  document.getElementById('filter').oninput = list;
+  load();
+  setInterval(load, 15000);
+})();
+</script>
+</body>
+</html>

@@ -32,8 +32,11 @@ function open(opts, hooks) {
     if (typeof opts.gainTenthsDb === 'number' && opts.gainTenthsDb > 0) { sock.write(cmd(0x03, 1)); sock.write(cmd(0x04, opts.gainTenthsDb)); }
     if (opts.agc !== undefined) sock.write(cmd(0x08, opts.agc ? 1 : 0));
   });
+  let carry = null;   // an odd byte left over: samples are I,Q byte pairs and TCP can split them
   sock.on('data', (chunk) => {
     if (header < 12) { const n = Math.min(12 - header, chunk.length); header += n; chunk = chunk.subarray(n); }
+    if (carry) { chunk = Buffer.concat([carry, chunk]); carry = null; }
+    if (chunk.length & 1) { carry = Buffer.from(chunk.subarray(chunk.length - 1)); chunk = chunk.subarray(0, chunk.length - 1); }
     if (!chunk.length) return;
     lastData = Date.now();
     if (!flowing) { flowing = true; if (hooks.onFlowing) hooks.onFlowing(); }

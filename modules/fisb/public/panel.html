@@ -1,0 +1,27 @@
+<style>
+  #allmapTip { position: fixed; z-index: 10000; max-width: 260px; padding: 5px 8px; background: var(--panel, #16222f); color: var(--text, #cde); border: 1px solid var(--accent, #4ab3ff); border-radius: 3px; font: 11px/1.35 system-ui, sans-serif; pointer-events: none; box-shadow: 0 2px 8px rgba(0,0,0,0.5); display: none; }
+  #fisbPanel .fisbLbl { font-size: 11px; color: var(--dim); margin-bottom: 3px; }
+  #fisbPanel select { width: 100%; font-size: 11px; margin-bottom: 6px; }
+  #fisbPanel .fisbBtn { background: #16222f; color: #cde; border: 1px solid var(--border); border-radius: 3px; font-size: 11px; padding: 3px 8px; cursor: pointer; }
+  #fisbPanel .fisbBtn:hover { background: #1f2f3f; }
+  #fisbPanel .fisbStatus { font-size: 11px; margin: 2px 0 6px; min-height: 14px; }
+  #fisbPanel .fisbStatus.bad { color: #ff9a9a; }
+  #fisbPanel .fisbStatus.wait { color: #ffcc33; }
+  #fisbPanel .fisbStatus.ok { color: #6effb0; }
+</style>
+
+<div id="fisbPanel" class="floatPanel" style="top: 8px; right: 2644px; width: 280px;">
+  <h2 id="fisbPanelHeader">FIS-B Weather <span class="collapseArrow">&#9660;</span></h2>
+  <div class="floatPanelBody">
+    <label title="Receive FIS-B (978 MHz) with the SDR picked below. While on, that radio belongs to FIS-B Weather - ADS-B can't use it for 978 at the same time."><span>Receive</span><input type="checkbox" id="fisbOn"></label>
+    <div class="fisbLbl" title="An SDR from Radio Control with an antenna for 978 MHz. FIS-B is about 1 MHz wide - a receiver's or transceiver's audio is far too narrow for it, so it needs an SDR.">Radio (SDR)</div>
+    <select id="fisbRadio"></select>
+    <div id="fisbStatus" class="fisbStatus"></div>
+    <label title="Regional NEXRAD radar (the detailed one, about 250 miles around the ground station) on the map"><span>Radar - regional</span><input type="checkbox" id="fisbRadar"></label>
+    <label title="Whole-U.S. NEXRAD radar (coarser) on the map, under the regional one"><span>Radar - whole U.S.</span><input type="checkbox" id="fisbConus"></label>
+    <label title="Airports with a METAR as dots colored by flight category: green VFR, blue MVFR, red IFR, magenta LIFR. Click one for its METAR and TAF."><span>METARs (flight category)</span><input type="checkbox" id="fisbMetars"></label>
+    <label title="The airport's identifier next to each METAR dot"><span>METAR labels</span><input type="checkbox" id="fisbLabels"></label>
+    <label title="The FIS-B ground stations being heard, as white dots - every frame carries its station's position"><span>Ground stations</span><input type="checkbox" id="fisbTowers"></label>
+    <button id="fisbViewer" class="fisbBtn" style="width:100%; margin:4px 0 6px;" title="Every FIS-B text report received (METAR, TAF, PIREP, winds aloft, AIRMET, SIGMET, NOTAM...), in a new tab, with a type list and a filter">All reports...</button>
+  </div>
+</div>
