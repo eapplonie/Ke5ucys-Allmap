@@ -75,10 +75,14 @@
   function fmtFreq(k) { return k >= 30000 ? (k / 1000).toFixed(3) + ' MHz' : k + ' kHz'; }
   function load() { return api('GET', '/settings').then(function (s) { settings = s; render(); }); }
   // the grid box shows the GPS grid square (read-only) while "Grid square from GPS" is on and the GPS has a position
-  var gpsGrid = null;
+  var gpsGrid = null, gpsState = '';
+  var GPS_SAYS = { off: 'GPS module is off - start it in the Module Manager', nofix: 'The GPS has no position yet' };
   function showGrid() {
     if (!settings) return;
     var g = $('wlGrid'), fromGps = settings.useGps && gpsGrid;
+    var gn = $('wlGpsNote'), say = settings.useGps && GPS_SAYS[gpsState];
+    gn.style.display = say ? '' : 'none';
+    if (say) gn.textContent = say + (settings.grid ? ' - using the grid square below until then' : ' - type your grid square below until then');
     g.disabled = !!fromGps;
     if (fromGps) { g.value = gpsGrid.grid; g.title = 'From the ' + gpsGrid.from + ' - untick Grid square from GPS to type your own'; }
     else {
@@ -126,7 +130,17 @@
   fillFindWays();
   function findGateways() {
     api('GET', '/gateway-list?way=' + $('wlFindWay').value + '&band=' + $('wlFindBand').value + '&limit=60').then(function (d) {
-      $('wlFindFrom').textContent = (d.from ? '(from ' + d.from + ')' : '(no location - set the GPS or a grid square; not sorted by distance)') + ' - list of ' + d.listDate + (d.outdated ? ' (over a year old)' : '');
+      var gpsSays = GPS_SAYS[d.gps];
+      $('wlFindFrom').textContent = (d.from ? '(from ' + d.from + (gpsSays ? ' - ' + gpsSays : '') + ')' : '') + ' - list of ' + d.listDate + (d.outdated ? ' (over a year old)' : '');
+      if (d.needLocation) {
+        // without a location the nearest can't be found: say why, and ask for the grid square right here
+        $('wlFindTable').innerHTML = '<tr><td style="padding:4px 0;">No gateways listed: there is no location to find the nearest from' + (gpsSays ? ' - <b style="color:#ffb347;">' + esc(gpsSays) + '</b>' : '') + ', and no grid square is set. ' + (gpsSays ? 'Start the GPS, or type' : 'Type') + ' your grid square (4 or 6 characters):<div style="display:flex; gap:6px; margin-top:6px;"><input type="text" id="wlFindGrid" style="width:120px;" placeholder="e.g. EM12ab"><button id="wlFindGridGo" class="wlBtn go">Find</button></div></td></tr>';
+        var go = function () { var v = $('wlFindGrid').value.trim(); if (!v) return; put({ grid: v }).then(findGateways); };
+        $('wlFindGridGo').addEventListener('click', go);
+        $('wlFindGrid').addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
+        $('wlFindGrid').focus();
+        return;
+      }
       var rows = d.gateways.map(function (g, i) {
         var f = g.dialKHz >= 30000 ? (g.dialKHz / 1000).toFixed(3) + ' MHz' : g.dialKHz.toFixed(1) + ' kHz';
         return '<tr style="border-bottom:1px solid var(--border,#2a3d52);"><td style="padding:3px;"><b>' + esc(g.call) + '</b><br><span class="wlSub">' + esc(g.grid) + '</span></td>' +
@@ -203,6 +217,7 @@
       else if (st.result && st.result.error) note('Last connection: ' + st.result.error, true);
       else if (st.result) note('Last connection: ' + st.result.sent + ' sent, ' + st.result.received + ' received');
       gpsGrid = st.grid && /^GPS/.test(st.gridFrom || '') ? { grid: st.grid, from: st.gridFrom } : null;
+      gpsState = st.gps || '';
       showGrid();
       var ga = st.gwList || {};
       $('wlGwAge').style.display = ga.outdated ? '' : 'none';

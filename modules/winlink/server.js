@@ -83,18 +83,28 @@ function grid(lat, lon) {
   const A = 'ABCDEFGHIJKLMNOPQR', a = 'abcdefghijklmnopqrstuvwx';
   return A[Math.floor(lon / 20)] + A[Math.floor(lat / 10)] + Math.floor((lon % 20) / 2) + Math.floor(lat % 10) + a[Math.floor((lon % 2) * 12)] + a[Math.floor((lat % 1) * 24)];
 }
-const where = { lat: null, lon: null, from: '' };
+// gps: '' (grid from GPS is off), 'off' (GPS module not running), 'nofix' (running, no position yet), 'ok'
+const where = { lat: null, lon: null, from: '', gps: '' };
+// worked out into a fresh object and swapped in at the end, so /status never
+// reads a half-done check (it would show "GPS module is off" for a moment)
 async function updateWhere() {
-  where.lat = where.lon = null; where.from = '';
-  if (!settings.useGps) return;
-  try {
-    const prefix = await moduleRunning('gps');
-    if (!prefix) return;
-    const st = await getJson(`${OWN}${prefix}/status`);
-    if (st.hasFix && typeof st.lat === 'number') { where.lat = st.lat; where.lon = st.lon; where.from = 'GPS'; return; }
-    const lk = await getJson(`${OWN}${prefix}/last-known`);
-    if (typeof lk.lat === 'number') { where.lat = lk.lat; where.lon = lk.lon; where.from = 'GPS (last known)'; }
-  } catch (_) {}
+  const w = { lat: null, lon: null, from: '', gps: '' };
+  if (settings.useGps) {
+    w.gps = 'off';
+    try {
+      const prefix = await moduleRunning('gps');
+      if (prefix) {
+        w.gps = 'nofix';
+        const st = await getJson(`${OWN}${prefix}/status`);
+        if (st.hasFix && typeof st.lat === 'number') Object.assign(w, { lat: st.lat, lon: st.lon, from: 'GPS', gps: 'ok' });
+        else {
+          const lk = await getJson(`${OWN}${prefix}/last-known`);
+          if (typeof lk.lat === 'number') Object.assign(w, { lat: lk.lat, lon: lk.lon, from: 'GPS (last known)', gps: 'ok' });
+        }
+      }
+    } catch (_) {}
+  }
+  Object.assign(where, w);
 }
 function myGrid() { return where.lat !== null ? grid(where.lat, where.lon) : (settings.grid || ''); }
 setInterval(() => { if (running) updateWhere().catch(() => {}); }, 30000);
@@ -272,6 +282,8 @@ function gridToLatLon(g) {
 router.get('/gateway-list', async (req, res) => {
   await updateWhere().catch(() => {});
   const me = where.lat !== null ? { lat: where.lat, lon: where.lon, from: where.from } : (() => { const p = gridToLatLon(settings.grid); return p ? Object.assign(p, { from: 'grid ' + settings.grid }) : null; })();
+  // no location = no list: unsorted, the first ones are anywhere in the world
+  if (!me) return res.json({ listDate: GW_LIST.date, outdated: gwListAge().outdated, from: null, gps: where.gps, needLocation: true, gateways: [] });
   const want = String(req.query.way || 'all');
   const band = String(req.query.band || 'vhf');          // vhf (VHF / UHF) or hf - never both mixed
   const D = Math.PI / 180;
@@ -293,7 +305,7 @@ router.get('/gateway-list', async (req, res) => {
     }
   }
   out.sort((a, b) => (a.distMi === null ? 1e9 : a.distMi) - (b.distMi === null ? 1e9 : b.distMi));
-  res.json({ listDate: GW_LIST.date, outdated: gwListAge().outdated, from: me ? me.from : null, gateways: out.slice(0, Math.min(500, +req.query.limit || 60)) });
+  res.json({ listDate: GW_LIST.date, outdated: gwListAge().outdated, from: me ? me.from : null, gps: where.gps, gateways: out.slice(0, Math.min(500, +req.query.limit || 60)) });
 });
 router.post('/gateways', (req, res) => {
   const b = req.body || {};
@@ -346,7 +358,7 @@ router.get('/status', (req, res) => {
   const since = +req.query.since || 0;
   res.json({
     running, state: sess.state, gateway: sess.gateway, started: sess.started, result: sess.result, airtime: Math.round(sess.airtime),
-    lines: sess.lines.filter((l) => l.at > since), grid: myGrid(), gridFrom: where.lat !== null ? where.from : (settings.grid ? 'set in the panel' : ''),
+    lines: sess.lines.filter((l) => l.at > since), grid: myGrid(), gridFrom: where.lat !== null ? where.from : (settings.grid ? 'set in the panel' : ''), gps: where.gps,
     counts: { inbox: listBox('inbox').length, outbox: listBox('outbox').length, sent: listBox('sent').length },
     gwList: gwListAge()
   });
