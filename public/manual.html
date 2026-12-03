@@ -48,7 +48,7 @@
 <h3>What setup asks</h3>
 <ul>
   <li><strong>Modules</strong> - tick the ones you want. All are ticked to start with.</li>
-  <li><strong>Radio profiles</strong> - the CAT profiles Radio Control can use (FT-817, FT-857, FT-891, FT-950, FT-991A, FTDX10, QDX, (tr)uSDX). They only matter if Radio Control is ticked; setup warns if it isn't.</li>
+  <li><strong>Radio profiles</strong> - the radio profiles Radio Control can use (FT-817, FT-857, FT-891, FT-950, FT-991A, FTDX10, FTM-400, QDX, (tr)uSDX). They only matter if Radio Control is ticked; setup warns if it isn't.</li>
   <li><strong>USB drivers</strong> - all unticked to start with. Windows 10/11 sets up most USB-serial chips by itself, so tick one only if a radio or cable doesn't show up as a COM port:
     <ul>
       <li>RTL-SDR dongle: Zadig, which installs the WinUSB driver the dongle needs. Setup can open it at the end (plug the dongle in first, pick it in the list, choose WinUSB, click Install). It also gets a Start menu entry for later.</li>
@@ -285,7 +285,38 @@ router.get('/some-online-thing', async (req, res) =&gt; {
 </ul>
 
 <h3>Installed module docs</h3>
-<p>Each installed module ships its own manual, not duplicated here - open it from the <strong>Manual</strong> link next to that module's row in the Module Manager panel. <a href="/modules/adsb/manual.html" target="_blank">ADS-B</a> &middot; <a href="/modules/mapPainter/manual.html" target="_blank">Map Painter</a> &middot; <a href="/modules/weather/manual.html" target="_blank">Weather</a> (APRS weather stations, and the guide to all the weather modules) &middot; <a href="/modules/hfWeather/manual.html" target="_blank">HF Weather</a> (radiofax charts, SITOR-B, NAVTEX, RTTY) &middot; <a href="/modules/fisb/manual.html" target="_blank">FIS-B Weather</a> (radar, METARs, TAFs and more on 978 MHz) &middot; <a href="/modules/meteor/manual.html" target="_blank">Meteor Satellites</a> (satellite pictures on 137 MHz) &middot; <a href="/modules/goes/manual.html" target="_blank">GOES Satellite</a> (full-disk pictures and NWS text for the whole U.S.).</p>
+<p>Each installed module ships its own manual, not duplicated here - open it from the <strong>Manual</strong> link next to that module's row in the Module Manager panel. <a href="/modules/adsb/manual.html" target="_blank">ADS-B</a> &middot; <a href="/modules/mapPainter/manual.html" target="_blank">Map Painter</a> &middot; <a href="/modules/hfWeather/manual.html" target="_blank">HF Weather</a> (radiofax charts, SITOR-B, NAVTEX, RTTY) &middot; <a href="/modules/fisb/manual.html" target="_blank">FIS-B Weather</a> (radar, METARs, TAFs and more on 978 MHz) &middot; <a href="/modules/meteor/manual.html" target="_blank">Meteor Satellites</a> (satellite pictures on 137 MHz) &middot; <a href="/modules/goes/manual.html" target="_blank">GOES Satellite</a> (full-disk pictures and NWS text for the whole U.S.).</p>
+
+<h3 id="weather">Weather by radio</h3>
+<p>Each kind of weather is its own module, started and stopped on its own in the Module Manager, with its own panel and manual. All of it is received and decoded in Allmap itself - no outside programs, no internet needed to receive.</p>
+<table>
+  <tr><th>Module</th><th>What you get</th><th>Where it works</th><th>Radio</th><th>Antenna</th></tr>
+  <tr><td><a href="/modules/hfWeather/manual.html" target="_blank">HF Weather</a></td><td>Radiofax weather charts; SITOR-B high seas text; NAVTEX coastal text; RTTY text</td><td>Far and wide (HF travels hundreds to thousands of miles); NAVTEX within a few hundred miles of a coast station</td><td>Transceiver / receiver with CAT + sound card, a receiver + sound card, or an SDR</td><td>Any HF antenna; a long wire for NAVTEX</td></tr>
+  <tr><td><a href="/modules/fisb/manual.html" target="_blank">FIS-B Weather</a></td><td>NEXRAD radar, METARs (with flight category), TAFs, PIREPs, winds aloft, AIRMETs / SIGMETs, NOTAMs</td><td>U.S., within line of sight of an FAA ground station (on the ground: tens of miles, near airports)</td><td>SDR</td><td>978 MHz (7.7 cm ground plane)</td></tr>
+  <tr><td><a href="/modules/meteor/manual.html" target="_blank">Meteor Satellites</a></td><td>Satellite pictures of your area, a few passes a day</td><td>Anywhere in the world</td><td>SDR</td><td>137 MHz V-dipole or QFH</td></tr>
+  <tr><td><a href="/modules/goes/manual.html" target="_blank">GOES Satellite</a></td><td>Full-disk satellite pictures around the clock; EMWIN: every NWS forecast, warning and discussion for the whole U.S.</td><td>The Americas (GOES-East), western Americas / Pacific (GOES-West)</td><td>SDR</td><td>1.7 GHz dish + LNA</td></tr>
+</table>
+<h4>Which to use</h4>
+<ul>
+  <li><strong>The most weather, anywhere in the U.S.</strong>: GOES (EMWIN) - forecasts, warnings and discussions for every county, plus satellite pictures. Needs a dish and a clear view of the satellite.</li>
+  <li><strong>Radar and airport weather near you</strong>: FIS-B - if you are near an airport / ground station.</li>
+  <li><strong>Charts and marine forecasts, with the radios you already have</strong>: HF Weather - surface analysis, forecasts and sea state charts from the Coast Guard, received with an HF transceiver and its sound card.</li>
+  <li><strong>Pictures of the clouds over you, anywhere</strong>: Meteor - a cheap antenna and an SDR.</li>
+</ul>
+<p>They can all run at the same time - each needs its own radio while it is receiving.</p>
+<h4>Radios: SDR or transceiver</h4>
+<p>All radios come from Radio Control (which has to be running); each module's radio list shows only radios connected there right now.</p>
+<ul>
+  <li>A <strong>transceiver or receiver</strong> hands out <em>audio</em> - what it has already demodulated, about 3 kHz wide in SSB. That is enough for HF Weather (fax, SITOR-B, NAVTEX and RTTY are all audio tones). CAT through Radio Control only tunes it (frequency, mode); the signal comes in on its sound card (built-in USB audio, or an interface on the data jack).</li>
+  <li>An <strong>SDR</strong> hands out the raw radio signal (IQ), as wide as it is set to. FIS-B (1 MHz wide), Meteor (150 kHz, digital phase) and GOES (1.2 MHz) need that - no audio output can carry them. HF Weather can also use an SDR.</li>
+</ul>
+<p><strong>One radio, one module at a time.</strong> While a module is receiving, its radio is its own; another module that wants it says it's busy. With one SDR, switch it between modules as you need: stop receiving in one (or stop that module), start in the other. Meteor only takes its SDR during passes - between passes another module can use it.</p>
+<h4>Offline</h4>
+<p>The only things fetched from the internet, now and then while online, and kept for offline use: Meteor's satellite orbits (accurate for a week or two - refresh before a long time offline) and HF Weather's radiofax schedules (a copy ships with the module; updates are optional). GOES and FIS-B need nothing from the internet at all.</p>
+<h4>Location</h4>
+<p>Meteor (pass times) and GOES (where to point the dish) need your position: <em>Location from GPS</em> in their panels uses the GPS module (its live fix, else its last known one); otherwise type latitude / longitude. Travelling with GPS on, pass times and dish pointing follow you.</p>
+<h4>Hover help</h4>
+<p>In every weather panel, hold the mouse over a setting, button or title and its description shows right away in a box next to the mouse.</p>
 </div>
 
 <div class="tabPanel" id="tab-config">
@@ -324,6 +355,16 @@ router.get('/some-online-thing', async (req, res) =&gt; {
   function tabFromHash() {
     var name = (location.hash || '').replace('#', '');
     var valid = Array.prototype.some.call(tabBtns, function (b) { return b.dataset.tab === name; });
+    // a section inside a tab (e.g. #weather): open its tab, then go to it
+    var target = !valid && name ? document.getElementById(name) : null;
+    var panel = target && target.closest ? target.closest('.tabPanel') : null;
+    if (panel) {
+      var tab = panel.id.replace(/^tab-/, '');
+      tabBtns.forEach(function (b) { b.classList.toggle('active', b.dataset.tab === tab); });
+      tabPanels.forEach(function (p) { p.classList.toggle('active', p === panel); });
+      target.scrollIntoView();
+      return;
+    }
     showTab(valid ? name : 'launcher');
   }
   // An in-page link (e.g. the manifest.json section's "see Offline mode

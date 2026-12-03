@@ -1,0 +1,6 @@
+{
+  "name": "Yaesu FTM-400XDR / FTM-400DR",
+  "baudRate": 9600,
+  "pttMethod": "rts",
+  "notes": "No CAT control: the FTM-400 has no PC CAT command set (DigiRig's own forum and cable listing: its FTM-400 cable carries audio both ways and PTT only). Connected through the radio's 10-pin mini-DIN DATA jack with the DigiRig FTM-400 cable: receive / transmit audio on the DigiRig's sound card, PTT on the DigiRig's RTS line. Set the radio's DATA port speed (1200 / 9600 bps packet) in its own menu to match what you run. Frequency and mode are set on the radio."
+}

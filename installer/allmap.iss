@@ -69,6 +69,7 @@ Name: "profiles\ft891"; Description: "Yaesu FT-891"; Types: custom
 Name: "profiles\ft950"; Description: "Yaesu FT-950"; Types: custom
 Name: "profiles\ft991a"; Description: "Yaesu FT-991A"; Types: custom
 Name: "profiles\ftdx10"; Description: "Yaesu FTDX10"; Types: custom
+Name: "profiles\ftm400"; Description: "Yaesu FTM-400XDR / FTM-400DR (DigiRig: audio + PTT, no CAT)"; Types: custom
 Name: "profiles\qdx"; Description: "QRP Labs QDX"; Types: custom
 Name: "profiles\trusdx"; Description: "(tr)uSDX"; Types: custom
 Name: "drivers"; Description: "USB drivers (only needed if Windows doesn't set the device up by itself)"
@@ -116,6 +117,7 @@ Source: "{#Stage}\profiles\ft891.json"; DestDir: "{app}\modules\radioControl\cat
 Source: "{#Stage}\profiles\ft950.json"; DestDir: "{app}\modules\radioControl\catProfiles"; Components: profiles\ft950; Flags: ignoreversion
 Source: "{#Stage}\profiles\ft991a.json"; DestDir: "{app}\modules\radioControl\catProfiles"; Components: profiles\ft991a; Flags: ignoreversion
 Source: "{#Stage}\profiles\ftdx10.json"; DestDir: "{app}\modules\radioControl\catProfiles"; Components: profiles\ftdx10; Flags: ignoreversion
+Source: "{#Stage}\profiles\ftm400.json"; DestDir: "{app}\modules\radioControl\catProfiles"; Components: profiles\ftm400; Flags: ignoreversion
 Source: "{#Stage}\profiles\qdx.json"; DestDir: "{app}\modules\radioControl\catProfiles"; Components: profiles\qdx; Flags: ignoreversion
 Source: "{#Stage}\profiles\trusdx.json"; DestDir: "{app}\modules\radioControl\catProfiles"; Components: profiles\trusdx; Flags: ignoreversion
 ; ---- drivers
@@ -149,7 +151,7 @@ Filename: "{app}\{#AppExe}"; Description: "Start {#AppName}"; Flags: postinstall
 const
   UninstKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{C0554343-38CE-4990-A734-CAABB065FFE9}_is1';
   ModuleIds = 'adsb,aprs,audioRouting,ft8,gps,js8,mapAutoTune,mapPainter,radioControl';
-  ProfileIds = 'ft817,ft857,ft891,ft950,ft991a,ftdx10,qdx,trusdx';
+  ProfileIds = 'ft817,ft857,ft891,ft950,ft991a,ftdx10,ftm400,qdx,trusdx';
 
 var
   PrevInstalled: Boolean;
