@@ -355,7 +355,10 @@ router.get('/radios', async (req, res) => {
   try {
     const prefix = await rcPrefix();
     const radios = await getJson(`${OWN}${prefix}/radios`);
-    res.json(radios.filter((r) => r.connected !== false && r.type !== 'rtl-sdr').map((r) => ({ id: r.id, name: r.name, type: r.type })));
+    const profiles = await getJson(`${OWN}${prefix}/catProfiles`).catch(() => []);
+    // cat: the radio's CAT profile can set the frequency (radios without CAT: no Tune button)
+    const canTune = (r) => { const p = profiles.find((x) => x.id === r.catProfile); return !!(p && p.catCommands && hasSet(p.catCommands, 'setFrequency')); };
+    res.json(radios.filter((r) => r.connected !== false && r.type !== 'rtl-sdr').map((r) => ({ id: r.id, name: r.name, type: r.type, cat: canTune(r) })));
   } catch (e) { res.status(503).json({ error: e.message }); }
 });
 router.get('/audio-devices', async (req, res) => { try { res.json(await audio.listDevices()); } catch (e) { res.status(500).json({ error: e.message }); } });

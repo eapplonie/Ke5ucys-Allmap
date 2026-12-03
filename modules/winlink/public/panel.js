@@ -13,13 +13,14 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function ago(ms) { var s = Math.round((Date.now() - ms) / 1000); return s < 90 ? s + ' s ago' : s < 5400 ? Math.round(s / 60) + ' min ago' : s < 172800 ? Math.round(s / 3600) + ' h ago' : Math.round(s / 86400) + ' d ago'; }
   var WAY = { packet: 'Packet 1200', kiss: 'Packet (KISS)', ardop: 'ARDOP', vara: 'VARA', telnet: 'Telnet' };
-  var settings = null, editing = null, lastLine = 0;
+  var settings = null, editing = null, lastLine = 0, catRadios = {};
   function note(t, bad) { var e = $('wlStatus'); e.textContent = t; e.style.color = bad ? '#ff9a9a' : ''; }
   function put(patch) { return api('PUT', '/settings', patch).then(function (s) { settings = s; render(); return s; }).catch(function (e) { note(e.message, true); }); }
 
   function fillDevices() {
     return Promise.all([api('GET', '/radios').catch(function () { return []; }), api('GET', '/audio-devices').catch(function () { return { in: [], out: [] }; })]).then(function (r) {
       var radios = r[0], dev = r[1];
+      catRadios = {}; radios.forEach(function (x) { if (x.cat) catRadios[x.id] = true; });
       var ro = '<option value="">- VOX / no PTT -</option>' + radios.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.name) + '</option>'; }).join('');
       ['wlPkRadio', 'wlArRadio', 'wlVaRadio'].forEach(function (id) { $(id).innerHTML = ro; });
       $('wlPkIn').innerHTML = '<option value="">- audio in -</option>' + (dev.in || []).map(function (x) { return '<option value="' + esc(x.name) + '">' + esc(x.name) + '</option>'; }).join('');
@@ -59,7 +60,8 @@
     s.gateways.forEach(function (g) {
       var d = document.createElement('div');
       d.className = 'wlGw';
-      var canTune = !!g.freqKHz && (g.transport === 'packet' || g.transport === 'ardop' || g.transport === 'vara');
+      // Tune only when the radio picked for this mode has CAT
+      var rc = s[g.transport], canTune = !!g.freqKHz && (g.transport === 'packet' || g.transport === 'ardop' || g.transport === 'vara') && !!(rc && rc.radioId && catRadios[rc.radioId]);
       d.innerHTML = '<span><b>' + esc(g.call) + '</b> <span class="wlSub">' + esc(g.note || WAY[g.transport] || g.transport) + (g.freqKHz ? ' ' + fmtFreq(g.freqKHz) : '') + (g.via ? ' via ' + esc(g.via) : '') + '</span></span>' +
         (canTune ? '<button class="wlBtn" title="Tune the radio to this gateway now by CAT (its frequency, and FM / USB) - the radio picked for this mode in Radio setup. Does not transmit.">Tune</button>' : '') +
         '<button class="wlBtn go" title="Connect: send what is in the outbox, receive what is waiting (this transmits)">Connect</button><button class="wlBtn" title="Remove this gateway">x</button>';
