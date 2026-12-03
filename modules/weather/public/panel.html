@@ -1,4 +1,5 @@
 <style>
+  #wxTip { position: fixed; z-index: 10000; max-width: 260px; padding: 5px 8px; background: var(--panel, #16222f); color: var(--text, #cde); border: 1px solid var(--accent, #4ab3ff); border-radius: 3px; font: 11px/1.35 system-ui, sans-serif; pointer-events: none; box-shadow: 0 2px 8px rgba(0,0,0,0.5); display: none; }
   #weatherPanel .wxSec { font-size: 11px; color: var(--accent); font-weight: 600; margin: 8px 0 4px; padding-top: 6px; border-top: 1px solid var(--border); text-transform: uppercase; letter-spacing: 0.05em; }
   #weatherPanel .wxSec:first-child { border-top: none; margin-top: 0; padding-top: 0; }
   #weatherPanel .wxSec { cursor: pointer; user-select: none; }
@@ -34,120 +35,120 @@
 <div id="weatherPanel" class="floatPanel" style="top: 8px; right: 2068px; width: 280px;">
   <h2 id="weatherPanelHeader">Weather <span class="collapseArrow">&#9660;</span></h2>
   <div class="floatPanelBody">
-    <div data-sec="hf" class="wxSec tip tipEnd" title="Radiofax charts and text weather broadcasts on HF, received with an RTL-SDR or an HF radio and decoded here">HF broadcasts</div>
+    <div data-sec="hf" class="wxSec" title="Radiofax charts and text weather broadcasts on HF, received with an RTL-SDR or an HF radio and decoded here">HF broadcasts</div>
     <div class="wxBody" data-body="hf">
-    <label class="tip" title="Receive and decode HF weather broadcasts with the radio picked below. While on, that radio belongs to Weather - other modules can't use it."><span>Receive</span><input type="checkbox" id="wxHfOn"></label>
-    <div class="wxLbl tip tipEnd" title="A radio from Radio Control. RTL-SDR: tuned and read directly. HF rig (CAT): tuned through Radio Control, audio from the sound card below. A radio another module is using shows as busy.">Radio</div>
+    <label title="Receive and decode HF weather broadcasts with the radio picked below. While on, that radio belongs to Weather - other modules can't use it."><span>Receive</span><input type="checkbox" id="wxHfOn"></label>
+    <div class="wxLbl" title="A radio from Radio Control. RTL-SDR: tuned and read directly. HF rig (CAT): tuned through Radio Control, audio from the sound card below. A radio another module is using shows as busy.">Radio</div>
     <select id="wxHfRadio"></select>
     <div id="wxAudioRow" style="display:none;">
-      <div class="wxLbl tip tipEnd" title="The sound card the radio's receive audio comes in on (USB, upper sideband)">Sound card (radio audio in)</div>
+      <div class="wxLbl" title="The sound card the radio's receive audio comes in on (USB, upper sideband)">Sound card (radio audio in)</div>
       <select id="wxHfAudio"></select>
-      <label id="wxCatRow" class="tip" title="Tune the rig to the dial frequency (and USB) through Radio Control's CAT when receiving starts or the frequency changes. Off: you tune the radio yourself."><span>Tune the radio by CAT</span><input type="checkbox" id="wxHfCat"></label>
+      <label id="wxCatRow"  title="Tune the rig to the dial frequency (and USB) through Radio Control's CAT when receiving starts or the frequency changes. Off: you tune the radio yourself."><span>Tune the radio by CAT</span><input type="checkbox" id="wxHfCat"></label>
     </div>
-    <div class="wxLbl tip tipEnd" title="Radiofax: weather charts and satellite pictures. SITOR-B: Coast Guard high seas text forecasts. NAVTEX: coastal warnings and forecasts on 518 / 490 kHz. RTTY: teletype text (e.g. Deutscher Wetterdienst).">Mode</div>
+    <div class="wxLbl" title="Radiofax: weather charts and satellite pictures. SITOR-B: Coast Guard high seas text forecasts. NAVTEX: coastal warnings and forecasts on 518 / 490 kHz. RTTY: teletype text (e.g. Deutscher Wetterdienst).">Mode</div>
     <select id="wxHfMode">
       <option value="wefax">Radiofax (charts)</option>
       <option value="sitor">SITOR-B (high seas text)</option>
       <option value="navtex">NAVTEX (coastal text)</option>
       <option value="rtty">RTTY (teletype text)</option>
     </select>
-    <div class="wxLbl tip tipEnd" title="A station and frequency from the broadcast schedules - sets the dial frequency below. Radiofax charts from a schedule station get their names and map areas from its schedule.">Station</div>
+    <div class="wxLbl" title="A station and frequency from the broadcast schedules - sets the dial frequency below. Radiofax charts from a schedule station get their names and map areas from its schedule.">Station</div>
     <select id="wxHfPreset"></select>
-    <div class="wxLbl tip tipEnd" title="USB dial frequency in kHz. Radiofax: 1.9 kHz below the station's listed (assigned) frequency. SITOR-B: 1.7 kHz below. The two tones are found automatically, so being a little off is fine.">Dial frequency (kHz, USB)</div>
+    <div class="wxLbl" title="USB dial frequency in kHz. Radiofax: 1.9 kHz below the station's listed (assigned) frequency. SITOR-B: 1.7 kHz below. The two tones are found automatically, so being a little off is fine.">Dial frequency (kHz, USB)</div>
     <input type="text" id="wxHfDial">
     <div id="wxSdrRow" style="display:none;" class="wxRow2">
       <div>
-        <div class="wxLbl tip tipEnd" title="RTL-SDR dongles reach HF (below 24 MHz) only through direct sampling - most use the Q branch. Off: for a dongle behind an upconverter, or one that tunes HF itself.">Direct sampling</div>
+        <div class="wxLbl" title="RTL-SDR dongles reach HF (below 24 MHz) only through direct sampling - most use the Q branch. Off: for a dongle behind an upconverter, or one that tunes HF itself.">Direct sampling</div>
         <select id="wxHfDirect"><option value="0">Off</option><option value="2">Q branch</option><option value="1">I branch</option></select>
       </div>
       <div>
-        <div class="wxLbl tip tipEnd" title="If the dongle is behind an upconverter, its offset in MHz (e.g. 125). 0 = none.">Upconverter (MHz)</div>
+        <div class="wxLbl" title="If the dongle is behind an upconverter, its offset in MHz (e.g. 125). 0 = none.">Upconverter (MHz)</div>
         <input type="number" id="wxHfConv" step="any">
       </div>
     </div>
     <div id="wxFaxRow" style="display:none;">
       <div class="wxRow2">
         <div>
-          <div class="wxLbl tip tipEnd" title="Corrects a slanted chart: the difference between the sound card's clock and the station's, in parts per million. Charts are straightened automatically from the phasing signal; this is added on top - if a chart still leans, change it (steps of about 50) until the next one comes out straight.">Slant (ppm)</div>
+          <div class="wxLbl" title="Corrects a slanted chart: the difference between the sound card's clock and the station's, in parts per million. Charts are straightened automatically from the phasing signal; this is added on top - if a chart still leans, change it (steps of about 50) until the next one comes out straight.">Slant (ppm)</div>
           <input type="number" id="wxHfSlant" step="1">
         </div>
         <div>
-          <div class="wxLbl tip tipEnd" title="Lines per minute / index of cooperation. All U.S. Coast Guard charts are 120 / 576.">LPM / IOC</div>
+          <div class="wxLbl" title="Lines per minute / index of cooperation. All U.S. Coast Guard charts are 120 / 576.">LPM / IOC</div>
           <select id="wxHfFmt"><option value="120/576">120 / 576</option><option value="60/576">60 / 576</option><option value="90/576">90 / 576</option><option value="240/576">240 / 576</option><option value="120/288">120 / 288</option></select>
         </div>
       </div>
       <div style="display:flex; gap:6px; margin-bottom:6px;">
-        <button id="wxFaxStart" class="wxBtn tip" title="Start a chart now - for tuning in after its start tone. Charts with a start tone begin by themselves.">Start chart now</button>
-        <button id="wxFaxStop" class="wxBtn tip" style="display:none;" title="End the chart being received and save it">Stop chart</button>
-        <button id="wxFaxWatch" class="wxBtn tip" style="display:none;" title="Watch the chart coming in at full size, in its own window">Full size</button>
-        <button id="wxFaxSched" class="wxBtn tip" title="The station's whole broadcast schedule in a new window: every chart's start time (UTC), its valid time and map area, the quiet gaps, and which chart is next">Schedule</button>
+        <button id="wxFaxStart" class="wxBtn" title="Start a chart now - for tuning in after its start tone. Charts with a start tone begin by themselves.">Start chart now</button>
+        <button id="wxFaxStop" class="wxBtn" style="display:none;" title="End the chart being received and save it">Stop chart</button>
+        <button id="wxFaxWatch" class="wxBtn" style="display:none;" title="Watch the chart coming in at full size, in its own window">Full size</button>
+        <button id="wxFaxSched" class="wxBtn" title="The station's whole broadcast schedule in a new window: every chart's start time (UTC), its valid time and map area, the quiet gaps, and which chart is next">Schedule</button>
       </div>
     </div>
     <div id="wxRttyRow" style="display:none;" class="wxRow2">
-      <div><div class="wxLbl tip tipEnd" title="Speed of the teletype signal">Baud</div><select id="wxRttyBaud"><option>45.45</option><option>50</option><option>75</option><option>100</option></select></div>
-      <div><div class="wxLbl tip tipEnd" title="Distance between the two tones, Hz">Shift</div><select id="wxRttyShift"><option>85</option><option>170</option><option>425</option><option>450</option><option>850</option></select></div>
-      <div><label class="tip" title="Swap the two tones (some stations send them the other way round)" style="margin-top:14px;"><span>Rev</span><input type="checkbox" id="wxRttyRev"></label></div>
+      <div><div class="wxLbl" title="Speed of the teletype signal">Baud</div><select id="wxRttyBaud"><option>45.45</option><option>50</option><option>75</option><option>100</option></select></div>
+      <div><div class="wxLbl" title="Distance between the two tones, Hz">Shift</div><select id="wxRttyShift"><option>85</option><option>170</option><option>425</option><option>450</option><option>850</option></select></div>
+      <div><label title="Swap the two tones (some stations send them the other way round)" style="margin-top:14px;"><span>Rev</span><input type="checkbox" id="wxRttyRev"></label></div>
     </div>
     <div id="wxHfStatus" class="wxStatus"></div>
-    <div class="wxMeter tip" title="Audio level going into the decoder"><div id="wxHfMeter"></div></div>
-    <img id="wxFaxLive" class="wxLive tip" alt="" style="cursor:zoom-in;" title="The chart coming in - click to watch it at full size">
+    <div class="wxMeter" title="Audio level going into the decoder"><div id="wxHfMeter"></div></div>
+    <img id="wxFaxLive" class="wxLive" alt="" style="cursor:zoom-in;" title="The chart coming in - click to watch it at full size">
     <pre id="wxHfText" class="wxText" style="display:none;"></pre>
-    <div class="wxLbl tip tipEnd" title="The newest charts and text messages received here. Hover a chart to see its area on the map (schedule charts only); click one to open it.">Received</div>
+    <div class="wxLbl" title="The newest charts and text messages received here. Hover a chart to see its area on the map (schedule charts only); click one to open it.">Received</div>
     <div id="wxHfRecent"></div>
-    <button id="wxHfViewer" class="wxBtn tip" style="width:100%; margin-bottom:6px;" title="All received charts and text messages, in a new tab">All charts and text...</button>
+    <button id="wxHfViewer" class="wxBtn" style="width:100%; margin-bottom:6px;" title="All received charts and text messages, in a new tab">All charts and text...</button>
 
     </div>
-    <div data-sec="fisb" class="wxSec tip tipEnd" title="FIS-B: weather the FAA's ground stations broadcast on 978 MHz (UAT) - radar, METARs, TAFs, PIREPs, winds aloft and more. Heard near airports / within line of sight of a ground station. Needs an RTL-SDR on 978 MHz.">FIS-B (978 MHz)</div>
+    <div data-sec="fisb" class="wxSec" title="FIS-B: weather the FAA's ground stations broadcast on 978 MHz (UAT) - radar, METARs, TAFs, PIREPs, winds aloft and more. Heard near airports / within line of sight of a ground station. Needs an RTL-SDR on 978 MHz.">FIS-B (978 MHz)</div>
     <div class="wxBody" data-body="fisb">
-    <label class="tip" title="Receive FIS-B with the RTL-SDR picked below. While on, that radio belongs to Weather - ADS-B can't use it for 978 at the same time."><span>Receive</span><input type="checkbox" id="wxFisbOn"></label>
-    <div class="wxLbl tip tipEnd" title="An RTL-SDR from Radio Control, with an antenna for 978 MHz">Radio (RTL-SDR)</div>
+    <label title="Receive FIS-B with the RTL-SDR picked below. While on, that radio belongs to Weather - ADS-B can't use it for 978 at the same time."><span>Receive</span><input type="checkbox" id="wxFisbOn"></label>
+    <div class="wxLbl" title="An RTL-SDR from Radio Control, with an antenna for 978 MHz">Radio (RTL-SDR)</div>
     <select id="wxFisbRadio"></select>
     <div id="wxFisbStatus" class="wxStatus"></div>
-    <label class="tip" title="Regional NEXRAD radar (the detailed one, around the ground station) on the map"><span>Radar - regional</span><input type="checkbox" id="wxFisbRadar"></label>
-    <label class="tip" title="Whole-U.S. NEXRAD radar (coarser) on the map, under the regional one"><span>Radar - whole U.S.</span><input type="checkbox" id="wxFisbConus"></label>
-    <label class="tip" title="Airports with a METAR as dots colored by flight category: green VFR, blue MVFR, red IFR, magenta LIFR. Click one for its METAR and TAF."><span>METARs (flight category)</span><input type="checkbox" id="wxFisbMetars"></label>
-    <label class="tip" title="The airport's identifier next to each METAR dot"><span>METAR labels</span><input type="checkbox" id="wxFisbLabels"></label>
-    <label class="tip" title="The FIS-B ground stations being heard, as white dots"><span>Ground stations</span><input type="checkbox" id="wxFisbTowers"></label>
+    <label title="Regional NEXRAD radar (the detailed one, around the ground station) on the map"><span>Radar - regional</span><input type="checkbox" id="wxFisbRadar"></label>
+    <label title="Whole-U.S. NEXRAD radar (coarser) on the map, under the regional one"><span>Radar - whole U.S.</span><input type="checkbox" id="wxFisbConus"></label>
+    <label title="Airports with a METAR as dots colored by flight category: green VFR, blue MVFR, red IFR, magenta LIFR. Click one for its METAR and TAF."><span>METARs (flight category)</span><input type="checkbox" id="wxFisbMetars"></label>
+    <label title="The airport's identifier next to each METAR dot"><span>METAR labels</span><input type="checkbox" id="wxFisbLabels"></label>
+    <label title="The FIS-B ground stations being heard, as white dots"><span>Ground stations</span><input type="checkbox" id="wxFisbTowers"></label>
 
     </div>
-    <div data-sec="sat" class="wxSec tip tipEnd" title="Weather satellite pictures: Meteor-M LRPT on 137 MHz, recorded by itself on every pass high enough, decoded here. Needs an RTL-SDR with a 137 MHz antenna (V-dipole or QFH) and your location.">Satellites (137 MHz)</div>
+    <div data-sec="sat" class="wxSec" title="Weather satellite pictures: Meteor-M LRPT on 137 MHz, recorded by itself on every pass high enough, decoded here. Needs an RTL-SDR with a 137 MHz antenna (V-dipole or QFH) and your location.">Satellites (137 MHz)</div>
     <div class="wxBody" data-body="sat">
-    <label class="tip" title="Record every pass of the ticked satellites above the minimum elevation, with the RTL-SDR picked below. During a pass that radio belongs to Weather."><span>Record passes</span><input type="checkbox" id="wxSatOn"></label>
-    <div class="wxLbl tip tipEnd" title="An RTL-SDR from Radio Control with a 137 MHz antenna">Radio (RTL-SDR)</div>
+    <label title="Record every pass of the ticked satellites above the minimum elevation, with the RTL-SDR picked below. During a pass that radio belongs to Weather."><span>Record passes</span><input type="checkbox" id="wxSatOn"></label>
+    <div class="wxLbl" title="An RTL-SDR from Radio Control with a 137 MHz antenna">Radio (RTL-SDR)</div>
     <select id="wxSatRadio"></select>
     <div id="wxSatSats"></div>
     <div class="wxRow2">
       <div>
-        <div class="wxLbl tip tipEnd" title="Only passes that rise at least this high are recorded - low passes give little or no picture">Min elevation</div>
+        <div class="wxLbl" title="Only passes that rise at least this high are recorded - low passes give little or no picture">Min elevation</div>
         <select id="wxSatMinEl"><option value="10">10&deg;</option><option value="15">15&deg;</option><option value="20">20&deg;</option><option value="30">30&deg;</option><option value="40">40&deg;</option></select>
       </div>
       <div>
-        <div class="wxLbl tip tipEnd" title="The satellites' LRPT symbol rate. 72k is the usual one; 80k was Meteor-M2-2's.">Symbol rate</div>
+        <div class="wxLbl" title="The satellites' LRPT symbol rate. 72k is the usual one; 80k was Meteor-M2-2's.">Symbol rate</div>
         <select id="wxSatRate"><option value="72000">72k</option><option value="80000">80k</option></select>
       </div>
     </div>
-    <label class="tip" title="Use the GPS module's position (its live fix, else its last known one) for pass times. Off, or no GPS: the latitude / longitude below."><span>Location from GPS</span><input type="checkbox" id="wxSatGps"></label>
+    <label title="Use the GPS module's position (its live fix, else its last known one) for pass times. Off, or no GPS: the latitude / longitude below."><span>Location from GPS</span><input type="checkbox" id="wxSatGps"></label>
     <div class="wxRow2">
-      <div><div class="wxLbl tip tipEnd" title="Your latitude in degrees (north positive) - used when there's no GPS position">Latitude</div><input type="text" id="wxSatLat"></div>
-      <div><div class="wxLbl tip tipEnd" title="Your longitude in degrees (east positive, west negative)">Longitude</div><input type="text" id="wxSatLon"></div>
+      <div><div class="wxLbl" title="Your latitude in degrees (north positive) - used when there's no GPS position">Latitude</div><input type="text" id="wxSatLat"></div>
+      <div><div class="wxLbl" title="Your longitude in degrees (east positive, west negative)">Longitude</div><input type="text" id="wxSatLon"></div>
     </div>
     <div id="wxSatStatus" class="wxStatus"></div>
-    <div class="wxLbl tip tipEnd" title="The next passes above the minimum elevation (UTC). Hover one to see its ground track on the map.">Next passes</div>
+    <div class="wxLbl" title="The next passes above the minimum elevation (UTC). Hover one to see its ground track on the map.">Next passes</div>
     <div id="wxSatPasses"></div>
     <div style="display:flex; gap:6px; margin:4px 0 6px;">
-      <button id="wxSatRecNow" class="wxBtn tip" title="Record the first ticked satellite now, for 12 minutes - for testing the antenna and radio">Record now</button>
-      <button id="wxSatStop" class="wxBtn tip" title="Stop the recording now and save what was received">Stop</button>
+      <button id="wxSatRecNow" class="wxBtn" title="Record the first ticked satellite now, for 12 minutes - for testing the antenna and radio">Record now</button>
+      <button id="wxSatStop" class="wxBtn" title="Stop the recording now and save what was received">Stop</button>
     </div>
-    <div class="wxLbl tip tipEnd" title="The newest satellite pictures. Hover one to see its pass track on the map; click it to open it.">Received</div>
+    <div class="wxLbl" title="The newest satellite pictures. Hover one to see its pass track on the map; click it to open it.">Received</div>
     <div id="wxSatRecent"></div>
-    <button id="wxSatViewer" class="wxBtn tip" style="width:100%; margin-bottom:6px;" title="All received satellite pictures (and charts), in a new tab">All pictures...</button>
+    <button id="wxSatViewer" class="wxBtn" style="width:100%; margin-bottom:6px;" title="All received satellite pictures (and charts), in a new tab">All pictures...</button>
 
     </div>
-    <div data-sec="aprs" class="wxSec tip tipEnd" title="Weather stations heard on APRS - read from the APRS module (it has to be running)">APRS weather</div>
+    <div data-sec="aprs" class="wxSec" title="Weather stations heard on APRS - read from the APRS module (it has to be running)">APRS weather</div>
     <div class="wxBody" data-body="aprs">
-    <label class="tip" title="Weather stations from the APRS module on the map, as dots you can click for their readings"><span>Show on map</span><input type="checkbox" id="wxAprsShow"></label>
-    <label class="tip" title="Temperature and wind next to each weather station"><span>Labels (temperature, wind)</span><input type="checkbox" id="wxAprsLabels"></label>
-    <div class="wxLbl tip tipEnd" title="Weather stations not heard for longer than this are left off the map">Hide stations older than</div>
+    <label title="Weather stations from the APRS module on the map, as dots you can click for their readings"><span>Show on map</span><input type="checkbox" id="wxAprsShow"></label>
+    <label title="Temperature and wind next to each weather station"><span>Labels (temperature, wind)</span><input type="checkbox" id="wxAprsLabels"></label>
+    <div class="wxLbl" title="Weather stations not heard for longer than this are left off the map">Hide stations older than</div>
     <select id="wxAprsAge"><option value="30">30 minutes</option><option value="60">1 hour</option><option value="120">2 hours</option><option value="360">6 hours</option><option value="1440">24 hours</option></select>
     <div id="wxAprsStatus" class="wxNone"></div>
 

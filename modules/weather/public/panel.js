@@ -24,6 +24,37 @@
 
   var settings = null, radios = [], schedules = {}, stationData = null, editing = null;
 
+  // ------------------------------------------------------------ hover descriptions
+  // Shown at once in a box under the mouse, instead of the browser's own
+  // tooltip. Every element in the panel with a title gets one; the title is
+  // moved to data-wxtip so the browser's tooltip doesn't show as well.
+  var tipBox = document.createElement('div');
+  tipBox.id = 'wxTip';
+  document.body.appendChild(tipBox);
+  var tipFor = null;
+  function tipText(el) {
+    if (el.hasAttribute('title')) { var t = el.getAttribute('title'); el.removeAttribute('title'); if (t) el.setAttribute('data-wxtip', t); else el.removeAttribute('data-wxtip'); }
+    return el.getAttribute('data-wxtip') || '';
+  }
+  function placeTip(x, y) {
+    var w = tipBox.offsetWidth, h = tipBox.offsetHeight;
+    var left = Math.min(x + 12, window.innerWidth - w - 4), top = y + 16;
+    if (top + h > window.innerHeight - 4) top = y - h - 8;
+    tipBox.style.left = Math.max(4, left) + 'px';
+    tipBox.style.top = Math.max(4, top) + 'px';
+  }
+  function hideTip() { tipFor = null; tipBox.style.display = 'none'; }
+  $('weatherPanel').addEventListener('mousemove', function (e) {
+    var el = e.target.closest && e.target.closest('[title], [data-wxtip]');
+    if (!el || !$('weatherPanel').contains(el)) return hideTip();
+    var t = tipText(el);
+    if (!t) return hideTip();
+    if (el !== tipFor || tipBox.textContent !== t) { tipFor = el; tipBox.textContent = t; tipBox.style.display = 'block'; }
+    placeTip(e.clientX, e.clientY);
+  });
+  $('weatherPanel').addEventListener('mouseleave', hideTip);
+  document.addEventListener('mousedown', hideTip, true);
+
   // ------------------------------------------------------------ settings
   function put(patch) { return api('PUT', '/settings', patch).then(function (s) { settings = s; render(); return s; }).catch(function (e) { setStatus(e.message, 'bad'); }); }
   function putHf(patch) { return put({ hf: patch }); }
@@ -131,7 +162,7 @@
     if (!sb.childElementCount || sb.getAttribute('data-k') !== Object.keys(t.sats).join(',')) {
       sb.setAttribute('data-k', Object.keys(t.sats).join(','));
       sb.innerHTML = Object.keys(t.sats).map(function (n) {
-        return '<div class="wxSatRow tip" title="Record this satellite\'s passes, on this frequency"><input type="checkbox" data-sat="' + esc(n) + '"><span>' + esc(n) + '</span>' +
+        return '<div class="wxSatRow" title="Record this satellite\'s passes, on this frequency"><input type="checkbox" data-sat="' + esc(n) + '"><span>' + esc(n) + '</span>' +
           '<select data-satf="' + esc(n) + '"><option value="137.9">137.9 MHz</option><option value="137.1">137.1 MHz</option></select></div>';
       }).join('');
       Array.prototype.forEach.call(sb.querySelectorAll('input[data-sat]'), function (el) {
