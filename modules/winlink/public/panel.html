@@ -33,10 +33,10 @@
     <div data-sec="gw" class="wlSec" title="The gateways you connect to, and Connect">Connect</div>
     <div class="wlBody" data-body="gw">
       <div id="wlGws"></div>
-      <button id="wlFind" class="wlBtn go" style="width:100%; margin-bottom:6px;" title="Winlink's gateways nearest to you (from the GPS position, or your grid square), with the way to reach each, its distance and direction, dial frequency and hours - click Add to put one in the list above">Find gateways near me...</button>
+      <button id="wlFind" class="wlBtn go" style="width:100%; margin-bottom:6px;" title="Winlink's gateways nearest to you (from the GPS position, or your grid square), with its mode, distance and direction, dial frequency and hours - click Add to put one in the list above">Find gateways near me...</button>
       <div class="wlLbl" title="Or add a gateway by hand">Add by hand</div>
       <div class="wlRow2">
-        <div><div class="wlLbl" title="How you reach this gateway: Packet (this computer's own sound-card modem), Packet via a KISS TNC (Dire Wolf, a hardware TNC), ARDOP or VARA (their programs, on HF / VHF), or Telnet (internet, no radio)">Way</div>
+        <div><div class="wlLbl" title="How you reach this gateway: Packet (this computer's own sound-card modem), Packet via a KISS TNC (Dire Wolf, a hardware TNC), ARDOP or VARA (their programs, on HF / VHF), or Telnet (internet, no radio)">Mode</div>
           <select id="wlNewWay"><option value="packet">Packet (built-in modem)</option><option value="kiss">Packet (KISS TNC)</option><option value="ardop">ARDOP</option><option value="vara">VARA</option><option value="telnet">Telnet (internet)</option></select></div>
         <div><div class="wlLbl" title="The gateway's callsign with its SSID (e.g. W0ABC-10). Telnet needs none.">Gateway</div><input type="text" id="wlNewCall" placeholder="W0ABC-10"></div>
       </div>
@@ -77,7 +77,7 @@
       </div>
     </div>
 
-    <div data-sec="setup" class="wlSec" title="How each way reaches the radio">Radio setup</div>
+    <div data-sec="setup" class="wlSec" title="How each mode reaches the radio">Radio setup</div>
     <div class="wlBody" data-body="setup">
       <div class="wlLbl" title="Packet with this computer's own modem: the radio's audio both ways through a sound card (e.g. a DigiRig), PTT through Radio Control">Packet (built-in modem)</div>
       <select id="wlPkRadio" title="The radio that transmits (PTT, and CAT tuning if it has CAT). VOX: no PTT line."></select>

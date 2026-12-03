@@ -104,8 +104,8 @@
   // find gateways near me (Winlink's list, shipped with the module)
   var COMPASS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
   var FIND_WAYS = {
-    vhf: [['packet', 'Packet 1200 (built-in modem)'], ['varafm', 'VARA FM'], ['kiss', 'Packet 9600 / 4800 (needs a TNC that does it)'], ['all', 'Every VHF/UHF way']],
-    hf: [['varahf', 'VARA HF'], ['ardop', 'ARDOP'], ['all', 'Every HF way']]
+    vhf: [['packet', 'Packet 1200 (built-in modem)'], ['varafm', 'VARA FM'], ['kiss', 'Packet 9600 / 4800 (needs a TNC that does it)'], ['all', 'Every VHF/UHF mode']],
+    hf: [['varahf', 'VARA HF'], ['ardop', 'ARDOP'], ['all', 'Every HF mode']]
   };
   function fillFindWays() {
     var sel = $('wlFindWay'), was = sel.value;
@@ -122,7 +122,7 @@
           '<td>' + (g.distMi !== null ? g.distMi + ' mi ' + COMPASS[Math.round(g.az / 22.5) % 16] : '') + '</td><td>' + esc(g.mode) + '</td><td>' + f + '</td><td class="wlSub">hours ' + esc(g.hours || '?') + '</td>' +
           '<td><button class="wlBtn go" data-i="' + i + '">Add</button></td></tr>';
       }).join('');
-      $('wlFindTable').innerHTML = '<tr style="color:var(--dim,#8fa8bd);"><td>Gateway</td><td>Distance</td><td>Mode</td><td>Dial</td><td></td><td></td></tr>' + (rows || '<tr><td colspan="6">None found for this way.</td></tr>');
+      $('wlFindTable').innerHTML = '<tr style="color:var(--dim,#8fa8bd);"><td>Gateway</td><td>Distance</td><td>Mode</td><td>Dial</td><td></td><td></td></tr>' + (rows || '<tr><td colspan="6">None found for this mode.</td></tr>');
       Array.prototype.forEach.call($('wlFindTable').querySelectorAll('button[data-i]'), function (b) {
         b.addEventListener('click', function () {
           var g = d.gateways[+b.getAttribute('data-i')];

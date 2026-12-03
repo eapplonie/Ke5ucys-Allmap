@@ -24,20 +24,20 @@
 <ul>
   <li>Send and receive Winlink messages (to callsigns or any email address), with attachments received.</li>
   <li><strong>Weather by Winlink</strong>: Winlink's own catalog (forecasts by state and region, marine, satellite pictures and more) and Saildocs (a point forecast for where you are, or any web page - e.g. the NWS forecast - sent back as text).</li>
-  <li>Any radio, five ways to reach a gateway (below). It only ever transmits when you press <em>Connect</em>.</li>
+  <li>Any radio, five modes to reach a gateway (below). It only ever transmits when you press <em>Connect</em>.</li>
 </ul>
 <p>You need a <strong>Winlink account</strong> (free, for licensed amateurs - your callsign plus a password; Winlink Express or winlink.org sets one up) and a gateway you can reach.</p>
 
-<h2>Ways to reach a gateway</h2>
+<h2>Modes</h2>
 <table>
-  <tr><th>Way</th><th>What you need</th><th>Speed / range</th></tr>
+  <tr><th>Mode</th><th>What you need</th><th>Speed / range</th></tr>
   <tr><td><strong>Packet (built-in modem)</strong></td><td>Any 2 m / 70 cm FM radio, its audio both ways through a sound card (a DigiRig, SignaLink, or a radio's USB audio), PTT through Radio Control (or VOX). This computer is the modem - no TNC.</td><td>1200 baud; a local VHF / UHF packet gateway (tens of miles)</td></tr>
   <tr><td><strong>Packet (KISS TNC)</strong></td><td>A KISS TNC reachable over the network: Dire Wolf (its KISS TCP port, 8001), or a hardware TNC with a TCP port. The TNC does the radio side.</td><td>Same as packet</td></tr>
   <tr><td><strong>ARDOP</strong></td><td>The free ARDOP program (ardopc) running - it is the HF modem and uses the radio's sound card itself. Allmap talks to it on its port (8515 and 8516) and keys the radio through Radio Control when ARDOP asks.</td><td>HF gateways, hundreds to thousands of miles</td></tr>
   <tr><td><strong>VARA</strong></td><td>The VARA HF or VARA FM program (by its own author, free to receive / try, paid for full speed) running, on its ports (8300 and 8301). Keys the radio through Radio Control when VARA asks.</td><td>Fast; HF (VARA HF) or VHF / UHF (VARA FM)</td></tr>
   <tr><td><strong>Telnet</strong></td><td>Internet, no radio - straight to the Winlink system (CMS).</td><td>To check your account and mail when online</td></tr>
 </table>
-<p><strong>Which gateway?</strong> Press <em>Find gateways near me</em>: Winlink's public gateway list (all of them, worldwide - it ships with Allmap, so it works offline; this copy is from December 3, 2026 and is renewed with Allmap updates; a gateway's location is the center of its grid square) sorted by distance from where you are right now (the GPS module's current position, else your grid square). While the window is open it re-sorts every 30 seconds, so it keeps up as you drive. Pick <em>VHF/UHF</em> or <em>HF</em> first - they are always listed separately - then the way (VHF/UHF: Packet 1200 for the built-in modem, VARA FM, Packet 9600; HF: VARA HF, ARDOP). Each shows its distance and direction, mode, the radio's <em>dial</em> frequency and its hours (UTC); <em>Add</em> puts it in your list with the right way and frequency. A gateway's own list entry can be out of date - if one never answers, try the next.</p>
+<p><strong>Which gateway?</strong> Press <em>Find gateways near me</em>: Winlink's public gateway list (all of them, worldwide - it ships with Allmap, so it works offline; this copy is from December 3, 2026 and is renewed with Allmap updates; a gateway's location is the center of its grid square) sorted by distance from where you are right now (the GPS module's current position, else your grid square). While the window is open it re-sorts every 30 seconds, so it keeps up as you drive. Pick <em>VHF/UHF</em> or <em>HF</em> first - they are always listed separately - then the mode (VHF/UHF: Packet 1200 for the built-in modem, VARA FM, Packet 9600; HF: VARA HF, ARDOP). Each shows its distance and direction, mode, the radio's <em>dial</em> frequency and its hours (UTC); <em>Add</em> puts it in your list with the right mode and frequency. A gateway's own list entry can be out of date - if one never answers, try the next.</p>
 <div class="note">HF frequencies: ARDOP and VARA signals sit about 1.5 kHz above the USB dial (in the middle of the audio). Gateway lists give either the dial or the center frequency - check which, and enter the <em>dial</em> frequency here.</div>
 
 <h2>Setting up</h2>
@@ -45,13 +45,13 @@
   <li>Start the module in the Module Manager (and Radio Control for PTT / CAT).</li>
   <li><strong>Callsign</strong> and Winlink <strong>Password</strong>. The password stays on this computer; only the answer to the gateway's login challenge is sent.</li>
   <li><strong>Grid square</strong>: from the GPS module, or typed in - sent to the gateway when you connect.</li>
-  <li><strong>Radio setup</strong> for the way(s) you use:
+  <li><strong>Radio setup</strong> for the mode(s) you use:
     <ul>
       <li>Packet (built-in): the radio (PTT and CAT; <em>VOX / no PTT</em> if the interface keys by VOX), the sound cards in and out, <em>TX level</em> (start about 50%), <em>TX delay</em> (300 ms suits most radios; raise it if gateways miss the start of your packets). <em>Tune by CAT</em> sets the gateway's frequency and FM when connecting (radios without CAT, e.g. the FTM-400: tune it yourself).</li>
       <li>Packet (KISS): the TNC's address and port.</li>
       <li>ARDOP / VARA: where the program runs (this computer = 127.0.0.1) and its port, the radio it keys, and for ARDOP the bandwidth (500 Hz suits most gateways). In the ARDOP / VARA program itself, pick the radio's sound card and set its own PTT to none / "by the host" so it asks Allmap.</li>
     </ul></li>
-  <li><strong>Gateways</strong>: <em>Find gateways near me</em> and <em>Add</em> (above). Or add one by hand: the way, the gateway's callsign (with SSID, e.g. W0ABC-10), the dial frequency in kHz (optional - with CAT the radio is tuned there), and for packet any digipeaters (<em>Via</em>; most need none).</li>
+  <li><strong>Gateways</strong>: <em>Find gateways near me</em> and <em>Add</em> (above). Or add one by hand: the mode, the gateway's callsign (with SSID, e.g. W0ABC-10), the dial frequency in kHz (optional - with CAT the radio is tuned there), and for packet any digipeaters (<em>Via</em>; most need none).</li>
 </ol>
 
 <h2>Using it</h2>
