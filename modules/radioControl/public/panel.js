@@ -621,7 +621,7 @@
     function describeAvailableCommands(profile) {
       var cc = (profile && profile.catCommands) || {};
       var fixed = [], templated = [];
-      var skipKeys = { format: 1, notes_format: 1, modeValues: 1 };
+      var skipKeys = { format: 1, notes_format: 1, modeValues: 1, getTxStateOn: 1 };   // getTxStateOn: a pattern, not a command
       Object.keys(cc).forEach(function (key) {
         if (skipKeys[key]) return;
         // Binary profiles: "<name>BytesTemplate" takes a value, "<name>Bytes" is fixed.
@@ -1096,6 +1096,19 @@
       // followed by a 0-255 reading) - true for every profile that uses RM
       // for its meters, generic across radios rather than hardcoded to one.
       var meterCommands = avail.standalone.filter(function (c) { return /meter/i.test(c); });
+      // Transmitting or not, for the meters: binary radios say so in the meter
+      // replies themselves (resp.tx); text radios (FT-891/950/991A/FTDX10) have a
+      // "getTxState" command (TX; -> TX0; receive, TX1/2/3; transmitting) polled here.
+      var radioTx = null;
+      if (typeof cc.getTxState === 'string') {
+        var txOn = new RegExp(cc.getTxStateOn || '^TX[1-9]');
+        pollTimers.push(setInterval(function () {
+          if (suppressPolls) return;
+          sendVirtualCommand(radio, 'getTxState', undefined, null, function (resp) {
+            if (resp && typeof resp.ascii === 'string' && /TX\d/.test(resp.ascii)) radioTx = txOn.test(resp.ascii.trim());
+          });
+        }, 1000));
+      }
       meterCommands.forEach(function (cmd) {
         var label = commandLabels[cmd] || humanizeCommand(cmd);
         var wrap = document.createElement('div');
@@ -1150,18 +1163,31 @@
         // Raw full scale: the decode spec's "max" for binary radios (e.g. 15
         // for an FT-857 nibble), otherwise the 0-255 of RM/SM text replies.
         var rawMax = (cc[cmd + 'Decode'] && cc[cmd + 'Decode'].max) || 255;
+        // "scaleByHz": [[fromHz, factor], ...] in a cal - the table is for HF and the
+        // reading scales by band (FT-857 power: half on 2 m, a fifth on 70 cm, as Hamlib)
+        function bandScale() {
+          var f = 1;
+          if (cal && Array.isArray(cal.scaleByHz) && lastLiveHz) cal.scaleByHz.forEach(function (p) { if (lastLiveHz >= p[0]) f = p[1]; });
+          return f;
+        }
         function meterFraction(unit, v, raw) {
           if (!calPoints) return raw / rawMax;
           if (unit === 'S') return Math.max(0, Math.min(1, (v + 54) / 114));
           if (unit === 'SWR') return Math.max(0, Math.min(1, (v - 1) / 4)); // full scale at 5:1
-          var top = calPoints[calPoints.length - 1][1] || 1;
+          var top = (calPoints[calPoints.length - 1][1] || 1) * bandScale();
           return Math.max(0, Math.min(1, v / top));
         }
+        function blank(text) { valEl.textContent = text; fill.style.width = '0%'; }
 
         pollTimers.push(setInterval(function () {
           if (suppressPolls) return;
           sendVirtualCommand(radio, cmd, undefined, null, function (resp) {
             if (!resp) return;
+            // resp.tx (radios whose reply shows it): the S-meter means nothing while
+            // transmitting, and SWR is only measured while transmitting
+            var tx = typeof resp.tx === 'boolean' ? resp.tx : radioTx;
+            if (tx === true && cal && cal.unit === 'S') return blank('TX');
+            if (tx === false && cal && cal.unit === 'SWR') return blank('--');
             var raw;
             if (typeof resp.value === 'number') raw = Math.min(rawMax, resp.value);
             else {
@@ -1171,7 +1197,7 @@
             }
             var frac, text;
             if (calPoints) {
-              var v = interpolate(calPoints, raw);
+              var v = interpolate(calPoints, raw) * (cal.unit === 'W' ? bandScale() : 1);
               text = formatMeter(cal.unit, v);
               frac = meterFraction(cal.unit, v, raw);
             } else {
@@ -1187,7 +1213,7 @@
       });
 
       avail.standalone = avail.standalone.filter(function (c) {
-        return freqCommands.indexOf(c) === -1 && meterCommands.indexOf(c) === -1 && c !== 'getMode';
+        return freqCommands.indexOf(c) === -1 && meterCommands.indexOf(c) === -1 && c !== 'getMode' && c !== 'getTxState';
       });
 
       // Everything above this point (VFO digit tuners, mode, meters) stays

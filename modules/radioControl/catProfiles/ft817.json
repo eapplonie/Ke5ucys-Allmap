@@ -113,6 +113,21 @@
       "0x00",
       "0x81"
     ],
+    "getSwrMeterBytes": ["0x00", "0x00", "0x00", "0x00", "0xBD"],
+    "getSwrMeterDecode": {
+      "type": "nibble",
+      "index": 1,
+      "high": true,
+      "max": 15,
+      "tx": { "minBytes": 2 },
+      "timeoutMs": 250,
+      "replyBytes": 2
+    },
+    "getSwrMeterCal": {
+      "unit": "SWR",
+      "source": "TX metering (opcode BD, 2 bytes while transmitting: SWR = high nibble of byte 2) - Hamlib ft817 (FT817_NATIVE_CAT_GET_TX_METERING); table: Hamlib FT817_SWR_CAL (Christian WA4YA, DL4YA)",
+      "points": [[0, 1.0], [1, 1.4], [2, 1.8], [3, 2.13], [4, 2.25], [5, 3.7], [6, 6.0], [7, 7.0], [8, 8.0], [9, 9.0], [10, 10.0], [15, 10.0]]
+    },
     "getSMeterBytes": [
       "0x00",
       "0x00",
@@ -124,6 +139,7 @@
       "type": "nibble",
       "index": 0,
       "max": 15,
+      "tx": { "byteEquals": "0xFF" },
       "replyBytes": 1
     },
     "getSMeterCal": {
@@ -389,7 +405,7 @@
       "074": "0074"
     }
   },
-  "notes": "Binary 5-byte CAT (FT-817/857/897 family). Opcodes verified against the FT-817ND Operating Manual CAT opcode chart (manualslib copy, p.73-75) and Hamlib's ft817 backend (rigs/yaesu/ft817.c): lock 00/80, PTT 08/88, set frequency 01 (4 BCD bytes, 10 Hz units), mode 07 (LSB 00, USB 01, CW 02, CWR 03, AM 04, FM 08, DIG 0A, PKT 0C; FM-N 88 is from Hamlib's set table), clarifier 05/85 and offset F5, VFO A/B toggle 81, split 02/82, repeater shift 09 (09 -, 49 +, 89 simplex) and offset F9, CTCSS/DCS mode 0A (0A DCS, 2A CTCSS, 4A encoder, 8A off), CTCSS tone 0B, DCS code 0C, read RX status E7, read frequency & mode 03. Serial is 8N2 (manual: 1 start, 8 data, no parity, two stop bits); CAT RATE menu 14, 4800 (default) / 9600 / 38400. Read-back: 03 returns 4 BCD bytes (10 Hz) + a mode byte whose bit 7 is a narrow flag (Hamlib masks it with 0x7F) - decoded the same way here, so CW narrow reads as CW, FM narrow as FM. S-meter: E7 low nibble (Hamlib FT817_STR_CAL). No power/SWR meter: Hamlib reads those with the undocumented 0xBD command only while transmitting, and the official manual doesn't document a power reading, so they're left out rather than guessed. No EEPROM settings: the FT-857's EEPROM addresses do not apply to the FT-817. Every SET is answered with a 1-byte ack (Hamlib waits for it); ackMs:200 waits for it. For JS8/FT8 over DIG, the radio's DIG MODE menu has to be USER-U.",
+  "notes": "Binary 5-byte CAT (FT-817/857/897 family). Opcodes verified against the FT-817ND Operating Manual CAT opcode chart (manualslib copy, p.73-75) and Hamlib's ft817 backend (rigs/yaesu/ft817.c): lock 00/80, PTT 08/88, set frequency 01 (4 BCD bytes, 10 Hz units), mode 07 (LSB 00, USB 01, CW 02, CWR 03, AM 04, FM 08, DIG 0A, PKT 0C; FM-N 88 is from Hamlib's set table), clarifier 05/85 and offset F5, VFO A/B toggle 81, split 02/82, repeater shift 09 (09 -, 49 +, 89 simplex) and offset F9, CTCSS/DCS mode 0A (0A DCS, 2A CTCSS, 4A encoder, 8A off), CTCSS tone 0B, DCS code 0C, read RX status E7, read frequency & mode 03. Serial is 8N2 (manual: 1 start, 8 data, no parity, two stop bits); CAT RATE menu 14, 4800 (default) / 9600 / 38400. Read-back: 03 returns 4 BCD bytes (10 Hz) + a mode byte whose bit 7 is a narrow flag (Hamlib masks it with 0x7F) - decoded the same way here, so CW narrow reads as CW, FM narrow as FM. S-meter: E7 low nibble (Hamlib FT817_STR_CAL). SWR meter: the undocumented TX metering command BD, as Hamlib reads it (2 bytes while transmitting, SWR = high nibble of the second byte, table FT817_SWR_CAL); the FT-857 answers the same command (checked on the air 2026-12-03), not yet tried on an FT-817. No power meter: the official manual doesn't document a power reading, so it's left out rather than guessed. No EEPROM settings: the FT-857's EEPROM addresses do not apply to the FT-817. Every SET is answered with a 1-byte ack (Hamlib waits for it); ackMs:200 waits for it. For JS8/FT8 over DIG, the radio's DIG MODE menu has to be USER-U.",
   "stopBits": 2,
   "showAllControls": true,
   "openControls": [

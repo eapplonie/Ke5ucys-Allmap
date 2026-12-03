@@ -95,8 +95,15 @@
       5,
       100
     ],
+    "getTxState": "TX;",
+    "getTxStateOn": "^TX[1-9]",
     "getSMeter": "SM0;",
     "getSwrMeter": "RM6;",
+    "getSwrMeterCal": {
+      "unit": "SWR",
+      "source": "Hamlib yaesu_default_swr_cal (newcat.c) - what Hamlib uses for this radio",
+      "points": [[0, 1.0], [12, 1.0], [39, 1.35], [65, 1.5], [89, 2.0], [242, 5.0], [255, 5.0]]
+    },
     "getPowerMeter": "RM5;",
     "getAfGain": "AG0;",
     "setAfGainTemplate": "AG0{value:3};",
@@ -544,6 +551,7 @@
     "tuneStart": "Tune"
   },
   "descriptions": {
+    "getTxState": "Transmit state (TX0; = receive, TX1/2/3; = transmitting, as Hamlib reads it) - the virtual radio uses it to show TX on the S-meter and -- on SWR in receive.",
     "ptt": "Keys the transmitter.",
     "lock": "Locks the main tuning dial so it can't be bumped by accident.",
     "split": "Split operation - transmit on VFO-B, receive on VFO-A (CAT FT).",

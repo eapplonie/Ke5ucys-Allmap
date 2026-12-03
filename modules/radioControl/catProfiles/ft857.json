@@ -51,6 +51,7 @@
       "type": "nibble",
       "index": 0,
       "max": 15,
+      "tx": { "byteEquals": "0xFF" },
       "replyBytes": 1
     },
     "getSMeterCal": {
@@ -58,17 +59,34 @@
       "source": "FT-857 manual: RX status (opcode E7) bits 0-3; Hamlib ft857_get_smeter_level: 0-9 = S0-S9 at 6 dB/step, above 9 = +10 dB/step",
       "points": [[0, -54], [9, 0], [15, 60]]
     },
+    "getSwrMeterBytes": ["0x00", "0x00", "0x00", "0x00", "0xBD"],
+    "getSwrMeterDecode": {
+      "type": "nibble",
+      "index": 1,
+      "high": true,
+      "max": 15,
+      "tx": { "minBytes": 2 },
+      "timeoutMs": 250,
+      "replyBytes": 2
+    },
+    "getSwrMeterCal": {
+      "unit": "SWR",
+      "source": "TX metering (opcode BD, 2 bytes while transmitting: SWR = high nibble of byte 2) - answered by the FT-857 (checked on the air 2026-12-03); table: Hamlib FT817_SWR_CAL (Christian WA4YA, DL4YA), same metering on this family",
+      "points": [[0, 1.0], [1, 1.4], [2, 1.8], [3, 2.13], [4, 2.25], [5, 3.7], [6, 6.0], [7, 7.0], [8, 8.0], [9, 9.0], [10, 10.0], [15, 10.0]]
+    },
     "getPowerMeterBytes": ["0x00", "0x00", "0x00", "0x00", "0xF7"],
     "getPowerMeterDecode": {
       "type": "nibble",
       "index": 0,
       "max": 15,
       "zeroWhenBitSet": 7,
+      "tx": { "bitClear": 7 },
       "replyBytes": 1
     },
     "getPowerMeterCal": {
       "unit": "W",
-      "source": "Hamlib FT857_PWR_CAL (HF; Hamlib divides by 2 on 2 m and by 5 on 70 cm - not applied here)",
+      "source": "Hamlib FT857_PWR_CAL (HF); scaleByHz: Hamlib divides by 2 on 2 m and by 5 on 70 cm",
+      "scaleByHz": [[144000000, 0.5], [420000000, 0.2]],
       "points": [[0, 0], [1, 10], [2, 15], [3, 20], [4, 34], [5, 50], [6, 66], [7, 82], [8, 100]]
     },
     "ackMs": 200,

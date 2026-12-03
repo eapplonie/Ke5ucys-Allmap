@@ -386,6 +386,8 @@ function profileStopBits(catProfileId) {
 //   {"type":"byteMap","index":4,"map":"modeValues"}    -> name whose hex code matches
 //     optional "mask": "0x7F" -> compare only those bits (FT-817: bit 7 = narrow flag)
 //   {"type":"nibble","index":0}                        -> low 4 bits (0-15)
+//     optional "high": true -> the high 4 bits instead (FT-817/857 TX metering BD: SWR)
+// "tx" in a spec says whether the reply shows the radio transmitting (see txFromReply).
 function decodeBinaryReply(buf, spec, cc) {
   if (!buf || !spec) return null;
   if (spec.type === 'bcd') {
@@ -413,9 +415,27 @@ function decodeBinaryReply(buf, spec, cc) {
     // (F7): bit 7 = 1 means PTT off, and the power nibble is garbage (reads
     // 15) then - Hamlib likewise only trusts it while transmitting.
     if (Number.isInteger(spec.zeroWhenBitSet) && ((b >> spec.zeroWhenBitSet) & 1) === 1) return 0;
-    return b & 15;
+    return spec.high ? (b >> 4) & 15 : b & 15;
   }
   return null;
+}
+
+// Whether a binary reply shows the radio transmitting, per the spec's "tx":
+//   {"bitClear": 7}       -> transmitting while bit 7 of byte 0 is 0 (FT-857 TX status F7)
+//   {"byteEquals": "0xFF"} -> transmitting when byte 0 is FF (FT-817/857 RX status E7 answers
+//                            FF while transmitting - its S-meter nibble then reads 15)
+//   {"minBytes": 2}       -> transmitting when at least 2 bytes came (TX metering BD: 2 bytes
+//                            in transmit, 1 in receive)
+// undefined = the spec doesn't say. The virtual radio uses it to blank the S-meter in
+// transmit and the SWR meter in receive.
+function txFromReply(buf, spec) {
+  const t = spec && spec.tx;
+  if (!t || !buf) return undefined;
+  if (Number.isInteger(t.minBytes)) return buf.length >= t.minBytes;
+  if (!buf.length) return undefined;
+  if (t.byteEquals) return buf[0] === parseInt(t.byteEquals, 16);
+  if (Number.isInteger(t.bitClear)) return ((buf[0] >> t.bitClear) & 1) === 0;
+  return undefined;
 }
 
 function resolveCatCommand(profile, command, value) {
@@ -459,7 +479,9 @@ function resolveCatCommand(profile, command, value) {
     const isGet = /^(get|read)/i.test(command);
     if (Array.isArray(cc[bytesKey])) {
       const expectBytes = isGet ? ((decode && decode.replyBytes) || 0) : (ackMs > 0 ? 1 : 0);
-      return { payload: Buffer.from(cc[bytesKey].map((h) => parseInt(h, 16))), expectResponse: isGet || ackMs > 0, timeoutMs: isGet ? undefined : ackMs, expectBytes, decode, isAck: !isGet && ackMs > 0 };
+      // a decode "timeoutMs" shortens the wait for replies that are sometimes shorter than
+      // replyBytes (TX metering: 1 byte in receive) - otherwise every poll would wait out the full timeout
+      return { payload: Buffer.from(cc[bytesKey].map((h) => parseInt(h, 16))), expectResponse: isGet || ackMs > 0, timeoutMs: isGet ? ((decode && decode.timeoutMs) || undefined) : ackMs, expectBytes, decode, isAck: !isGet && ackMs > 0 };
     }
     // "<name>BytesTemplate": an array of literal hex bytes plus tokens:
     //   "{freqBcd}" -> the value (Hz) divided by "<name>UnitHz" (default 10),
@@ -934,7 +956,10 @@ router.post('/radios/:id/cat', async (req, res) => {
     const result = await sendCatRaw(radio, payload, { expectResponse, timeoutMs, expectBytes });
     const response = result == null ? null : { hex: result.toString('hex'), ascii: result.toString('latin1') };
     if (response && decode) {
-      const v = decodeBinaryReply(result, decode, profile.catCommands);
+      const tx = txFromReply(result, decode);
+      if (tx !== undefined) response.tx = tx;
+      // an S-meter reply made while transmitting is not a reading - no value then
+      const v = decode.tx && decode.tx.byteEquals && tx ? null : decodeBinaryReply(result, decode, profile.catCommands);
       if (v !== null) response.value = v;
     }
     if (isAck && result && result.length && result[0] === 0xf0) {

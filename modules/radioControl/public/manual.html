@@ -69,7 +69,7 @@
 
 <h2>Radio profiles (catProfiles folder)</h2>
 <p>Each radio is one JSON file in <code>modules/radioControl/catProfiles/</code> (the launcher's <strong>Open CAT profiles folder</strong> button opens it). The code holds nothing about any specific radio - drop a file in and the radio appears; delete it and it's gone. Besides the CAT command set (<code>catCommands</code>), a profile carries its own:</p>
-<p>Profiles included: Yaesu FT-817/817ND, FT-857, FT-891, FT-950, FT-991A, FTDX10, FTM-400XDR / FTM-400DR, QRP Labs QDX, (tr)uSDX. Each one's <code>notes</code> field says where its commands were verified and what was left out and why (e.g. the FT-817 has no power/SWR meter or EEPROM settings here; the FT-991A's repeater offset amount is a per-band menu, so Map Auto Tune can only set simplex repeaters on it). The FT-950, FT-991A and FTDX10 have <em>Tuner</em> (on/off) and <em>Tune</em> buttons in the open.</p>
+<p>Profiles included: Yaesu FT-817/817ND, FT-857, FT-891, FT-950, FT-991A, FTDX10, FTM-400XDR / FTM-400DR, QRP Labs QDX, (tr)uSDX. Each one's <code>notes</code> field says where its commands were verified and what was left out and why (e.g. the FT-817 has no power meter or EEPROM settings here; the FT-991A's repeater offset amount is a per-band menu, so Map Auto Tune can only set simplex repeaters on it). The FT-950, FT-991A and FTDX10 have <em>Tuner</em> (on/off) and <em>Tune</em> buttons in the open.</p>
 <p><strong>FTM-400XDR / FTM-400DR:</strong> for a DigiRig on the radio's 10-pin DATA jack (DigiRig's FTM-400 cable). The FTM-400 has no CAT control, so this profile is audio and PTT only: audio on the DigiRig's sound card, PTT on the DigiRig's RTS line (leave PTT method on RTS). Frequency and mode are set on the radio itself; set the radio's DATA port speed (1200 / 9600 packet) in its menu to match what you run.</p>
 <p><strong>FT-950:</strong> made from the FTDX10 profile, with the same controls and layout, changed where the FT-950 differs (8-digit frequency, split with FT instead of ST, no fine tuning / zero-in / AMC / anti-VOX commands, no 60 m band button, VOX and break-in delay in milliseconds). It has an RS-232 CAT jack only, so it needs a straight serial cable or a USB-serial adapter. Set the radio's menu 026 CAT BAUD RATE to the baud rate here (4800 is the radio's default) and leave menu 028 CAT RTS OFF. PTT goes over CAT.</p>
 <ul>
@@ -95,6 +95,16 @@
   <li>Disconnect or remove one radio and the port stays open for the others; it closes when the last radio on it is disconnected or removed.</li>
   <li>Only the radio actually plugged into the DigiRig answers its commands.</li>
 </ul>
+
+<h2>Virtual radio - meters</h2>
+<p>The meters are the ones the radio's profile can read over CAT: S-meter, power and SWR where the radio has them.</p>
+<ul>
+  <li><strong>SWR</strong>: FT-817, FT-857 (TX metering, the same command Hamlib uses), FT-891, FT-950, FT-991A, FTDX10 (RM6). It reads only while transmitting - <em>--</em> in receive. Calibration: Hamlib's tables (FT-817 table for the FT-817/857, Hamlib's Yaesu default for the FT-891/950/991A, its FTDX10 table).</li>
+  <li><strong>S-meter</strong> shows <em>TX</em> while transmitting (the receive reading means nothing then).</li>
+  <li>How it knows the radio is transmitting: the FT-817/857 say so in their meter replies; the FT-891, FT-950, FT-991A and FTDX10 are asked with <code>TX;</code> once a second (TX0 = receive, TX1/2/3 = transmitting, as Hamlib reads it) - so it also shows when you key from the mic or the data port.</li>
+  <li><strong>Power</strong> on the FT-857: the meter table is for HF; on 2 m the reading is halved and on 70 cm divided by 5, as Hamlib does. The radio's power meter has 15 steps, so the watts are approximate.</li>
+</ul>
+<p>The FTM-400, QDX and truSDX have no meters over CAT.</p>
 
 <h2>Virtual radio - minimize</h2>
 <p>The <strong>&minus;</strong> button under the meters (right of the band buttons) hides everything below the separator line - PTT, settings and all other controls - leaving just the VFO display, band buttons and meters. Click <strong>+</strong> to bring them back.</p>

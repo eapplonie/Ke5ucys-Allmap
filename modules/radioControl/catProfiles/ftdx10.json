@@ -120,6 +120,8 @@
       5,
       100
     ],
+    "getTxState": "TX;",
+    "getTxStateOn": "^TX[1-9]",
     "getSMeter": "SM0;",
     "getSwrMeter": "RM6;",
     "getPowerMeter": "RM5;",
@@ -454,6 +456,7 @@
     "tuneStart": "Tune"
   },
   "descriptions": {
+    "getTxState": "Transmit state (TX0; = receive, TX1/2/3; = transmitting, as Hamlib reads it) - the virtual radio uses it to show TX on the S-meter and -- on SWR in receive.",
     "ptt": "Keys the transmitter.",
     "lock": "Locks the main tuning dial so it can't be bumped by accident.",
     "split": "Split operation - transmit on a different frequency than you receive (VFO-B), for working pileups.",
