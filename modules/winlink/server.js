@@ -28,10 +28,10 @@ const log = (type, msg) => moduleslog.log(ID, type, msg);
 
 const DEFAULTS = {
   mycall: '', password: '', useGps: true, grid: '',
-  packet: { radioId: '', audioIn: '', audioOut: '', txLevel: 50, txLevel4800: 50, txLevel9600: 50, txDelayMs: 300, catTune: true },
+  packet: { radioId: '', audioIn: '', audioOut: '', txLevel: 50, txLevel4800: 50, txLevel9600: 50, txDelayMs: 300 },
   kiss: { host: '127.0.0.1', port: 8001 },
-  ardop: { host: '127.0.0.1', port: 8515, bandwidth: '500MAX', radioId: '', catTune: true },
-  vara: { host: '127.0.0.1', port: 8300, bandwidth: '', radioId: '', catTune: true },
+  ardop: { host: '127.0.0.1', port: 8515, bandwidth: '500MAX', radioId: '' },
+  vara: { host: '127.0.0.1', port: 8300, bandwidth: '', radioId: '' },
   gateways: [],                 // { id, call, transport, freqKHz, via, note }
   ui: { collapsed: {} }
 };
@@ -166,7 +166,8 @@ async function connect(gw) {
       else {
         const c = s[gw.transport];
         if (!c) throw new Error('unknown connection type ' + gw.transport);
-        if (gw.freqKHz && c.catTune && c.radioId) {
+        // Connect always tunes first when the radio has CAT and the gateway has a frequency
+        if (gw.freqKHz && c.radioId) {
           const tuned = await catTune(c.radioId, gw.freqKHz * 1000, tuneModes(gw));
           L('info', tuned ? `Radio tuned to ${gw.freqKHz} kHz` : 'The radio has no CAT - tune it to ' + gw.freqKHz + ' kHz yourself');
         }
@@ -251,7 +252,6 @@ router.put('/settings', (req, res) => {
     const c = settings[k], v = b[k];
     for (const f of ['radioId', 'audioIn', 'audioOut', 'host', 'bandwidth']) if (v[f] !== undefined && f in c) c[f] = String(v[f]);
     for (const f of ['port', 'txLevel', 'txLevel4800', 'txLevel9600', 'txDelayMs']) if (v[f] !== undefined && f in c) c[f] = Math.max(0, Math.min(65535, Math.round(+v[f]) || 0));
-    if (v.catTune !== undefined && 'catTune' in c) c.catTune = !!v.catTune;
   }
   if (b.ui && b.ui.collapsed) settings.ui = { collapsed: Object.assign({}, (settings.ui || {}).collapsed, b.ui.collapsed) };
   saveSettings();
@@ -337,24 +337,6 @@ router.post('/connect', async (req, res) => {
   if (!running) return res.status(409).json({ error: 'the Winlink module is stopped' });
   try { await connect(gw); res.json({ ok: true }); } catch (e) { res.status(409).json({ error: e.message }); }
 });
-// Tune button: the radio set up for this gateway's mode to its frequency (and FM / USB) now,
-// by CAT, whether or not "Tune by CAT" is ticked. Not while connected.
-router.post('/tune', async (req, res) => {
-  const gw = settings.gateways.find((g) => g.id === String((req.body || {}).id));
-  if (!gw) return res.status(400).json({ error: 'pick a gateway' });
-  if (!running) return res.status(409).json({ error: 'the Winlink module is stopped' });
-  if (sess.state !== 'idle') return res.status(409).json({ error: 'not while connected / connecting' });
-  if (!gw.freqKHz) return res.status(400).json({ error: gw.call + ' has no frequency' });
-  const c = settings[gw.transport];
-  if (!c || !('radioId' in c)) return res.status(400).json({ error: 'this mode has no radio to tune' });
-  if (!c.radioId) return res.status(400).json({ error: 'pick the radio for this mode in Radio setup first' });
-  try {
-    const tuned = await catTune(c.radioId, gw.freqKHz * 1000, tuneModes(gw));
-    if (!tuned) return res.status(409).json({ error: 'the radio has no CAT - tune it to ' + gw.freqKHz + ' kHz yourself' });
-    log('config', `Tuned to ${gw.call} on ${gw.freqKHz} kHz`);
-    res.json({ ok: true, freqKHz: gw.freqKHz });
-  } catch (e) { res.status(502).json({ error: e.message }); }
-});
 router.post('/abort', async (req, res) => {
   if (sess.state === 'idle') return res.json({ ok: true });
   slog('info', sess.state === 'connecting' ? 'Stopping...' : 'Disconnecting...');
@@ -377,10 +359,7 @@ router.get('/radios', async (req, res) => {
   try {
     const prefix = await rcPrefix();
     const radios = await getJson(`${OWN}${prefix}/radios`);
-    const profiles = await getJson(`${OWN}${prefix}/catProfiles`).catch(() => []);
-    // cat: the radio's CAT profile can set the frequency (radios without CAT: no Tune button)
-    const canTune = (r) => { const p = profiles.find((x) => x.id === r.catProfile); return !!(p && p.catCommands && hasSet(p.catCommands, 'setFrequency')); };
-    res.json(radios.filter((r) => r.connected !== false && r.type !== 'rtl-sdr').map((r) => ({ id: r.id, name: r.name, type: r.type, cat: canTune(r) })));
+    res.json(radios.filter((r) => r.connected !== false && r.type !== 'rtl-sdr').map((r) => ({ id: r.id, name: r.name, type: r.type })));
   } catch (e) { res.status(503).json({ error: e.message }); }
 });
 router.get('/audio-devices', async (req, res) => { try { res.json(await audio.listDevices()); } catch (e) { res.status(500).json({ error: e.message }); } });

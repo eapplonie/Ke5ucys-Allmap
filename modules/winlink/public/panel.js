@@ -13,14 +13,13 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function ago(ms) { var s = Math.round((Date.now() - ms) / 1000); return s < 90 ? s + ' s ago' : s < 5400 ? Math.round(s / 60) + ' min ago' : s < 172800 ? Math.round(s / 3600) + ' h ago' : Math.round(s / 86400) + ' d ago'; }
   var WAY = { packet: 'Packet 1200', kiss: 'Packet (KISS)', ardop: 'ARDOP', vara: 'VARA', telnet: 'Telnet' };
-  var settings = null, editing = null, lastLine = 0, catRadios = {};
+  var settings = null, editing = null, lastLine = 0;
   function note(t, bad) { var e = $('wlStatus'); e.textContent = t; e.style.color = bad ? '#ff9a9a' : ''; }
   function put(patch) { return api('PUT', '/settings', patch).then(function (s) { settings = s; render(); return s; }).catch(function (e) { note(e.message, true); }); }
 
   function fillDevices() {
     return Promise.all([api('GET', '/radios').catch(function () { return []; }), api('GET', '/audio-devices').catch(function () { return { in: [], out: [] }; })]).then(function (r) {
       var radios = r[0], dev = r[1];
-      catRadios = {}; radios.forEach(function (x) { if (x.cat) catRadios[x.id] = true; });
       var ro = '<option value="">- VOX / no PTT -</option>' + radios.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.name) + '</option>'; }).join('');
       ['wlPkRadio', 'wlArRadio', 'wlVaRadio'].forEach(function (id) { $(id).innerHTML = ro; });
       $('wlPkIn').innerHTML = '<option value="">- audio in -</option>' + (dev.in || []).map(function (x) { return '<option value="' + esc(x.name) + '">' + esc(x.name) + '</option>'; }).join('');
@@ -40,15 +39,14 @@
     if (editing !== 'wlPk48Level') $('wlPk48Level').value = s.packet.txLevel4800 == null ? 50 : s.packet.txLevel4800;
     if (editing !== 'wlPk96Level') $('wlPk96Level').value = s.packet.txLevel9600 == null ? 50 : s.packet.txLevel9600;
     if (editing !== 'wlPkDelay') $('wlPkDelay').value = s.packet.txDelayMs;
-    $('wlPkCat').checked = !!s.packet.catTune;
     if (editing !== 'wlKissHost') $('wlKissHost').value = s.kiss.host;
     if (editing !== 'wlKissPort') $('wlKissPort').value = s.kiss.port;
     if (editing !== 'wlArHost') $('wlArHost').value = s.ardop.host;
     if (editing !== 'wlArPort') $('wlArPort').value = s.ardop.port;
-    $('wlArRadio').value = s.ardop.radioId; $('wlArBw').value = s.ardop.bandwidth || '500MAX'; $('wlArCat').checked = !!s.ardop.catTune;
+    $('wlArRadio').value = s.ardop.radioId; $('wlArBw').value = s.ardop.bandwidth || '500MAX';
     if (editing !== 'wlVaHost') $('wlVaHost').value = s.vara.host;
     if (editing !== 'wlVaPort') $('wlVaPort').value = s.vara.port;
-    $('wlVaRadio').value = s.vara.radioId; $('wlVaCat').checked = !!s.vara.catTune;
+    $('wlVaRadio').value = s.vara.radioId;
     var col = (s.ui && s.ui.collapsed) || {};
     Array.prototype.forEach.call(document.querySelectorAll('#winlinkPanel [data-sec]'), function (h) {
       var k = h.getAttribute('data-sec'), shut = !!col[k];
@@ -60,15 +58,11 @@
     s.gateways.forEach(function (g) {
       var d = document.createElement('div');
       d.className = 'wlGw';
-      // Tune only when the radio picked for this mode has CAT
-      var rc = s[g.transport], canTune = !!g.freqKHz && (g.transport === 'packet' || g.transport === 'ardop' || g.transport === 'vara') && !!(rc && rc.radioId && catRadios[rc.radioId]);
       d.innerHTML = '<span><b>' + esc(g.call) + '</b> <span class="wlSub">' + esc(g.note || WAY[g.transport] || g.transport) + (g.freqKHz ? ' ' + fmtFreq(g.freqKHz) : '') + (g.via ? ' via ' + esc(g.via) : '') + '</span></span>' +
-        (canTune ? '<button class="wlBtn" title="Tune the radio to this gateway now by CAT (its frequency, and the radio&#39;s data mode: PKT / DATA-FM or DIG / DATA-U, else FM / USB) - the radio picked for this mode in Radio setup. Does not transmit.">Tune</button>' : '') +
         '<button class="wlBtn go" title="Connect: send what is in the outbox, receive what is waiting (this transmits)">Connect</button><button class="wlBtn" title="Remove this gateway">x</button>';
-      var b = d.querySelectorAll(':scope > button'), k = 0;
-      if (canTune) b[k++].addEventListener('click', function () { note('Tuning to ' + g.call + '...'); api('POST', '/tune', { id: g.id }).then(function (r) { note('Tuned to ' + g.call + ' on ' + fmtFreq(r.freqKHz)); }).catch(function (e) { note(e.message, true); }); });
-      b[k++].addEventListener('click', function () { lastLine = 0; $('wlLog').textContent = ''; api('POST', '/connect', { id: g.id }).catch(function (e) { note(e.message, true); }); });
-      b[k].addEventListener('click', function () { if (confirm('Remove ' + g.call + '?')) api('DELETE', '/gateways/' + g.id).then(load); });
+      var b = d.querySelectorAll(':scope > button');
+      b[0].addEventListener('click', function () { lastLine = 0; $('wlLog').textContent = ''; api('POST', '/connect', { id: g.id }).catch(function (e) { note(e.message, true); }); });
+      b[1].addEventListener('click', function () { if (confirm('Remove ' + g.call + '?')) api('DELETE', '/gateways/' + g.id).then(load); });
       gb.appendChild(d);
     });
   }
@@ -102,12 +96,9 @@
   bind('wlPkLevel', 'packet', 'txLevel', function (t) { return +t.value; }); bind('wlPkDelay', 'packet', 'txDelayMs', function (t) { return +t.value; });
   bind('wlPk48Level', 'packet', 'txLevel4800', function (t) { return +t.value; });
   bind('wlPk96Level', 'packet', 'txLevel9600', function (t) { return +t.value; });
-  bind('wlPkCat', 'packet', 'catTune', function (t) { return t.checked; });
   bind('wlKissHost', 'kiss', 'host'); bind('wlKissPort', 'kiss', 'port', function (t) { return +t.value; });
   bind('wlArHost', 'ardop', 'host'); bind('wlArPort', 'ardop', 'port', function (t) { return +t.value; }); bind('wlArRadio', 'ardop', 'radioId'); bind('wlArBw', 'ardop', 'bandwidth');
-  bind('wlArCat', 'ardop', 'catTune', function (t) { return t.checked; });
   bind('wlVaHost', 'vara', 'host'); bind('wlVaPort', 'vara', 'port', function (t) { return +t.value; }); bind('wlVaRadio', 'vara', 'radioId');
-  bind('wlVaCat', 'vara', 'catTune', function (t) { return t.checked; });
   Array.prototype.forEach.call(document.querySelectorAll('#winlinkPanel [data-sec]'), function (h) {
     h.addEventListener('click', function () { var o = {}; o[h.getAttribute('data-sec')] = !h.classList.contains('shut'); put({ ui: { collapsed: o } }); });
   });
