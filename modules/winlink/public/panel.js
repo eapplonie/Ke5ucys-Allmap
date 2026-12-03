@@ -186,7 +186,9 @@
       if (atBottom) lg.scrollTop = lg.scrollHeight;
       var busy = st.state !== 'idle';
       $('wlAbort').style.display = busy ? '' : 'none';
+      $('wlAbort').textContent = st.state === 'connecting' ? 'Stop trying' : 'Disconnect';
       if (busy) note((st.state === 'connecting' ? 'Connecting to ' : 'Connected to ') + st.gateway.call + ' (' + (WAY[st.gateway.transport] || '') + ')');
+      else if (st.result && st.result.stopped) note('Last connection: stopped');
       else if (st.result && st.result.error) note('Last connection: ' + st.result.error, true);
       else if (st.result) note('Last connection: ' + st.result.sent + ' sent, ' + st.result.received + ' received');
       gpsGrid = st.grid && /^GPS/.test(st.gridFrom || '') ? { grid: st.grid, from: st.gridFrom } : null;

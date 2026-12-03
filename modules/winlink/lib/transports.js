@@ -28,6 +28,14 @@ function queueReader() {
   };
 }
 
+// Stop pressed while still connecting: run fn once (now if already stopped); returns a remover
+function onAbort(o, fn) {
+  if (!o.signal) return () => {};
+  if (o.signal.aborted) { fn(); return () => {}; }
+  o.signal.addEventListener('abort', fn, { once: true });
+  return () => o.signal.removeEventListener('abort', fn);
+}
+
 // ---------------------------------------------------------------- packet, built-in modem
 // o: { mycall, target, via, audio, inDevice, outDevice, ptt(on) -> Promise, txLevel, txDelayMs, paclen, window, log, onAirtime(sec) }
 async function dialPacket(o) {
@@ -58,7 +66,8 @@ async function dialPacket(o) {
     sendFrame: (f) => { txq.push(f); setTimeout(flush, 30); }, log: o.log });
   demodLink.frame = (f) => link.frame(f);
   const cleanup = () => { if (cap) { cap.stop(); cap = null; } };
-  try { await link.connect(); } catch (e) { cleanup(); throw e; }
+  const off = onAbort(o, () => { txq.length = 0; link.abortConnect('stopped'); });   // nothing more goes out; a transmission already on the air finishes and PTT is released
+  try { await link.connect(); } catch (e) { cleanup(); throw e; } finally { off(); }
   return { write: (b) => link.write(b), read: () => link.read(), close: async () => { try { await link.disconnect(); } finally { cleanup(); } } };
 }
 
@@ -86,7 +95,8 @@ async function dialKiss(o) {
   });
   sock.on('error', () => {});
   sock.on('close', () => link.closed());
-  try { await link.connect(); } catch (e) { sock.destroy(); throw e; }
+  const off = onAbort(o, () => link.abortConnect('stopped'));
+  try { await link.connect(); } catch (e) { sock.destroy(); throw e; } finally { off(); }
   return { write: (b) => link.write(b), read: () => link.read(), close: async () => { try { await link.disconnect(); } finally { sock.destroy(); } } };
 }
 
@@ -141,6 +151,7 @@ async function dialArdop(o) {
     done = resolve; fail = reject;
     cmd('ARQCALL ' + o.target + ' 10');
     setTimeout(() => { if (!connected) reject(new Error('ARDOP: no answer from ' + o.target)); }, o.connectTimeoutMs || 180000);
+    onAbort(o, () => { if (!connected) reject(new Error('stopped')); });
   }).catch((e) => { cmd('ABORT'); setTimeout(() => { ctl.destroy(); data.destroy(); }, 500); throw e; });
   return {
     write: (b) => { const h = Buffer.alloc(2); h.writeUInt16BE(b.length); data.write(Buffer.concat([h, b])); },
@@ -170,6 +181,7 @@ async function dialVara(o) {
     done = resolve; fail = reject;
     cmd('CONNECT ' + o.mycall + ' ' + o.target);
     setTimeout(() => { if (!connected) reject(new Error('VARA: no answer from ' + o.target)); }, o.connectTimeoutMs || 180000);
+    onAbort(o, () => { if (!connected) reject(new Error('stopped')); });
   }).catch((e) => { cmd('ABORT'); setTimeout(() => { ctl.destroy(); data.destroy(); }, 500); throw e; });
   return {
     write: (b) => data.write(b),
@@ -184,6 +196,7 @@ async function dialTelnet(o) {
     const s = net.createConnection(o.port || 8772, o.host || 'server.winlink.org');
     s.setTimeout(30000, () => s.destroy(new Error('timed out')));
     s.once('connect', () => resolve(s)); s.once('error', (e) => reject(new Error('Winlink CMS: ' + e.message)));
+    onAbort(o, () => { s.destroy(); reject(new Error('stopped')); });
   });
   sock.setTimeout(0);
   const rx = queueReader();
@@ -191,6 +204,7 @@ async function dialTelnet(o) {
   await new Promise((resolve, reject) => {
     let buf = '';
     const t = setTimeout(() => reject(new Error('Winlink CMS: no login prompt')), 30000);
+    onAbort(o, () => { clearTimeout(t); sock.destroy(); reject(new Error('stopped')); });
     const on = (d) => {
       buf += d.toString('latin1');
       if (/callsign\s*:/i.test(buf)) { sock.write(o.mycall + '\r'); buf = buf.replace(/[\s\S]*callsign\s*:/i, ''); }

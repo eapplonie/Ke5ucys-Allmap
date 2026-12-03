@@ -71,6 +71,12 @@ class Link {
       tryIt();
     });
   }
+  // stop trying to connect (the user pressed Stop)
+  abortConnect(reason) {
+    if (this.state !== 'connecting') return;
+    this.stopT1(); this.state = 'disconnected';
+    if (this.onFailed) { const f = this.onFailed; this.onFailed = null; f(new Error(reason || 'stopped')); }
+  }
   disconnect() {
     return new Promise((resolve) => {
       if (this.state === 'disconnected') return resolve();

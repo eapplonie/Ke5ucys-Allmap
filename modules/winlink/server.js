@@ -127,17 +127,20 @@ async function connect(gw) {
   if (!me) throw new Error('set your callsign first');
   if (sess.state !== 'idle') throw new Error('already connected / connecting');
   sess.state = 'connecting'; sess.gateway = gw; sess.started = Date.now(); sess.lines = []; sess.abort = false; sess.result = null; sess.airtime = 0;
+  const ac = new AbortController(); sess.ac = ac;
+  const signal = ac.signal;
+  const stopped = () => { if (signal.aborted) throw new Error('stopped'); };
   const L = (k, t) => slog(k, t);
   (async () => {
     let conn = null;
     try {
-      await updateWhere();
+      await updateWhere(); stopped();
       const via = String(gw.via || '').split(/[\s,]+/).filter(Boolean);
       const target = gw.call.toUpperCase().trim();
       L('info', `Connecting to ${target} by ${gw.transport}${gw.freqKHz ? ' on ' + gw.freqKHz + ' kHz' : ''}`);
       log('config', `Connecting to ${target} (${gw.transport})`);
-      if (gw.transport === 'telnet') conn = await T.dialTelnet({ mycall: me });
-      else if (gw.transport === 'kiss') conn = await T.dialKiss({ mycall: me, target, via, host: s.kiss.host, port: +s.kiss.port, log: L });
+      if (gw.transport === 'telnet') conn = await T.dialTelnet({ mycall: me, signal });
+      else if (gw.transport === 'kiss') conn = await T.dialKiss({ mycall: me, target, via, host: s.kiss.host, port: +s.kiss.port, log: L, signal });
       else {
         const c = s[gw.transport];
         if (!c) throw new Error('unknown connection type ' + gw.transport);
@@ -146,13 +149,15 @@ async function connect(gw) {
           const tuned = await catTune(c.radioId, gw.freqKHz * 1000, modes);
           L('info', tuned ? `Radio tuned to ${gw.freqKHz} kHz` : 'The radio has no CAT - tune it to ' + gw.freqKHz + ' kHz yourself');
         }
+        stopped();
         const pttFn = (on) => ptt(c.radioId, on);
         if (gw.transport === 'packet') {
           if (!c.audioIn || !c.audioOut) throw new Error('pick the sound cards for packet first');
-          conn = await T.dialPacket({ mycall: me, target, via, audio, inDevice: c.audioIn, outDevice: c.audioOut, ptt: pttFn, txLevel: c.txLevel, txDelayMs: c.txDelayMs, log: L, onAirtime: (x) => { sess.airtime += x; } });
-        } else if (gw.transport === 'ardop') conn = await T.dialArdop({ mycall: me, target, host: c.host, port: +c.port, bandwidth: c.bandwidth, ptt: pttFn, log: L });
-        else if (gw.transport === 'vara') conn = await T.dialVara({ mycall: me, target, host: c.host, port: +c.port, bandwidth: c.bandwidth, ptt: pttFn, log: L });
+          conn = await T.dialPacket({ mycall: me, target, via, audio, inDevice: c.audioIn, outDevice: c.audioOut, ptt: pttFn, txLevel: c.txLevel, txDelayMs: c.txDelayMs, log: L, onAirtime: (x) => { sess.airtime += x; }, signal });
+        } else if (gw.transport === 'ardop') conn = await T.dialArdop({ mycall: me, target, host: c.host, port: +c.port, bandwidth: c.bandwidth, ptt: pttFn, log: L, signal });
+        else if (gw.transport === 'vara') conn = await T.dialVara({ mycall: me, target, host: c.host, port: +c.port, bandwidth: c.bandwidth, ptt: pttFn, log: L, signal });
       }
+      if (signal.aborted) { try { await conn.close(); } catch (_) {} conn = null; throw new Error('stopped'); }
       sess.conn = conn; sess.state = 'connected';
       L('info', 'Connected - exchanging mail');
       const outbox = fs.readdirSync(path.join(MAIL_DIR, 'outbox')).map((f) => loadJson(path.join(MAIL_DIR, 'outbox', f), null)).filter(Boolean).map((m) => Object.assign({}, m, { files: (m.files || []).map((f) => ({ name: f.name, data: Buffer.from(f.data || '', 'base64') })) }));
@@ -178,10 +183,14 @@ async function connect(gw) {
       sess.result = { received: res.received.length, sent: res.sent.length };
       L('info', `Done: ${res.sent.length} sent, ${res.received.length} received`);
     } catch (e) {
-      L('error', e.message);
-      log('error', `Winlink session: ${e.message}`);
-      sess.result = { error: e.message };
+      if (signal.aborted) { L('info', 'Stopped'); sess.result = { stopped: true }; }
+      else {
+        L('error', e.message);
+        log('error', `Winlink session: ${e.message}`);
+        sess.result = { error: e.message };
+      }
     } finally {
+      sess.ac = null;
       try { if (conn) await conn.close(); } catch (_) {}
       sess.conn = null; sess.state = 'idle';
       L('info', 'Disconnected');
@@ -291,8 +300,11 @@ router.post('/connect', async (req, res) => {
   try { await connect(gw); res.json({ ok: true }); } catch (e) { res.status(409).json({ error: e.message }); }
 });
 router.post('/abort', async (req, res) => {
-  if (sess.conn) { slog('info', 'Aborting...'); try { await sess.conn.close(); } catch (_) {} }
+  if (sess.state === 'idle') return res.json({ ok: true });
+  slog('info', sess.state === 'connecting' ? 'Stopping...' : 'Disconnecting...');
+  if (sess.ac) sess.ac.abort();
   res.json({ ok: true });
+  if (sess.conn) { try { await sess.conn.close(); } catch (_) {} }
 });
 let whereAsked = 0;
 router.get('/status', (req, res) => {
