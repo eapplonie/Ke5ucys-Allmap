@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Weather Radio Alerts - all alerts</title>
+<style>
+  :root { --bg: #0f1923; --panel: #16222f; --border: #2a3d52; --text: #cde; --dim: #8fa8bd; --accent: #4ab3ff; color-scheme: dark; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 13px system-ui, sans-serif; padding: 12px; }
+  h1 { font-size: 16px; color: var(--accent); margin: 0 0 8px; }
+  .bar { display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; align-items: center; }
+  select, input { background: var(--panel); color: var(--text); border: 1px solid var(--border); padding: 4px; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { border-bottom: 1px solid var(--border); padding: 5px 8px; text-align: left; vertical-align: top; }
+  th { color: var(--dim); font-weight: normal; font-size: 12px; }
+  tr.sel { background: #1f2f3f; }
+  .sub { color: var(--dim); font-size: 11px; }
+  code { font-size: 11px; color: var(--dim); }
+  button { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 3px; padding: 2px 8px; cursor: pointer; }
+</style>
+</head>
+<body>
+<h1>Weather Radio Alerts received</h1>
+<div class="bar">
+  <select id="kind"><option value="">All kinds</option><option value="warning">Warnings</option><option value="watch">Watches</option><option value="statement">Statements</option><option value="emergency">Emergencies</option><option value="test">Tests</option><option value="other">Other</option></select>
+  <label><input type="checkbox" id="mine"> Only my area</label>
+  <input type="search" id="q" placeholder="Filter: county, event, sender...">
+  <span id="count" class="sub"></span>
+</div>
+<table>
+  <thead><tr><th>Received</th><th>Event</th><th>Where</th><th>In effect</th><th>From</th><th>Heard on</th><th></th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+<script>
+(function () {
+  var API = '/api/modules/nwrAlerts';
+  var COLORS = { warning: '#ff5050', watch: '#ffa040', statement: '#4ab3ff', emergency: '#c080ff', test: '#8fa8bd', other: '#8fa8bd' };
+  var all = [];
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function when(ms) { var d = new Date(ms); return d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
+  function load() { return fetch(API + '/alerts').then(function (r) { return r.json(); }).then(function (d) { all = d; draw(); }); }
+  function draw() {
+    var k = document.getElementById('kind').value, mine = document.getElementById('mine').checked, q = document.getElementById('q').value.toLowerCase();
+    var list = all.filter(function (a) { return (!k || a.kind === k) && (!mine || a.mine) && (!q || JSON.stringify(a).toLowerCase().indexOf(q) >= 0); });
+    document.getElementById('count').textContent = list.length + ' of ' + all.length;
+    var sel = location.hash.slice(1);
+    document.getElementById('rows').innerHTML = list.map(function (a) {
+      return '<tr id="a' + a.id + '"' + (a.id === sel ? ' class="sel"' : '') + '><td>' + when(a.received) + '</td>' +
+        '<td><b style="color:' + (COLORS[a.kind] || '#cde') + ';">' + esc(a.eventName) + '</b>' + (a.mine ? '<br><span style="color:#ff9a9a;">your area</span>' : '') + (a.active ? '<br><span class="sub">in effect</span>' : '') + '</td>' +
+        '<td>' + a.locations.map(function (l) { return esc(l.name) + (l.part ? ' <span class="sub">(' + esc(l.partName) + ')</span>' : ''); }).join('<br>') + '</td>' +
+        '<td>' + when(a.issued) + '<br><span class="sub">to ' + when(a.expires) + '</span></td>' +
+        '<td>' + esc(a.orgName) + '<br><span class="sub">' + esc(a.sender) + '</span></td>' +
+        '<td>' + a.channels.map(function (c) { return c.toFixed(3); }).join(', ') + ' MHz<br><span class="sub">' + a.copies + ' of ' + (a.ofCopies || 3) + ' copies agreed</span></td>' +
+        '<td><button data-del="' + a.id + '">Delete</button><br><code>' + esc(a.header) + '</code></td></tr>';
+    }).join('') || '<tr><td colspan="7" class="sub">Nothing yet. Alerts are only sent for warnings, watches and tests - the weekly test (RWT) comes about once a week.</td></tr>';
+    Array.prototype.forEach.call(document.querySelectorAll('button[data-del]'), function (b) {
+      b.onclick = function () { if (confirm('Delete this alert?')) fetch(API + '/alerts/' + b.getAttribute('data-del'), { method: 'DELETE' }).then(load); };
+    });
+    if (sel && document.getElementById('a' + sel)) document.getElementById('a' + sel).scrollIntoView();
+  }
+  ['kind', 'mine'].forEach(function (id) { document.getElementById(id).onchange = draw; });
+  document.getElementById('q').oninput = draw;
+  load();
+  setInterval(load, 15000);
+})();
+</script>
+</body>
+</html>

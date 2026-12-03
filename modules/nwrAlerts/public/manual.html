@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Weather Radio Alerts module manual - Ke5ucy's Allmap</title>
+<style>
+  body { font-family: Segoe UI, Arial, sans-serif; background: #0b1622; color: #cde; max-width: 860px; margin: 0 auto; padding: 24px 20px 60px; line-height: 1.5; }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  h2 { font-size: 16px; color: #66ccff; border-bottom: 1px solid #3a5a78; padding-bottom: 6px; margin-top: 28px; }
+  h3 { font-size: 14px; color: #b8cfe3; margin-bottom: 4px; }
+  code { background: #16222f; border: 1px solid #3a5a78; border-radius: 3px; padding: 1px 5px; }
+  td, th { border: 1px solid #3a5a78; padding: 4px 10px; text-align: left; font-size: 14px; vertical-align: top; }
+  table { border-collapse: collapse; margin: 8px 0; }
+  a { color: #66ccff; }
+</style>
+</head>
+<body>
+<h1>Weather Radio Alerts module</h1>
+<p>Part of <a href="/manual.html">Ke5ucy's Allmap</a>. One of the weather modules - <a href="/manual.html#weather">Weather by radio</a> in the Allmap manual compares them all.</p>
+
+<h2>What it does</h2>
+<p>NOAA Weather Radio stations (over 1000 transmitters across the U.S., on 162.400 - 162.550 MHz) send a short <strong>digital header</strong> (SAME) at the start of every warning, watch, statement and test, before the spoken message. This module decodes those headers - no internet, no outside programs:</p>
+<ul>
+  <li><strong>What</strong>: the event (Tornado Warning, Flash Flood Watch, Winter Storm Warning, Civil Emergency, Required Weekly Test...).</li>
+  <li><strong>Where</strong>: every county it covers (or part of a county: northwest, south...), named and placed on the map.</li>
+  <li><strong>When</strong>: when it was issued and when it ends.</li>
+  <li><strong>Who</strong>: National Weather Service, civil authorities, broadcast station or national, and the sending station.</li>
+</ul>
+<p>Alerts for <strong>your area</strong> (the county you're in, and any you add) are marked, and can sound in the browser. It also shows when the 1050 Hz <em>alert tone</em> is on the air, and keeps every alert received for 30 days.</p>
+<p>Weather Radio only sends headers when there is something to send - a warning, watch or statement, and the <em>Required Weekly Test</em> (once a week, on a day and time set by the local NWS office). Between them it's silent here, even though the voice broadcast goes on all the time.</p>
+
+<h2>What you need</h2>
+<ul>
+  <li><strong>A radio</strong> from <a href="/modules/radioControl/manual.html">Radio Control</a>, any of:
+    <ul>
+      <li><strong>An SDR</strong>: hears all seven channels at once - whichever stations are in range are heard, wherever you travel, with no channel to pick.</li>
+      <li><strong>A transceiver or receiver</strong> that tunes 162.4 - 162.55 MHz (most 2 m / 70 cm mobiles and handhelds, scanners), its <strong>audio into a sound card</strong> (built-in USB audio, or an interface such as a DigiRig on its data jack). It listens on one channel: pick the one your nearest transmitter is on. With CAT, this module tunes it to the channel and FM through Radio Control (<em>Tune the radio by CAT</em>). Without CAT (e.g. the FTM-400): tune it yourself, FM, squelch open or set low so the headers aren't cut off.</li>
+    </ul></li>
+  <li><strong>An antenna</strong> for 162 MHz: a 2 m antenna works well (the band is just above 2 m); a scanner antenna or the SDR's own whip works near a transmitter. Weather Radio range is about 40 miles from a transmitter, more from high ground.</li>
+  <li><strong>Your location</strong> (optional, for "your area"): from the GPS module or typed in.</li>
+</ul>
+
+<h2>Using it</h2>
+<ol>
+  <li>Start the module in the Module Manager (and Radio Control; the GPS module for your county).</li>
+  <li>Tick <em>Receive</em>, pick the <em>Radio</em>:
+    <ul>
+      <li>SDR: <em>Channels</em> - all seven (normal), or one.</li>
+      <li>Receiver / transceiver: the <em>Sound card</em> its audio comes in on, the <em>Channel</em>, and <em>Tune the radio by CAT</em> if it has CAT.</li>
+    </ul></li>
+  <li>The status line says what it's listening on and the last alert heard. With an SDR the signal on each channel shows below it (dB; a station in range stands well above the rest, in green). With a sound card, the green bar is the audio level - aim for a third to two thirds.</li>
+</ol>
+<h3>Your area</h3>
+<ul>
+  <li><strong>Location from GPS</strong>: the GPS module's fix (or its last known position); off or no GPS: the latitude / longitude you type. <em>Your county</em> shows the county it is in (the county whose middle is nearest - near a county line this can pick the neighbor; add your own with <em>Also my counties</em>).</li>
+  <li><strong>Also my counties</strong>: type a county name and pick it - more counties to treat as yours. Remove one with its x.</li>
+  <li>An alert covers your area when it lists one of your counties, or your whole state.</li>
+  <li><strong>Sound for my area</strong>: a new warning or emergency for your area beeps three times in this browser (the page has to be open).</li>
+</ul>
+<h3>Alerts</h3>
+<ul>
+  <li><strong>In effect</strong>: alerts until their end time (tests left out). Edge color: <span style="color:#ff5050;">red warning</span>, <span style="color:#ffa040;">orange watch</span>, <span style="color:#4ab3ff;">blue statement</span>, <span style="color:#c080ff;">purple emergency</span>; yours are shaded red. Click one for the full entry.</li>
+  <li><strong>Alerts on the map</strong>: a circle on each county under an alert in effect (at the county's middle); click it for the alert.</li>
+  <li><strong>All alerts...</strong>: everything received (30 days), tests included, with filters - and the raw header, the channels it was heard on, and how many of its three copies agreed (3 of 3 = certain; 1 of 3 = only one copy got through, a character could be wrong).</li>
+  <li><strong>ALERT TONE ON THE AIR</strong> shows while the 1050 Hz attention tone is being sent (right after a header) - the spoken message follows on the radio.</li>
+</ul>
+
+<h2>Codes</h2>
+<table>
+  <tr><th>Kind</th><th>Events</th></tr>
+  <tr><td>Warnings</td><td>Tornado (TOR), Severe Thunderstorm (SVR), Flash Flood (FFW), Flood (FLW), Winter Storm (WSW), Blizzard (BZW), High Wind (HWW), Extreme Wind (EWW), Hurricane (HUW), Tropical Storm (TRW), Storm Surge (SSW), Tsunami (TSW), Special Marine (SMW), Dust Storm (DSW), Snow Squall (SQW), Fire (FRW), Avalanche (AVW), Earthquake (EQW), Volcano (VOW)</td></tr>
+  <tr><td>Watches</td><td>Tornado (TOA), Severe Thunderstorm (SVA), Flash Flood (FFA), Flood (FLA), Winter Storm (WSA), High Wind (HWA), Hurricane (HUA), Tropical Storm (TRA), Storm Surge (SSA), Tsunami (TSA), Avalanche (AVA)</td></tr>
+  <tr><td>Statements</td><td>Severe Weather (SVS), Flash Flood (FFS), Flood (FLS), Hurricane (HLS), Special Weather (SPS)</td></tr>
+  <tr><td>Emergencies</td><td>Civil Emergency (CEM), Civil Danger (CDW), Evacuation Immediate (EVI), Shelter in Place (SPW), Law Enforcement (LEW), Local Area Emergency (LAE), Hazardous Materials (HMW), Nuclear Power Plant (NUW), Radiological Hazard (RHW), 911 Outage (TOE), Child Abduction (CAE), Blue Alert (BLU), national (EAN)</td></tr>
+  <tr><td>Tests / other</td><td>Required Weekly Test (RWT), Required Monthly Test (RMT), National Periodic Test (NPT), Demo (DMO), Administrative (ADR)</td></tr>
+</table>
+<p>A code not in the list shows as "Event XXX".</p>
+
+<h2>Troubleshooting</h2>
+<table>
+  <tr><th>What you see</th><th>What to do</th></tr>
+  <tr><td>No alert heard yet</td><td>Normal - headers only come with alerts and the weekly test. Check the radio hears the voice broadcast on that channel (or, with an SDR, that a channel stands out in the signal list).</td></tr>
+  <tr><td>All channels about the same level (SDR)</td><td>No station in range: better antenna, higher, outdoors.</td></tr>
+  <tr><td>Audio bar near zero (sound card)</td><td>Wrong sound card, radio squelched, volume / data level too low, or the radio on the wrong channel / mode (needs FM).</td></tr>
+  <tr><td>Alerts heard but "1 of 3 copies"</td><td>Weak signal: improve the antenna; with a receiver, open the squelch.</td></tr>
+  <tr><td>"is in use by another module"</td><td>Another module has that radio - free it there or pick another.</td></tr>
+</table>
+
+<h2>How it works (technical)</h2>
+<p>SAME is AFSK at 520.83 baud: mark 2083.3 Hz, space 1562.5 Hz, bytes least significant bit first, a 16-byte 0xAB preamble, then <code>ZCZC-ORG-EEE-PSSCCC...+TTTT-JJJHHMM-LLLLLLLL-</code> (originator, event, county codes, duration, issue day / time UTC, station), sent three times; <code>NNNN</code> ends the message. The decoder: one-bit sliding tone correlators, a bit clock locked to the tone changes, byte sync on the preamble, and the three copies compared character by character. County names and positions: U.S. Census Bureau county codes (FIPS) and Gazetteer, carried with the module. SDR: 1.024 MS/s tuned 175 kHz below the band, the band brought to 0 Hz and decimated to 256 kHz, each channel to 25.6 kHz and FM-demodulated. All written here.</p>
+
+<h2>For other modules (API)</h2>
+<table>
+  <tr><th>Route</th><th>Returns</th></tr>
+  <tr><td><code>GET /api/modules/nwrAlerts/alerts</code></td><td>Alerts, newest first (<code>?active=1</code> only those in effect, tests left out): event, kind, counties with positions, issued / ends, sender, mine</td></tr>
+  <tr><td><code>GET /api/modules/nwrAlerts/status</code></td><td>Receiver state, channel levels, alert tone, your county</td></tr>
+  <tr><td><code>GET /api/modules/nwrAlerts/counties?q=</code></td><td>County lookup by name or code</td></tr>
+</table>
+<p>Saved in <code>modules/nwrAlerts/data/</code>: <code>settings.json</code>, <code>alerts.json</code>.</p>
+</body>
+</html>

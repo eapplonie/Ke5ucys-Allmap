@@ -285,7 +285,7 @@ router.get('/some-online-thing', async (req, res) =&gt; {
 </ul>
 
 <h3>Installed module docs</h3>
-<p>Each installed module ships its own manual, not duplicated here - open it from the <strong>Manual</strong> link next to that module's row in the Module Manager panel. <a href="/modules/adsb/manual.html" target="_blank">ADS-B</a> &middot; <a href="/modules/mapPainter/manual.html" target="_blank">Map Painter</a> &middot; <a href="/modules/hfWeather/manual.html" target="_blank">HF Weather</a> (radiofax charts, SITOR-B, NAVTEX, RTTY) &middot; <a href="/modules/fisb/manual.html" target="_blank">FIS-B Weather</a> (radar, METARs, TAFs and more on 978 MHz) &middot; <a href="/modules/meteor/manual.html" target="_blank">Meteor Satellites</a> (satellite pictures on 137 MHz) &middot; <a href="/modules/goes/manual.html" target="_blank">GOES Satellite</a> (full-disk pictures and NWS text for the whole U.S.).</p>
+<p>Each installed module ships its own manual, not duplicated here - open it from the <strong>Manual</strong> link next to that module's row in the Module Manager panel. <a href="/modules/adsb/manual.html" target="_blank">ADS-B</a> &middot; <a href="/modules/mapPainter/manual.html" target="_blank">Map Painter</a> &middot; <a href="/modules/hfWeather/manual.html" target="_blank">HF Weather</a> (radiofax charts, SITOR-B, NAVTEX, RTTY) &middot; <a href="/modules/fisb/manual.html" target="_blank">FIS-B Weather</a> (radar, METARs, TAFs and more on 978 MHz) &middot; <a href="/modules/meteor/manual.html" target="_blank">Meteor Satellites</a> (satellite pictures on 137 MHz) &middot; <a href="/modules/goes/manual.html" target="_blank">GOES Satellite</a> (full-disk pictures and NWS text for the whole U.S.) &middot; <a href="/modules/nwrAlerts/manual.html" target="_blank">Weather Radio Alerts</a> (NOAA Weather Radio SAME alerts: warnings, watches, tests for your county).</p>
 
 <h3 id="weather">Weather by radio</h3>
 <p>Each kind of weather is its own module, started and stopped on its own in the Module Manager, with its own panel and manual. All of it is received and decoded in Allmap itself - no outside programs, no internet needed to receive.</p>
@@ -295,6 +295,7 @@ router.get('/some-online-thing', async (req, res) =&gt; {
   <tr><td><a href="/modules/fisb/manual.html" target="_blank">FIS-B Weather</a></td><td>NEXRAD radar, METARs (with flight category), TAFs, PIREPs, winds aloft, AIRMETs / SIGMETs, NOTAMs</td><td>U.S., within line of sight of an FAA ground station (on the ground: tens of miles, near airports)</td><td>SDR</td><td>978 MHz (7.7 cm ground plane)</td></tr>
   <tr><td><a href="/modules/meteor/manual.html" target="_blank">Meteor Satellites</a></td><td>Satellite pictures of your area, a few passes a day</td><td>Anywhere in the world</td><td>SDR</td><td>137 MHz V-dipole or QFH</td></tr>
   <tr><td><a href="/modules/goes/manual.html" target="_blank">GOES Satellite</a></td><td>Full-disk satellite pictures around the clock; EMWIN: every NWS forecast, warning and discussion for the whole U.S.</td><td>The Americas (GOES-East), western Americas / Pacific (GOES-West)</td><td>SDR</td><td>1.7 GHz dish + LNA</td></tr>
+  <tr><td><a href="/modules/nwrAlerts/manual.html" target="_blank">Weather Radio Alerts</a></td><td>NOAA Weather Radio's digital alert headers (SAME): every warning, watch, statement and test, with the counties it covers and when it ends; your county marked</td><td>Within about 40 miles of a Weather Radio transmitter (over 1000 across the U.S.)</td><td>SDR (all seven channels at once), or any receiver / transceiver that tunes 162.4 - 162.55 MHz + sound card</td><td>2 m / 162 MHz antenna</td></tr>
 </table>
 <h4>Which to use</h4>
 <ul>
@@ -302,6 +303,7 @@ router.get('/some-online-thing', async (req, res) =&gt; {
   <li><strong>Radar and airport weather near you</strong>: FIS-B - if you are near an airport / ground station.</li>
   <li><strong>Charts and marine forecasts, with the radios you already have</strong>: HF Weather - surface analysis, forecasts and sea state charts from the Coast Guard, received with an HF transceiver and its sound card.</li>
   <li><strong>Pictures of the clouds over you, anywhere</strong>: Meteor - a cheap antenna and an SDR.</li>
+  <li><strong>Warnings for where you are, the moment they're issued</strong>: Weather Radio Alerts - any radio that tunes 162 MHz.</li>
 </ul>
 <p>They can all run at the same time - each needs its own radio while it is receiving.</p>
 <h4>Radios: SDR or transceiver</h4>

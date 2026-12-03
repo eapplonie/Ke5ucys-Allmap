@@ -1,0 +1,11 @@
+{
+  "id": "nwrAlerts",
+  "name": "Weather Radio Alerts",
+  "entry": "server.js",
+  "publicDir": "public",
+  "routePrefix": "/api/modules/nwrAlerts",
+  "panelUrl": "/modules/nwrAlerts/panel.html",
+  "scriptUrl": "/modules/nwrAlerts/panel.js",
+  "resizable": false,
+  "manualUrl": "/modules/nwrAlerts/manual.html"
+}

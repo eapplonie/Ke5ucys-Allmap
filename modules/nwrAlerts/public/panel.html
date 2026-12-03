@@ -1,0 +1,60 @@
+<style>
+  #nwrAlertsPanel .nwrLbl { font-size: 11px; color: var(--dim); margin-bottom: 3px; }
+  #nwrAlertsPanel select, #nwrAlertsPanel input[type="text"] { width: 100%; font-size: 11px; margin-bottom: 6px; }
+  #nwrAlertsPanel .nwrRow2 { display: flex; gap: 6px; }
+  #nwrAlertsPanel .nwrRow2 > div { flex: 1 1 0; min-width: 0; }
+  #nwrAlertsPanel .nwrBtn { background: #16222f; color: #cde; border: 1px solid var(--border); border-radius: 3px; font-size: 11px; padding: 3px 8px; cursor: pointer; }
+  #nwrAlertsPanel .nwrBtn:hover { background: #1f2f3f; }
+  #nwrAlertsPanel .nwrStatus { font-size: 11px; margin: 2px 0 4px; min-height: 14px; }
+  #nwrAlertsPanel .nwrStatus.bad { color: #ff9a9a; }
+  #nwrAlertsPanel .nwrStatus.wait { color: #ffcc33; }
+  #nwrAlertsPanel .nwrStatus.ok { color: #6effb0; }
+  #nwrAlertsPanel .nwrChans { font-size: 10px; color: var(--dim); margin-bottom: 6px; font-family: Consolas, monospace; }
+  #nwrAlertsPanel .nwrMeter { height: 4px; background: #16222f; border-radius: 2px; margin-bottom: 6px; overflow: hidden; }
+  #nwrAlertsPanel .nwrMeter > div { height: 100%; width: 0; background: #6effb0; }
+  #nwrAlertsPanel .nwrAlert { padding: 4px 5px; border: 1px solid var(--border); border-left-width: 4px; border-radius: 3px; margin-bottom: 4px; font-size: 11px; cursor: pointer; }
+  #nwrAlertsPanel .nwrAlert:hover { background: #1f2f3f; }
+  #nwrAlertsPanel .nwrAlert.mine { background: #2a1d1d; }
+  #nwrAlertsPanel .nwrSub { color: var(--dim); font-size: 10px; }
+  #nwrAlertsPanel .nwrNone { color: var(--dim); font-size: 11px; margin-bottom: 4px; }
+  #nwrAlertsPanel .nwrTone { display: none; color: #ff9a9a; font-weight: bold; font-size: 11px; margin-bottom: 4px; }
+</style>
+
+<div id="nwrAlertsPanel" class="floatPanel" style="top: 8px; right: 2932px; width: 280px;">
+  <h2 id="nwrAlertsPanelHeader">Weather Radio Alerts <span class="collapseArrow">&#9660;</span></h2>
+  <div class="floatPanelBody">
+    <label title="Listen for NOAA Weather Radio's digital alert headers (SAME) with the radio picked below. While on, that radio belongs to this module."><span>Receive</span><input type="checkbox" id="nwrOn"></label>
+    <div class="nwrLbl" title="A radio from Radio Control. SDR: hears all seven Weather Radio channels at once. A receiver or transceiver: one channel, its audio on a sound card; tuned by CAT when it has CAT, else you tune it.">Radio</div>
+    <select id="nwrRadio"></select>
+    <div id="nwrSdrRow" style="display:none;">
+      <div class="nwrLbl" title="All seven channels at once (any Weather Radio station in range is heard), or only one">Channels</div>
+      <select id="nwrSdrCh"></select>
+    </div>
+    <div id="nwrAudioRow" style="display:none;">
+      <div class="nwrLbl" title="The sound card the radio's receive audio comes in on">Sound card (radio audio in)</div>
+      <select id="nwrAudio"></select>
+      <div class="nwrLbl" title="The Weather Radio channel of your nearest transmitter (the one you hear the voice broadcast on)">Channel</div>
+      <select id="nwrCh"></select>
+      <label id="nwrCatRow" title="Tune the radio to the channel (and FM) through Radio Control's CAT. Radios without CAT (e.g. the FTM-400): tune it yourself, squelch open or low."><span>Tune the radio by CAT</span><input type="checkbox" id="nwrCat"></label>
+    </div>
+    <div id="nwrStatus" class="nwrStatus"></div>
+    <div id="nwrChans" class="nwrChans" title="Signal on each channel (dB). A Weather Radio station in range shows well above the others."></div>
+    <div class="nwrMeter" id="nwrMeterWrap" title="Audio level going into the decoder" style="display:none;"><div id="nwrMeter"></div></div>
+    <div id="nwrTone" class="nwrTone">ALERT TONE ON THE AIR</div>
+    <label title="Your area: the county you are in (from the GPS module's position, else the latitude / longitude below). Alerts for it are marked and can sound."><span>Location from GPS</span><input type="checkbox" id="nwrGps"></label>
+    <div class="nwrRow2" id="nwrLatLon">
+      <div><div class="nwrLbl" title="Your latitude - used when there's no GPS position">Latitude</div><input type="text" id="nwrLat"></div>
+      <div><div class="nwrLbl" title="Your longitude (west negative)">Longitude</div><input type="text" id="nwrLon"></div>
+    </div>
+    <div id="nwrMine" class="nwrSub" style="margin-bottom:4px;"></div>
+    <div class="nwrLbl" title="More counties to treat as yours (e.g. where family lives, or the next county over). Type a name, pick it.">Also my counties</div>
+    <input type="text" id="nwrCountyQ" placeholder="type a county name...">
+    <div id="nwrCountyHits"></div>
+    <div id="nwrMyList" class="nwrSub" style="margin-bottom:6px;"></div>
+    <label title="Play a sound in this browser when a new warning or emergency for your area comes in"><span>Sound for my area</span><input type="checkbox" id="nwrBeep"></label>
+    <label title="Counties under an alert in effect, as dots on the map (at the county's middle). Click one for the alert."><span>Alerts on the map</span><input type="checkbox" id="nwrMap"></label>
+    <div class="nwrLbl" title="Alerts still in effect (until their end time). Red edge = warning, orange = watch, blue = statement, purple = emergency. Yours are shaded red.">In effect</div>
+    <div id="nwrActive"></div>
+    <button id="nwrAll" class="nwrBtn" style="width:100%; margin:4px 0 6px;" title="Every alert received, tests included, in a new tab">All alerts...</button>
+  </div>
+</div>
