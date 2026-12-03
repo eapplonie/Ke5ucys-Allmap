@@ -324,7 +324,7 @@ router.get('/gateway-list', async (req, res) => {
     }
   }
   out.sort((a, b) => (a.distMi === null ? 1e9 : a.distMi) - (b.distMi === null ? 1e9 : b.distMi));
-  res.json({ listDate: GW_LIST.date, outdated: gwListAge().outdated, from: me ? me.from : null, gps: where.gps, gateways: out.slice(0, Math.min(500, +req.query.limit || 60)) });
+  res.json({ listDate: GW_LIST.date, outdated: gwListAge().outdated, from: me ? me.from : null, gps: where.gps, gateways: +req.query.limit > 0 ? out.slice(0, +req.query.limit) : out });   // all of them unless ?limit= asks for fewer
 });
 router.post('/gateways', (req, res) => {
   const b = req.body || {};

@@ -128,7 +128,7 @@
   }
   fillFindWays();
   function findGateways() {
-    api('GET', '/gateway-list?way=' + $('wlFindWay').value + '&band=' + $('wlFindBand').value + '&limit=60').then(function (d) {
+    api('GET', '/gateway-list?way=' + $('wlFindWay').value + '&band=' + $('wlFindBand').value).then(function (d) {
       var gpsSays = GPS_SAYS[d.gps];
       $('wlFindFrom').textContent = (d.from ? '(from ' + d.from + (gpsSays ? ' - ' + gpsSays : '') + ')' : '') + ' - list of ' + d.listDate + (d.outdated ? ' (over a year old)' : '');
       if (d.needLocation) {
