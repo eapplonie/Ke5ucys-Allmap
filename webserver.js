@@ -96,6 +96,7 @@ app.post('/api/mode', (req, res) => {
 
 app.use('/api/airports', require('./airports'));
 app.use('/api/repeaters', require('./repeaters'));
+app.use('/api/data-age', require('./dataage'));
 app.use('/api/maptiles', require('./maptiles'));
 app.use('/api/activitylog', require('./activitylog'));
 app.use('/api/serverlog', serverlog);

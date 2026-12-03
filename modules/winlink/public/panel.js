@@ -117,7 +117,7 @@
   fillFindWays();
   function findGateways() {
     api('GET', '/gateway-list?way=' + $('wlFindWay').value + '&band=' + $('wlFindBand').value + '&limit=60').then(function (d) {
-      $('wlFindFrom').textContent = (d.from ? '(from ' + d.from + ')' : '(no location - set the GPS or a grid square; not sorted by distance)') + ' - list of ' + d.listDate;
+      $('wlFindFrom').textContent = (d.from ? '(from ' + d.from + ')' : '(no location - set the GPS or a grid square; not sorted by distance)') + ' - list of ' + d.listDate + (d.outdated ? ' (over a year old)' : '');
       var rows = d.gateways.map(function (g, i) {
         var f = g.dialKHz >= 30000 ? (g.dialKHz / 1000).toFixed(3) + ' MHz' : g.dialKHz.toFixed(1) + ' kHz';
         return '<tr style="border-bottom:1px solid var(--border,#2a3d52);"><td style="padding:3px;"><b>' + esc(g.call) + '</b><br><span class="wlSub">' + esc(g.grid) + '</span></td>' +
@@ -195,6 +195,9 @@
       else if (st.result) note('Last connection: ' + st.result.sent + ' sent, ' + st.result.received + ' received');
       gpsGrid = st.grid && /^GPS/.test(st.gridFrom || '') ? { grid: st.grid, from: st.gridFrom } : null;
       showGrid();
+      var ga = st.gwList || {};
+      $('wlGwAge').style.display = ga.outdated ? '' : 'none';
+      if (ga.outdated) $('wlGwAge').innerHTML = 'Gateway list from ' + esc(ga.date) + ', over a year old - <a href="/modules/winlink/manual.html#update" target="_blank" style="color:#ffb347;">how to update</a>';
       $('wlCounts').textContent = 'Inbox ' + st.counts.inbox + ' - outbox ' + st.counts.outbox + ' (goes out on the next connection) - sent ' + st.counts.sent;
     }).catch(function () {});
   }

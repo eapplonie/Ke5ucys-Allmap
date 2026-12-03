@@ -250,6 +250,12 @@ function kindOf(mode) {
   return null;
 }
 // the kind -> how Allmap connects (VARA FM and VARA HF both through the VARA program)
+// the shipped gateway list's date; over a year old = outdated
+function gwListAge() {
+  const t = Date.parse(GW_LIST.date + 'T00:00:00Z');
+  const ageDays = isNaN(t) ? null : Math.floor((Date.now() - t) / 86400000);
+  return { date: GW_LIST.date, ageDays, outdated: ageDays !== null && ageDays > 365 };
+}
 function wayOf(kind) { return kind === 'varafm' || kind === 'varahf' ? 'vara' : kind === 'packet9600' ? 'packet' : kind; }
 // the list gives center frequencies; ARDOP / VARA HF / Pactor are received 1.5 kHz above the USB dial
 function dialHz(freq, mode) { return /fm/i.test(mode) || /^packet/i.test(mode) ? freq : freq - 1500; }
@@ -284,7 +290,7 @@ router.get('/gateway-list', async (req, res) => {
     }
   }
   out.sort((a, b) => (a.distMi === null ? 1e9 : a.distMi) - (b.distMi === null ? 1e9 : b.distMi));
-  res.json({ listDate: GW_LIST.date, from: me ? me.from : null, gateways: out.slice(0, Math.min(500, +req.query.limit || 60)) });
+  res.json({ listDate: GW_LIST.date, outdated: gwListAge().outdated, from: me ? me.from : null, gateways: out.slice(0, Math.min(500, +req.query.limit || 60)) });
 });
 router.post('/gateways', (req, res) => {
   const b = req.body || {};
@@ -319,7 +325,8 @@ router.get('/status', (req, res) => {
   res.json({
     running, state: sess.state, gateway: sess.gateway, started: sess.started, result: sess.result, airtime: Math.round(sess.airtime),
     lines: sess.lines.filter((l) => l.at > since), grid: myGrid(), gridFrom: where.lat !== null ? where.from : (settings.grid ? 'set in the panel' : ''),
-    counts: { inbox: listBox('inbox').length, outbox: listBox('outbox').length, sent: listBox('sent').length }
+    counts: { inbox: listBox('inbox').length, outbox: listBox('outbox').length, sent: listBox('sent').length },
+    gwList: gwListAge()
   });
 });
 router.get('/radios', async (req, res) => {

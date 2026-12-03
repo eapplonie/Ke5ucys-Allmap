@@ -57,6 +57,8 @@
   /* Hover descriptions: anything in a panel with a title shows it at once in
      this box next to the mouse (the script at the end moves title to data-tip,
      so the browser's own slow tooltip doesn't show as well). No marks, no help cursor. */
+  .dataAge { display: none; font-size: 11px; color: #ffb347; margin: -2px 0 6px 22px; }
+  .dataAge a { color: #ffb347; }
   #allmapTip { position: fixed; z-index: 10000; max-width: 260px; padding: 5px 8px; background: var(--panel, #16222f); color: var(--text, #cde); border: 1px solid var(--accent, #4ab3ff); border-radius: 3px; font: 11px/1.35 system-ui, sans-serif; pointer-events: none; box-shadow: 0 2px 8px rgba(0,0,0,0.5); display: none; }
   .floatPanel input[type="color"] {
     -webkit-appearance: none; appearance: none; border: none; padding: 0;
@@ -148,9 +150,11 @@
     <label class="tip" title="Labeled runway lines for airports in view."><span><input type="checkbox" id="runwayToggle" /> Show runways</span>
       <input type="color" id="runwayColor" value="#4a8a66" />
     </label>
+    <div class="dataAge" id="airportDataAge"></div>
     <label class="tip" title="FM repeaters from your RepeaterBook export - click one for its frequency, tone and offset."><span><input type="checkbox" id="repeaterToggle" /> Show FM repeaters</span>
       <input type="color" id="repeaterColor" value="#b088ff" />
     </label>
+    <div class="dataAge" id="repeaterDataAge"></div>
     <div style="text-align:center; margin-top:4px;">
       <a href="#" id="resetColorsLink" style="color:var(--dim); font-size:11px;">Reset colors</a>
     </div>
@@ -1271,6 +1275,24 @@
       input.dispatchEvent(new Event('input'));
     });
   });
+
+  // Reference lists over a year old: say so under their toggles, with the update steps
+  function checkDataAge() {
+    fetch('/api/data-age').then(function (r) { return r.json(); }).then(function (d) {
+      var by = {}; (d.datasets || []).forEach(function (x) { by[x.id] = x; });
+      function show(elId, items) {
+        var el = document.getElementById(elId), old = items.filter(function (x) { return x && x.outdated; });
+        if (!old.length) { el.style.display = 'none'; el.innerHTML = ''; return; }
+        el.innerHTML = old.map(function (x) { return x.name + ': from ' + x.asOf + ', over a year old'; }).join('<br>') +
+          ' - <a href="' + old[0].help + '" target="_blank">how to update</a>';
+        el.style.display = 'block';
+      }
+      show('airportDataAge', [by.airports, by.faa]);
+      show('repeaterDataAge', [by.repeaters]);
+    }).catch(function () {});
+  }
+  checkDataAge();
+  setInterval(checkDataAge, 6 * 3600 * 1000);
 
   function refreshRepeaters() {
     if (!repeaterVisible) return;
