@@ -63,7 +63,7 @@
       // Tune only when the radio picked for this mode has CAT
       var rc = s[g.transport], canTune = !!g.freqKHz && (g.transport === 'packet' || g.transport === 'ardop' || g.transport === 'vara') && !!(rc && rc.radioId && catRadios[rc.radioId]);
       d.innerHTML = '<span><b>' + esc(g.call) + '</b> <span class="wlSub">' + esc(g.note || WAY[g.transport] || g.transport) + (g.freqKHz ? ' ' + fmtFreq(g.freqKHz) : '') + (g.via ? ' via ' + esc(g.via) : '') + '</span></span>' +
-        (canTune ? '<button class="wlBtn" title="Tune the radio to this gateway now by CAT (its frequency, and FM / USB) - the radio picked for this mode in Radio setup. Does not transmit.">Tune</button>' : '') +
+        (canTune ? '<button class="wlBtn" title="Tune the radio to this gateway now by CAT (its frequency, and the radio&#39;s data mode: PKT / DATA-FM or DIG / DATA-U, else FM / USB) - the radio picked for this mode in Radio setup. Does not transmit.">Tune</button>' : '') +
         '<button class="wlBtn go" title="Connect: send what is in the outbox, receive what is waiting (this transmits)">Connect</button><button class="wlBtn" title="Remove this gateway">x</button>';
       var b = d.querySelectorAll(':scope > button'), k = 0;
       if (canTune) b[k++].addEventListener('click', function () { note('Tuning to ' + g.call + '...'); api('POST', '/tune', { id: g.id }).then(function (r) { note('Tuned to ' + g.call + ' on ' + fmtFreq(r.freqKHz)); }).catch(function (e) { note(e.message, true); }); });

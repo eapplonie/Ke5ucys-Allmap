@@ -20,6 +20,7 @@ const ID = 'winlink';
 const router = express.Router();
 const DATA_DIR = path.join(__dirname, 'data');
 const MAIL_DIR = path.join(DATA_DIR, 'mail');
+const GPS_LAST_FIX = path.join(__dirname, '..', 'gps', 'data', 'last-fix.json');   // the GPS module's saved last fix
 for (const b of ['inbox', 'outbox', 'sent']) fs.mkdirSync(path.join(MAIL_DIR, b), { recursive: true });
 const SETTINGS_PATH = path.join(DATA_DIR, 'settings.json');
 const OWN = `http://localhost:${parseInt(process.env.ALLMAP_PORT, 10) || parseInt(process.argv[2], 10) || 3100}`;
@@ -74,8 +75,13 @@ async function catTune(radioId, hz, modes) {
   if (hasSet(cc, 'setMode') && cc.modeValues) { const m = modes.find((x) => cc.modeValues[x] !== undefined); if (m) await cat('setMode', m); }
   return true;
 }
-// the modes to try for a gateway, first one the radio's profile knows wins
-function tuneModes(gw) { return gw.transport === 'packet' ? ['FM', 'NFM', 'FM-N'] : (+gw.freqKHz > 30000 ? ['FM', 'NFM'] : ['USB', 'DATA-USB', 'PKTUSB']); }
+// the modes to try for a gateway, first one the radio's profile knows wins: the
+// radio's data mode first (PKT on the FT-817/857, DATA-FM / DATA-U on the newer
+// Yaesus - the mode that takes its audio from the data port), plain FM / USB
+// only for a radio without one
+const FM_DATA = ['PKT', 'DATA-FM', 'FM', 'NFM', 'FM-N'];
+const USB_DATA = ['DIG', 'DATA-U', 'DATA-USB', 'PKTUSB', 'USB'];
+function tuneModes(gw) { return gw.transport === 'packet' || +gw.freqKHz > 30000 ? FM_DATA : USB_DATA; }
 
 // ---------------------------------------------------------------- location -> grid square
 function grid(lat, lon) {
@@ -93,7 +99,11 @@ async function updateWhere() {
     w.gps = 'off';
     try {
       const prefix = await moduleRunning('gps');
-      if (prefix) {
+      if (!prefix) {
+        // GPS module stopped: its last fix is still on disk (it keeps it across restarts)
+        const lk = loadJson(GPS_LAST_FIX, null);
+        if (lk && typeof lk.lat === 'number' && typeof lk.lon === 'number') Object.assign(w, { lat: lk.lat, lon: lk.lon, from: 'GPS (last known)', gps: 'ok' });
+      } else {
         w.gps = 'nofix';
         const st = await getJson(`${OWN}${prefix}/status`);
         if (st.hasFix && typeof st.lat === 'number') Object.assign(w, { lat: st.lat, lon: st.lon, from: 'GPS', gps: 'ok' });
