@@ -35,6 +35,7 @@
     <div class="wlBody" data-body="gw">
       <div id="wlGws"></div>
       <button id="wlFind" class="wlBtn go" style="width:100%; margin-bottom:6px;" title="Winlink's gateways nearest to you (from the GPS position, or your grid square), with its mode, distance and direction, dial frequency and hours - click Add to put one in the list above">Find gateways near me...</button>
+      <button id="wlFindAll" class="wlBtn" style="width:100%; margin-bottom:6px;" title="Every Winlink gateway in the world for the band and mode you pick, nearest first (by callsign when there is no location)">All gateways...</button>
       <div id="wlGwAge" class="wlSub" style="display:none; color:#ffb347; margin:-2px 0 6px;"></div>
       <div class="wlLbl" title="Or add a gateway by hand">Add by hand</div>
       <div class="wlRow2">
@@ -127,10 +128,11 @@
   <div style="display:flex; gap:6px; justify-content:flex-end; margin-top:6px;"><button id="wlCompCancel" class="wlBtn">Cancel</button><button id="wlCompSend" class="wlBtn go" title="Put it in the outbox - it goes out on the next connection">To outbox</button></div>
 </div>
 <div id="wlFindWin" style="display:none; position:fixed; z-index:9000; left:50%; top:60px; transform:translateX(-50%); width:720px; max-height:80vh; overflow:auto; background:var(--panel,#16222f); border:1px solid var(--accent,#4ab3ff); border-radius:4px; padding:10px; box-shadow:0 6px 24px rgba(0,0,0,.6); font-size:12px; color:var(--text,#cde);">
-  <b>Winlink gateways near you</b> <span id="wlFindFrom" style="color:var(--dim,#8fa8bd);"></span>
+  <b id="wlFindTitle">Winlink gateways near you</b> <span id="wlFindFrom" style="color:var(--dim,#8fa8bd);"></span>
   <div style="display:flex; gap:8px; margin:6px 0;">
     <select id="wlFindBand" title="VHF/UHF and HF gateways are listed separately"><option value="vhf">VHF/UHF</option><option value="hf">HF</option></select>
     <select id="wlFindWay"></select>
+    <span id="wlFindNear" title="How far away a gateway can be to be listed here - one distance for VHF/UHF, one for HF, kept">within <input type="number" id="wlFindMiles" min="1" max="13000" style="width:70px;"> mi</span>
   </div>
   <table style="width:100%; border-collapse:collapse;" id="wlFindTable"></table>
   <div style="text-align:right; margin-top:6px;"><button id="wlFindClose" class="wlBtn">Close</button></div>

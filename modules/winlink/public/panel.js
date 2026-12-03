@@ -128,7 +128,11 @@
   }
   fillFindWays();
   function findGateways() {
-    api('GET', '/gateway-list?way=' + $('wlFindWay').value + '&band=' + $('wlFindBand').value).then(function (d) {
+    var band = $('wlFindBand').value;
+    $('wlFindTitle').textContent = findAll ? 'All Winlink gateways' : 'Winlink gateways near you';
+    $('wlFindNear').style.display = findAll ? 'none' : '';
+    if (document.activeElement !== $('wlFindMiles')) $('wlFindMiles').value = (settings.nearMiles || {})[band] || '';
+    api('GET', '/gateway-list?way=' + $('wlFindWay').value + '&band=' + band + (findAll ? '&all=1' : '&maxMi=' + ((settings.nearMiles || {})[band] || ''))).then(function (d) {
       var gpsSays = GPS_SAYS[d.gps];
       $('wlFindFrom').textContent = (d.from ? '(from ' + d.from + (gpsSays ? ' - ' + gpsSays : '') + ')' : '') + ' - list of ' + d.listDate + (d.outdated ? ' (over a year old)' : '');
       if (d.needLocation) {
@@ -146,7 +150,7 @@
           '<td>' + (g.distMi !== null ? g.distMi + ' mi ' + COMPASS[Math.round(g.az / 22.5) % 16] : '') + '</td><td>' + esc(g.mode) + '</td><td>' + f + '</td><td class="wlSub">hours ' + esc(g.hours || '?') + '</td>' +
           '<td><button class="wlBtn go" data-i="' + i + '">Add</button></td></tr>';
       }).join('');
-      $('wlFindTable').innerHTML = '<tr style="color:var(--dim,#8fa8bd);"><td>Gateway</td><td>Distance</td><td>Mode</td><td>Dial</td><td></td><td></td></tr>' + (rows || '<tr><td colspan="6">None found for this mode.</td></tr>');
+      $('wlFindTable').innerHTML = '<tr style="color:var(--dim,#8fa8bd);"><td>Gateway</td><td>Distance</td><td>Mode</td><td>Dial</td><td></td><td></td></tr>' + (rows || '<tr><td colspan="6">' + (findAll ? 'None found for this mode.' : 'None within ' + (settings.nearMiles || {})[band] + ' mi for this mode - set a longer distance, or All gateways.') + '</td></tr>');
       Array.prototype.forEach.call($('wlFindTable').querySelectorAll('button[data-i]'), function (b) {
         b.addEventListener('click', function () {
           var g = d.gateways[+b.getAttribute('data-i')];
@@ -155,7 +159,10 @@
       });
     }).catch(function (e) { $('wlFindTable').innerHTML = '<tr><td>' + esc(e.message) + '</td></tr>'; });
   }
-  $('wlFind').addEventListener('click', function () { $('wlFindWin').style.display = 'block'; findGateways(); });
+  var findAll = false;
+  $('wlFind').addEventListener('click', function () { findAll = false; $('wlFindWin').style.display = 'block'; findGateways(); });
+  $('wlFindAll').addEventListener('click', function () { findAll = true; $('wlFindWin').style.display = 'block'; findGateways(); });
+  $('wlFindMiles').addEventListener('change', function () { var p = {}; p[$('wlFindBand').value] = +$('wlFindMiles').value; put({ nearMiles: p }).then(function () { $('wlFindMiles').blur(); findGateways(); }); });
   $('wlFindWay').addEventListener('change', findGateways);
   $('wlFindBand').addEventListener('change', function () { fillFindWays(); findGateways(); });
   $('wlFindClose').addEventListener('click', function () { $('wlFindWin').style.display = 'none'; });

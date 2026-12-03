@@ -36,6 +36,7 @@ const DEFAULTS = {
   ardop: { host: '127.0.0.1', port: 8515, bandwidth: '500MAX', radioId: '', audioIn: '', audioOut: '', txLevel: 100 },
   vara: { host: '127.0.0.1', port: 8300, bandwidth: '', radioId: '' },
   gateways: [],                 // { id, call, transport, freqKHz, via, note }
+  nearMiles: { vhf: 50, hf: 500 },   // "Find gateways near me": how far, set in its window
   ui: { collapsed: {} }
 };
 function loadJson(p, fb) { try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch (_) { return fb; } }
@@ -262,6 +263,7 @@ router.put('/settings', (req, res) => {
     for (const f of ['port', 'txLevel', 'txLevel4800', 'txLevel9600', 'txDelayMs']) if (v[f] !== undefined && f in c) c[f] = Math.max(0, Math.min(65535, Math.round(+v[f]) || 0));
     if (k === 'ardop' && v.txLevel !== undefined) c.txLevel = Math.max(1, Math.min(100, c.txLevel));
   }
+  if (b.nearMiles && typeof b.nearMiles === 'object') for (const k of ['vhf', 'hf']) if (b.nearMiles[k] !== undefined) settings.nearMiles[k] = Math.max(1, Math.min(13000, Math.round(+b.nearMiles[k]) || 1));
   if (b.ui && b.ui.collapsed) settings.ui = { collapsed: Object.assign({}, (settings.ui || {}).collapsed, b.ui.collapsed) };
   saveSettings();
   updateWhere().catch(() => {});
@@ -301,8 +303,10 @@ function gridToLatLon(g) {
 router.get('/gateway-list', async (req, res) => {
   await updateWhere().catch(() => {});
   const me = where.lat !== null ? { lat: where.lat, lon: where.lon, from: where.from } : (() => { const p = gridToLatLon(settings.grid); return p ? Object.assign(p, { from: 'grid ' + settings.grid }) : null; })();
-  // no location = no list: unsorted, the first ones are anywhere in the world
-  if (!me) return res.json({ listDate: GW_LIST.date, outdated: gwListAge().outdated, from: null, gps: where.gps, needLocation: true, gateways: [] });
+  // ?all=1: every gateway (nearest first when there is a location); else only those within
+  // ?maxMi= - and near me needs a location
+  const all = req.query.all === '1', maxMi = +req.query.maxMi > 0 ? +req.query.maxMi : null;
+  if (!me && !all) return res.json({ listDate: GW_LIST.date, outdated: gwListAge().outdated, from: null, gps: where.gps, needLocation: true, gateways: [] });
   const want = String(req.query.way || 'all');
   const band = String(req.query.band || 'vhf');          // vhf (VHF / UHF) or hf - never both mixed
   const D = Math.PI / 180;
@@ -320,10 +324,11 @@ router.get('/gateway-list', async (req, res) => {
       if (!kind || (want !== 'all' && kind !== want)) continue;
       const vhf = freq >= 30e6;
       if ((band === 'hf') === vhf) continue;
+      if (!all && maxMi !== null && dist > maxMi) continue;
       out.push({ call: g.c, lat: g.a, lon: g.o, mode, kind, way: wayOf(kind), baud: kind === 'packet9600' ? 9600 : kind === 'packet4800' ? 4800 : kind === 'packet' ? 1200 : null, centerKHz: freq / 1000, dialKHz: dialHz(freq, mode) / 1000, grid, hours, distMi: dist === null ? null : Math.round(dist), az: az === null ? null : Math.round(az) });
     }
   }
-  out.sort((a, b) => (a.distMi === null ? 1e9 : a.distMi) - (b.distMi === null ? 1e9 : b.distMi));
+  out.sort((a, b) => me ? a.distMi - b.distMi : a.call.localeCompare(b.call));
   res.json({ listDate: GW_LIST.date, outdated: gwListAge().outdated, from: me ? me.from : null, gps: where.gps, gateways: +req.query.limit > 0 ? out.slice(0, +req.query.limit) : out });   // all of them unless ?limit= asks for fewer
 });
 router.post('/gateways', (req, res) => {
