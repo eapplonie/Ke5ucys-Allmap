@@ -54,12 +54,10 @@
   }
   .floatPanel input::placeholder, .floatPanel textarea::placeholder { color: var(--dim); opacity: 1; }
   .floatPanel input:disabled, .floatPanel select:disabled, .floatPanel textarea:disabled { opacity: 0.5; }
-  /* Settings with a hover description: class "tip" + title. The small (i) after
-     the label tells you there is one; hover the label or the control to read it. */
-  .floatPanel .tip { cursor: help; }
-  .floatPanel .tip > span:first-child::after, .floatPanel label.tip.aChk::after, .floatPanel label.tip.jChk::after, .floatPanel .tip.tipEnd::after {
-    content: " \24D8"; color: var(--dim); font-size: 9px; font-weight: normal;
-  }
+  /* Hover descriptions: anything in a panel with a title shows it at once in
+     this box next to the mouse (the script at the end moves title to data-tip,
+     so the browser's own slow tooltip doesn't show as well). No marks, no help cursor. */
+  #allmapTip { position: fixed; z-index: 10000; max-width: 260px; padding: 5px 8px; background: var(--panel, #16222f); color: var(--text, #cde); border: 1px solid var(--accent, #4ab3ff); border-radius: 3px; font: 11px/1.35 system-ui, sans-serif; pointer-events: none; box-shadow: 0 2px 8px rgba(0,0,0,0.5); display: none; }
   .floatPanel input[type="color"] {
     -webkit-appearance: none; appearance: none; border: none; padding: 0;
     width: 36px; height: 20px; border-radius: 3px; background: none; cursor: pointer;
@@ -1309,6 +1307,32 @@
   });
 
   fetch('/api/settings').then(function (r) { return r.json(); }).then(boot);
+
+// Hover descriptions for every panel: the element under the mouse with a
+// title shows it at once in #allmapTip.
+(function () {
+  var box = document.getElementById('allmapTip');
+  if (!box) { box = document.createElement('div'); box.id = 'allmapTip'; document.body.appendChild(box); }
+  var shownFor = null;
+  function text(el) {
+    if (el.hasAttribute('title')) { var t = el.getAttribute('title'); el.removeAttribute('title'); if (t) el.setAttribute('data-tip', t); else el.removeAttribute('data-tip'); }
+    return el.getAttribute('data-tip') || '';
+  }
+  function hide() { shownFor = null; box.style.display = 'none'; }
+  document.addEventListener('mousemove', function (e) {
+    var panel = e.target.closest && e.target.closest('.floatPanel');
+    var el = panel && e.target.closest('[title], [data-tip]');
+    if (!el || !panel.contains(el)) return hide();
+    var t = text(el);
+    if (!t) return hide();
+    if (el !== shownFor || box.textContent !== t) { shownFor = el; box.textContent = t; box.style.display = 'block'; }
+    var w = box.offsetWidth, h = box.offsetHeight, left = Math.min(e.clientX + 12, window.innerWidth - w - 4), top = e.clientY + 16;
+    if (top + h > window.innerHeight - 4) top = e.clientY - h - 8;
+    box.style.left = Math.max(4, left) + 'px'; box.style.top = Math.max(4, top) + 'px';
+  });
+  document.addEventListener('mousedown', hide, true);
+  document.documentElement.addEventListener('mouseleave', hide);
+})();
 </script>
 </body>
 </html>

@@ -168,7 +168,7 @@ ode.exe</code> together. The version number comes from <code>VERSION.txt</code>;
   <li><strong>Moved</strong> - drag anywhere else in its header. Panels snap ("stick") to each other's edges within 10px. A panel can never end up off-screen or behind a scrollbar - there is no page scrollbar, ever.</li>
 </ul>
 <p>Most panels (Map, Module Manager, and any module panel by default) have a fixed width - one of 280px/320px/440px - and can't be resized at all. Only the three log panels (Activity, Server, Modules) can be resized (drag the bottom-right corner, both directions) and have a reset-size icon next to the collapse arrow. A module can opt into this by setting <code>"resizable": true</code> in its <code>manifest.json</code>. Only an actual drag of that corner changes a panel's saved size - nothing else (reload, content changes, collapsing) can.</p>
-<p><strong>Hover help</strong> - a setting with a small &#9432; after its name has a description: hover the name or the control to read what it does. Module authors: give the setting's <code>&lt;label&gt;</code> (or row) <code>class="tip"</code> and a <code>title</code>; the &#9432; is added by the base page's CSS.</p>
+<p><strong>Hover help</strong> - hold the mouse over a setting, button or title in any panel and its description shows right away in a box next to the mouse. Module authors: give the element a <code>title</code>; the base page shows it in that box (for every panel, no extra code).</p>
 <p>Position, collapsed state, and (for resizable panels) size all persist server-side (<code>config/settings.json</code>), so they survive a reload and are the same for whoever connects.</p>
 
 <h3>Module Manager panel</h3>
