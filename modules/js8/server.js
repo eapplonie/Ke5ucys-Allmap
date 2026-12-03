@@ -160,7 +160,7 @@ async function lookupLoop() {
   if (knownGrids[call] || (lookupDone.has(call) && Date.now() - lookupDone.get(call) < 6 * 3600000)) return;
   lookupDone.set(call, Date.now());
   try {
-    const r = await fetch(`https://api.hamdb.org/${encodeURIComponent(baseCall(call))}/json/allmap`, { signal: AbortSignal.timeout(8000) });
+    const r = await fetch(`https://api.hamdb.org/${encodeURIComponent(baseCall(call))}/json/Ke5ucys-Allmap`, { signal: AbortSignal.timeout(8000) });
     if (!r.ok) return;
     const d = await r.json();
     const g = d && d.hamdb && d.hamdb.callsign && d.hamdb.callsign.grid;
@@ -329,7 +329,7 @@ function macros(t) {
     .replace(/<MYGRID4>/g, myGrid().slice(0, 4))
     .replace(/<MYGRID12>/g, myGrid())
     .replace(/<MYIDLE>/g, String(Math.floor((Date.now() - lastUserActivity) / 60000)) + 'M')
-    .replace(/<MYVERSION>/g, 'ALLMAP ' + VERSION);
+    .replace(/<MYVERSION>/g, 'Ke5ucys-Allmap ' + VERSION);
 }
 let lastUserActivity = Date.now();
 

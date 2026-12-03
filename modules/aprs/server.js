@@ -36,7 +36,7 @@ if (!fs.existsSync(LOG_DIR)) fs.mkdirSync(LOG_DIR, { recursive: true });
 const OWN = `http://localhost:${parseInt(process.env.ALLMAP_PORT, 10) || parseInt(process.argv[2], 10) || 3100}`;
 const RATE = 48000;
 const TOCALL = 'APZALM'; // APZxxx = experimental software, per the APRS tocall registry
-const SOFTWARE = 'Allmap-APRS';
+const SOFTWARE = 'Ke5ucys-Allmap-APRS';
 const VERSION = '0.1';
 
 // ---------------- settings ----------------
