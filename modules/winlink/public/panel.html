@@ -97,8 +97,16 @@
       </div>
       <div class="wlLbl" title="A KISS TNC on the network: Dire Wolf (port 8001), or a hardware TNC with a TCP port">Packet (KISS TNC)</div>
       <div class="wlRow2"><div><input type="text" id="wlKissHost" placeholder="host"></div><div><input type="number" id="wlKissPort" placeholder="port"></div></div>
-      <div class="wlLbl" title="The ARDOP program (ardopc) running on this computer or the network; it handles the HF audio. PTT: when it asks, the radio picked here is keyed through Radio Control.">ARDOP</div>
-      <div class="wlRow2"><div><input type="text" id="wlArHost" placeholder="host"></div><div><input type="number" id="wlArPort" placeholder="port (8515)"></div></div>
+      <div class="wlLbl" title="ARDOP, the HF modem. Pick the radio's sound cards and Ke5ucy's Allmap runs ARDOP itself (built in) for each connection. Leave them empty to use an ARDOP program already running at the host / port below. PTT: when ARDOP asks, the radio picked here is keyed through Radio Control.">ARDOP</div>
+      <div class="wlRow2">
+        <div><select id="wlArIn" title="Built-in ARDOP: the sound card the radio's audio comes in on. Empty: an ARDOP program already running at host / port."></select></div>
+        <div><select id="wlArOut" title="Built-in ARDOP: the sound card that feeds audio into the radio"></select></div>
+      </div>
+      <div class="wlRow2">
+        <div><div class="wlLbl" title="ARDOP transmit audio level (its drive level), 1-100 %">TX level %</div><input type="number" id="wlArLevel" min="1" max="100"></div>
+        <div></div>
+      </div>
+      <div class="wlRow2"><div><input type="text" id="wlArHost" placeholder="host" title="An ARDOP program already running (when no sound cards are picked above): its computer"></div><div><input type="number" id="wlArPort" placeholder="port (8515)" title="ARDOP's command port (data port = this + 1)"></div></div>
       <div class="wlRow2">
         <div><select id="wlArRadio" title="The radio ARDOP keys (PTT) and tunes (CAT)"></select></div>
         <div><select id="wlArBw" title="ARDOP bandwidth: wider is faster; 500 suits most gateways"><option value="200MAX">200 Hz</option><option value="500MAX">500 Hz</option><option value="1000MAX">1000 Hz</option><option value="2000MAX">2000 Hz</option></select></div>

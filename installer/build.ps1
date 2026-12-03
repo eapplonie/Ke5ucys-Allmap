@@ -26,6 +26,15 @@ foreach ($f in 'node.exe', 'windowsdesktop-runtime-8-win-x64.exe', 'zadig.exe', 
   if (-not (Test-Path (Join-Path $cache $f))) { throw "installer\cache\$f is missing" }
 }
 
+# ARDOP for Winlink HF: ardopcf (MIT, github.com/pflarue/ardop), a pinned release,
+# fetched once into modules\winlink\bin (git-ignored like the other programs there)
+$ardopVer = '1.0.4.1.3'
+$ardopExe = Join-Path $root 'modules\winlink\bin\ardopcf.exe'
+if (-not (Test-Path $ardopExe)) {
+  New-Item -ItemType Directory -Force (Split-Path $ardopExe) | Out-Null
+  Invoke-WebRequest -UseBasicParsing "https://github.com/pflarue/ardop/releases/download/$ardopVer/ardopcf_amd64_Windows_64.exe" -OutFile $ardopExe
+}
+
 function Copy-Tree($src, $dst, [string[]]$excludeDirs = @(), [string[]]$excludeFiles = @()) {
   $args = @($src, $dst, '/E', '/NFL', '/NDL', '/NJH', '/NJS', '/NP')
   if ($excludeDirs.Count)  { $args += '/XD'; $args += $excludeDirs }

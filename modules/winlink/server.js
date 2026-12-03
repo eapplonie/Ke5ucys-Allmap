@@ -15,6 +15,7 @@ const moduleslog = require('../../moduleslog');
 const audio = require('./lib/audio');
 const b2f = require('./lib/b2f');
 const T = require('./lib/transports');
+const ardoprun = require('./lib/ardoprun');
 
 const ID = 'winlink';
 const router = express.Router();
@@ -30,7 +31,9 @@ const DEFAULTS = {
   mycall: '', password: '', useGps: true, grid: '',
   packet: { radioId: '', audioIn: '', audioOut: '', txLevel: 50, txLevel4800: 50, txLevel9600: 50, txDelayMs: 300 },
   kiss: { host: '127.0.0.1', port: 8001 },
-  ardop: { host: '127.0.0.1', port: 8515, bandwidth: '500MAX', radioId: '' },
+  // ardop audioIn / audioOut set: Ke5ucy's Allmap runs its own ARDOP (lib/ardoprun.js) on those
+  // sound cards for each connection; empty: an ARDOP program already running at host:port
+  ardop: { host: '127.0.0.1', port: 8515, bandwidth: '500MAX', radioId: '', audioIn: '', audioOut: '', txLevel: 100 },
   vara: { host: '127.0.0.1', port: 8300, bandwidth: '', radioId: '' },
   gateways: [],                 // { id, call, transport, freqKHz, via, note }
   ui: { collapsed: {} }
@@ -154,7 +157,7 @@ async function connect(gw) {
   const stopped = () => { if (signal.aborted) throw new Error('stopped'); };
   const L = (k, t) => slog(k, t);
   (async () => {
-    let conn = null;
+    let conn = null, ardopProc = null;
     try {
       await updateWhere(); stopped();
       const via = String(gw.via || '').split(/[\s,]+/).filter(Boolean);
@@ -179,8 +182,12 @@ async function connect(gw) {
           const lvl = (k) => (c[k] == null ? 50 : c[k]);
           L('info', 'Packet ' + baud + ' baud');
           conn = await T.dialPacket({ mycall: me, target, via, baud, audio, inDevice: c.audioIn, outDevice: c.audioOut, ptt: pttFn, txLevel: baud === 9600 ? lvl('txLevel9600') : baud === 4800 ? lvl('txLevel4800') : c.txLevel, txDelayMs: c.txDelayMs, log: L, onAirtime: (x) => { sess.airtime += x; }, signal });
-        } else if (gw.transport === 'ardop') conn = await T.dialArdop({ mycall: me, target, host: c.host, port: +c.port, bandwidth: c.bandwidth, ptt: pttFn, log: L, signal });
-        else if (gw.transport === 'vara') conn = await T.dialVara({ mycall: me, target, host: c.host, port: +c.port, bandwidth: c.bandwidth, ptt: pttFn, log: L, signal });
+        } else if (gw.transport === 'ardop') {
+          // sound cards picked: our own ARDOP, started for this connection on this computer
+          const own = !!(c.audioIn && c.audioOut);
+          if (own) { ardopProc = await ardoprun.start({ port: +c.port || 8515, audioIn: c.audioIn, audioOut: c.audioOut, log: L }); stopped(); }
+          conn = await T.dialArdop({ mycall: me, target, host: own ? '127.0.0.1' : c.host, port: +c.port, bandwidth: c.bandwidth, driveLevel: c.txLevel, ptt: pttFn, log: L, signal });
+        } else if (gw.transport === 'vara') conn = await T.dialVara({ mycall: me, target, host: c.host, port: +c.port, bandwidth: c.bandwidth, ptt: pttFn, log: L, signal });
       }
       if (signal.aborted) { try { await conn.close(); } catch (_) {} conn = null; throw new Error('stopped'); }
       sess.conn = conn; sess.state = 'connected';
@@ -217,6 +224,7 @@ async function connect(gw) {
     } finally {
       sess.ac = null;
       try { if (conn) await conn.close(); } catch (_) {}
+      if (ardopProc) ardopProc.stop();
       sess.conn = null; sess.state = 'idle';
       L('info', 'Disconnected');
     }
@@ -252,6 +260,7 @@ router.put('/settings', (req, res) => {
     const c = settings[k], v = b[k];
     for (const f of ['radioId', 'audioIn', 'audioOut', 'host', 'bandwidth']) if (v[f] !== undefined && f in c) c[f] = String(v[f]);
     for (const f of ['port', 'txLevel', 'txLevel4800', 'txLevel9600', 'txDelayMs']) if (v[f] !== undefined && f in c) c[f] = Math.max(0, Math.min(65535, Math.round(+v[f]) || 0));
+    if (k === 'ardop' && v.txLevel !== undefined) c.txLevel = Math.max(1, Math.min(100, c.txLevel));
   }
   if (b.ui && b.ui.collapsed) settings.ui = { collapsed: Object.assign({}, (settings.ui || {}).collapsed, b.ui.collapsed) };
   saveSettings();

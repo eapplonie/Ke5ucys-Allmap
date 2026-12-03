@@ -169,6 +169,7 @@ async function dialArdop(o) {
   ctl.on('close', () => rx.end());
   cmd('INITIALIZE'); cmd('MYCALL ' + o.mycall); cmd('PROTOCOLMODE ARQ'); cmd('LISTEN FALSE'); cmd('ARQTIMEOUT 120');
   if (o.bandwidth) cmd('ARQBW ' + o.bandwidth);
+  if (o.driveLevel) cmd('DRIVELEVEL ' + Math.max(1, Math.min(100, Math.round(o.driveLevel))));   // TX audio level, %
   await new Promise((resolve, reject) => {
     done = resolve; fail = reject;
     cmd('ARQCALL ' + o.target + ' 10');
