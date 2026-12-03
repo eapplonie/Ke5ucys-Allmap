@@ -2,7 +2,7 @@
 // { write(Buffer), read() -> Promise<Buffer|null>, close() -> Promise } that
 // the B2F session runs over.
 //
-//   packet   built-in sound-card modem (1200 baud AFSK) + AX.25 connected
+//   packet   built-in sound-card modem (1200 AFSK, 4800 8PSK or G3RUH, 9600 G3RUH) + AX.25 connected
 //            mode; PTT through Radio Control
 //   kiss     an AX.25 KISS TNC on the network (Dire Wolf, a hardware TNC's
 //            TCP port): frames out / in, AX.25 connected mode here
@@ -18,6 +18,7 @@ const ax25 = require('./ax25');
 const { Demodulator } = require('./afsk-demod');
 const { modulate } = require('./afsk-mod');
 const fsk9600 = require('./fsk9600');
+const psk8 = require('./psk8');
 
 function queueReader() {
   const q = [], w = [];
@@ -38,16 +39,32 @@ function onAbort(o, fn) {
 }
 
 // ---------------------------------------------------------------- packet, built-in modem
-// o: { mycall, target, via, baud (1200 / 9600), audio, inDevice, outDevice, ptt(on) -> Promise, txLevel, txDelayMs, paclen, window, log, onAirtime(sec) }
+// o: { mycall, target, via, baud (1200 / 4800 / 9600), audio, inDevice, outDevice, ptt(on) -> Promise, txLevel, txDelayMs, paclen, window, log, onAirtime(sec) }
 async function dialPacket(o) {
   const RATE = 48000;
   const txq = [];
   let txBusy = false, demod = null, cap = null;
   const demodLink = { frame: () => {} };
-  const g3ruh = +o.baud === 9600;
-  const onFrame = (f) => { if (!txBusy) demodLink.frame(Buffer.from(f)); };
-  demod = g3ruh ? new fsk9600.Demodulator({ rate: RATE, baud: 9600, anyFrame: true, onFrame }) : new Demodulator({ rate: RATE, anyFrame: true, onFrame });
-  const mod = g3ruh ? (f, opts) => fsk9600.modulate(f, Object.assign({ baud: 9600 }, opts)) : modulate;
+  const baud = +o.baud === 9600 ? 9600 : +o.baud === 4800 ? 4800 : 1200;
+  // 4800 is two different signals on the air: 8PSK (Dire Wolf and other sound-card
+  // modems) and G3RUH 4800 (the 9600 kind, half speed). Both are received at once;
+  // calls alternate between them until the gateway is heard, then stay on that one.
+  let heard4800 = null, tx4800 = 0;
+  const demods = [];
+  const onFrameFrom = (kind) => (f) => { if (txBusy) return; if (baud === 4800 && !heard4800) { heard4800 = kind; o.log('info', 'Gateway heard on 4800 ' + (kind === 'psk' ? '8PSK' : 'G3RUH')); } demodLink.frame(Buffer.from(f)); };
+  if (baud === 9600) demods.push(new fsk9600.Demodulator({ rate: RATE, baud: 9600, anyFrame: true, onFrame: onFrameFrom('g3ruh') }));
+  else if (baud === 4800) {
+    demods.push(new psk8.Demodulator({ rate: RATE, anyFrame: true, onFrame: onFrameFrom('psk') }));
+    demods.push(new fsk9600.Demodulator({ rate: RATE, baud: 4800, anyFrame: true, onFrame: onFrameFrom('g3ruh') }));
+  } else demods.push(new Demodulator({ rate: RATE, anyFrame: true, onFrame: onFrameFrom('afsk') }));
+  demod = { process: (b) => { for (const d of demods) d.process(b); }, busy: () => demods.some((d) => d.busy()) };
+  const g3ruhMod = (b) => (f, opts) => fsk9600.modulate(f, Object.assign({ baud: b }, opts));
+  const pickMod = () => {
+    if (baud === 9600) return g3ruhMod(9600);
+    if (baud === 1200) return modulate;
+    const kind = heard4800 || (tx4800++ % 2 === 0 ? 'psk' : 'g3ruh');
+    return kind === 'psk' ? psk8.modulate : g3ruhMod(4800);
+  };
   cap = o.audio.capture(o.inDevice, RATE, (buf) => { if (!txBusy) demod.process(buf); }, (err) => o.log('error', 'Sound card: ' + err));
   const flush = async () => {
     if (txBusy || !txq.length) return;
@@ -57,6 +74,7 @@ async function dialPacket(o) {
       for (let i = 0; i < 100 && demod.busy(); i++) await new Promise((r) => setTimeout(r, 100));
       await new Promise((r) => setTimeout(r, 50));
       const frames = txq.splice(0);
+      const mod = pickMod();
       const pcm = Buffer.concat(frames.map((f, i) => mod(ax25.appendFcs(f), { rate: RATE, txDelayMs: i === 0 ? o.txDelayMs : 10, tailMs: i === frames.length - 1 ? 30 : 0, amplitude: o.txLevel / 100 })));
       const secs = pcm.length / 2 / RATE;
       try { await o.ptt(true); await o.audio.play(o.outDevice, RATE, pcm, secs * 1000 + 5000); }

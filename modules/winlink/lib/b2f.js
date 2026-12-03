@@ -3,7 +3,7 @@
 // wl2k-go / Pat implement it (MIT, LA5NTA), checked against its test values.
 //
 //   handshake   gateway: banner, [SID], ;PQ: challenge, prompt ">"
-//               us:      ;FW: MYCALL, [Allmap-x-B2FHM$], ;PR: response, ; GW DE MYCALL (grid)
+//               us:      ;FW: MYCALL, [Ke5ucy's Allmap-x-B2FHM$], ;PR: response, ; GW DE MYCALL (grid)
 //   turns       ours first: proposals "FC EM <mid> <size> <csize> 0" + "F> <checksum>",
 //               answer "FS +-=", the accepted messages as SOH header + STX blocks + EOT checksum;
 //               then theirs; "FF" = nothing (more) to send, "FQ" = quit
@@ -119,7 +119,7 @@ class Session {
     }
     if (!/B2/.test(sid.split('-').pop() || '')) throw new Error('gateway does not speak B2F (' + (sid || 'no SID') + ')');
     // ours
-    const out = [';FW: ' + o.mycall.split('-')[0], '[Allmap-1.0-B2FHM$]'];
+    const out = [';FW: ' + o.mycall.split('-')[0], "[Ke5ucy's Allmap-1.0-B2FHM$]"];
     if (challenge) {
       if (!o.password) throw new Error('the gateway asks for your Winlink password - set it first');
       out.push(';PR: ' + secureLoginResponse(challenge, o.password));

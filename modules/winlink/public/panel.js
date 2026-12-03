@@ -36,6 +36,7 @@
     showGrid();
     $('wlPkRadio').value = s.packet.radioId; $('wlPkIn').value = s.packet.audioIn; $('wlPkOut').value = s.packet.audioOut;
     if (editing !== 'wlPkLevel') $('wlPkLevel').value = s.packet.txLevel;
+    if (editing !== 'wlPk48Level') $('wlPk48Level').value = s.packet.txLevel4800 == null ? 50 : s.packet.txLevel4800;
     if (editing !== 'wlPk96Level') $('wlPk96Level').value = s.packet.txLevel9600 == null ? 50 : s.packet.txLevel9600;
     if (editing !== 'wlPkDelay') $('wlPkDelay').value = s.packet.txDelayMs;
     $('wlPkCat').checked = !!s.packet.catTune;
@@ -88,6 +89,7 @@
   var bind = function (id, key, field, conv) { $(id).addEventListener('change', function (e) { editing = null; var o = {}; o[key] = {}; o[key][field] = conv ? conv(e.target) : e.target.value; put(o); }); };
   bind('wlPkRadio', 'packet', 'radioId'); bind('wlPkIn', 'packet', 'audioIn'); bind('wlPkOut', 'packet', 'audioOut');
   bind('wlPkLevel', 'packet', 'txLevel', function (t) { return +t.value; }); bind('wlPkDelay', 'packet', 'txDelayMs', function (t) { return +t.value; });
+  bind('wlPk48Level', 'packet', 'txLevel4800', function (t) { return +t.value; });
   bind('wlPk96Level', 'packet', 'txLevel9600', function (t) { return +t.value; });
   bind('wlPkCat', 'packet', 'catTune', function (t) { return t.checked; });
   bind('wlKissHost', 'kiss', 'host'); bind('wlKissPort', 'kiss', 'port', function (t) { return +t.value; });
@@ -106,7 +108,7 @@
   // find gateways near me (Winlink's list, shipped with the module)
   var COMPASS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
   var FIND_WAYS = {
-    vhf: [['packet', 'Packet 1200'], ['packet9600', 'Packet 9600'], ['varafm', 'VARA FM'], ['all', 'Every VHF/UHF mode']],
+    vhf: [['packet', 'Packet 1200'], ['packet4800', 'Packet 4800'], ['packet9600', 'Packet 9600'], ['varafm', 'VARA FM'], ['all', 'Every VHF/UHF mode']],
     hf: [['varahf', 'VARA HF'], ['ardop', 'ARDOP'], ['all', 'Every HF mode']]
   };
   function fillFindWays() {
@@ -189,7 +191,7 @@
       var busy = st.state !== 'idle';
       $('wlAbort').style.display = busy ? '' : 'none';
       $('wlAbort').textContent = st.state === 'connecting' ? 'Stop trying' : 'Disconnect';
-      if (busy) note((st.state === 'connecting' ? 'Connecting to ' : 'Connected to ') + st.gateway.call + ' (' + (st.gateway.transport === 'packet' && +st.gateway.baud === 9600 ? 'Packet 9600' : (WAY[st.gateway.transport] || '')) + ')');
+      if (busy) note((st.state === 'connecting' ? 'Connecting to ' : 'Connected to ') + st.gateway.call + ' (' + (st.gateway.transport === 'packet' && (+st.gateway.baud === 9600 || +st.gateway.baud === 4800) ? 'Packet ' + st.gateway.baud : (WAY[st.gateway.transport] || '')) + ')');
       else if (st.result && st.result.stopped) note('Last connection: stopped');
       else if (st.result && st.result.error) note('Last connection: ' + st.result.error, true);
       else if (st.result) note('Last connection: ' + st.result.sent + ' sent, ' + st.result.received + ' received');
