@@ -302,6 +302,16 @@ function gwListAge() {
 function wayOf(kind) { return kind === 'varafm' || kind === 'varahf' ? 'vara' : kind === 'packet9600' || kind === 'packet4800' ? 'packet' : kind; }
 // the list gives center frequencies; ARDOP / VARA HF / Pactor are received 1.5 kHz above the USB dial
 function dialHz(freq, mode) { return /fm/i.test(mode) || /^packet/i.test(mode) ? freq : freq - 1500; }
+// gateways added before their hours were kept: look them up in the list (same call and dial frequency)
+{
+  let filled = 0;
+  for (const gw of settings.gateways) if (gw.hours === undefined && gw.freqKHz) {
+    const g = GW_LIST.gateways.find((x) => x.c === gw.call);
+    const h = g && g.h.find(([freq, mode]) => Math.abs(dialHz(freq, mode) / 1000 - gw.freqKHz) < 0.05);
+    if (h) { gw.hours = h[3]; filled++; }
+  }
+  if (filled) saveSettings();
+}
 function gridToLatLon(g) {
   g = String(g || '').toUpperCase();
   if (!/^[A-R]{2}\d{2}/.test(g)) return null;
@@ -349,6 +359,7 @@ router.post('/gateways', (req, res) => {
   if (!['packet', 'kiss', 'ardop', 'vara', 'telnet'].includes(transport)) transport = 'packet';
   if (!call && transport !== 'telnet') return res.status(400).json({ error: 'gateway callsign?' });
   const gw = { id: Date.now().toString(36), call: transport === 'telnet' ? 'CMS' : call, transport, freqKHz: +b.freqKHz > 0 ? +(+b.freqKHz).toFixed(3) : null, via: String(b.via || '').toUpperCase().replace(/[^A-Z0-9-, ]/g, ''), note: String(b.note || '').slice(0, 60) };
+  if (b.hours) gw.hours = String(b.hours).slice(0, 20);
   if (transport === 'packet') { gw.baud = baud; if (!gw.note) gw.note = 'Packet ' + baud; }
   settings.gateways.push(gw); saveSettings();
   res.json(gw);

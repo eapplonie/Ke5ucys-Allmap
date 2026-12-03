@@ -56,7 +56,7 @@
     s.gateways.forEach(function (g) {
       var d = document.createElement('div');
       d.className = 'wlGw';
-      d.innerHTML = '<span><b>' + esc(g.call) + '</b> <span class="wlSub">' + esc(g.note || WAY[g.transport] || g.transport) + (g.freqKHz ? ' ' + fmtFreq(g.freqKHz) : '') + (g.via ? ' via ' + esc(g.via) : '') + '</span></span>' +
+      d.innerHTML = '<span><b>' + esc(g.call) + '</b> <span class="wlSub">' + esc(g.note || WAY[g.transport] || g.transport) + (g.freqKHz ? ' ' + fmtFreq(g.freqKHz) : '') + (g.via ? ' via ' + esc(g.via) : '') + (g.hours ? ' ' + hoursHtml(g.hours) : '') + '</span></span>' +
         '<button class="wlBtn go" title="Connect: send what is in the outbox, receive what is waiting (this transmits)">Connect</button><button class="wlBtn" title="Remove this gateway">x</button>';
       var b = d.querySelectorAll(':scope > button');
       b[0].addEventListener('click', function () { lastLine = 0; $('wlLog').textContent = ''; api('POST', '/connect', { id: g.id }).catch(function (e) { note(e.message, true); }); });
@@ -64,7 +64,28 @@
       gb.appendChild(d);
     });
   }
+  // a gateway's listed hours (UTC: "01-15", "13-04", "00-23", "08:00-22:00", "22-23,00-07", "0800/2000"):
+  // true = on the air now, false = not now, null = can't tell from what's listed
+  function onNow(hours) {
+    var parts = String(hours || '').split(','), now = new Date(), m = now.getUTCHours() * 60 + now.getUTCMinutes(), any = false, on = false;
+    for (var i = 0; i < parts.length; i++) {
+      var r = /^\s*(\d{1,2})(?::?(\d{2}))?\s*[-\/]\s*(\d{1,2})(?::?(\d{2}))?\s*$/.exec(parts[i]);
+      if (!r || (parts[i].indexOf('/') >= 0 && (r[2] === undefined || r[4] === undefined))) return null;   // "23/7" and such: not hours
+      var a = +r[1] * 60 + (+r[2] || 0), b = r[4] === undefined ? +r[3] * 60 + 59 : +r[3] * 60 + +r[4];   // "15" = to the end of 15:xx
+      if (a > 1439 || b > 1439) return null;
+      any = true;
+      if (a <= b ? (m >= a && m <= b) : (m >= a || m <= b)) on = true;
+    }
+    return any ? on : null;
+  }
+  function hoursHtml(hours) {
+    var on = onNow(hours);
+    var col = on === true ? '#3fd47a' : on === false ? '#ff5a5a' : 'var(--dim,#8fa8bd)';
+    var tip = on === true ? 'On the air now (hours are UTC)' : on === false ? 'Not on the air now (hours are UTC)' : 'Hours not clear in the list';
+    return '<span style="color:' + col + '; font-weight:bold;" title="' + tip + '">hours ' + esc(hours || '?') + '</span>';
+  }
   function fmtFreq(k) { return k >= 30000 ? (k / 1000).toFixed(3) + ' MHz' : k + ' kHz'; }
+  setInterval(function () { if (settings) render(); }, 60000);   // hours colors follow the clock
   function load() { return api('GET', '/settings').then(function (s) { settings = s; render(); }); }
   // the grid box shows the GPS grid square (read-only) while "Grid square from GPS" is on and the GPS has a position
   var gpsGrid = null, gpsState = '';
@@ -138,14 +159,14 @@
       var rows = d.gateways.map(function (g, i) {
         var f = g.dialKHz >= 30000 ? (g.dialKHz / 1000).toFixed(3) + ' MHz' : g.dialKHz.toFixed(1) + ' kHz';
         return '<tr style="border-bottom:1px solid var(--border,#2a3d52);"><td style="padding:3px;"><b>' + esc(g.call) + '</b><br><span class="wlSub">' + esc(g.grid) + '</span></td>' +
-          '<td>' + (g.distMi !== null ? g.distMi + ' mi ' + COMPASS[Math.round(g.az / 22.5) % 16] : '') + '</td><td>' + esc(g.mode) + '</td><td>' + f + '</td><td class="wlSub">hours ' + esc(g.hours || '?') + '</td>' +
+          '<td>' + (g.distMi !== null ? g.distMi + ' mi ' + COMPASS[Math.round(g.az / 22.5) % 16] : '') + '</td><td>' + esc(g.mode) + '</td><td>' + f + '</td><td class="wlSub">' + hoursHtml(g.hours) + '</td>' +
           '<td><button class="wlBtn go" data-i="' + i + '">Add</button></td></tr>';
       }).join('');
       $('wlFindTable').innerHTML = '<tr style="color:var(--dim,#8fa8bd);"><td>Gateway</td><td>Distance</td><td>Mode</td><td>Dial</td><td></td><td></td></tr>' + (rows || '<tr><td colspan="6">' + (findAll ? 'None found for this mode.' : 'None within ' + (settings.nearMiles || {})[band] + ' mi for this mode - set a longer distance, or All gateways.') + '</td></tr>');
       Array.prototype.forEach.call($('wlFindTable').querySelectorAll('button[data-i]'), function (b) {
         b.addEventListener('click', function () {
           var g = d.gateways[+b.getAttribute('data-i')];
-          api('POST', '/gateways', { call: g.call, transport: g.way, baud: g.baud, freqKHz: g.dialKHz, note: g.mode }).then(function () { b.textContent = 'Added'; b.disabled = true; return load(); }).catch(function (e) { alert(e.message); });
+          api('POST', '/gateways', { call: g.call, transport: g.way, baud: g.baud, freqKHz: g.dialKHz, note: g.mode, hours: g.hours }).then(function () { b.textContent = 'Added'; b.disabled = true; return load(); }).catch(function (e) { alert(e.message); });
         });
       });
     }).catch(function (e) { $('wlFindTable').innerHTML = '<tr><td>' + esc(e.message) + '</td></tr>'; });
