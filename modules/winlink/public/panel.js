@@ -12,7 +12,7 @@
   }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function ago(ms) { var s = Math.round((Date.now() - ms) / 1000); return s < 90 ? s + ' s ago' : s < 5400 ? Math.round(s / 60) + ' min ago' : s < 172800 ? Math.round(s / 3600) + ' h ago' : Math.round(s / 86400) + ' d ago'; }
-  var WAY = { packet: 'Packet', kiss: 'Packet (KISS)', ardop: 'ARDOP', vara: 'VARA', telnet: 'Telnet' };
+  var WAY = { packet: 'Packet 1200', kiss: 'Packet (KISS)', ardop: 'ARDOP', vara: 'VARA', telnet: 'Telnet' };
   var settings = null, editing = null, lastLine = 0;
   function note(t, bad) { var e = $('wlStatus'); e.textContent = t; e.style.color = bad ? '#ff9a9a' : ''; }
   function put(patch) { return api('PUT', '/settings', patch).then(function (s) { settings = s; render(); return s; }).catch(function (e) { note(e.message, true); }); }
@@ -36,6 +36,7 @@
     showGrid();
     $('wlPkRadio').value = s.packet.radioId; $('wlPkIn').value = s.packet.audioIn; $('wlPkOut').value = s.packet.audioOut;
     if (editing !== 'wlPkLevel') $('wlPkLevel').value = s.packet.txLevel;
+    if (editing !== 'wlPk96Level') $('wlPk96Level').value = s.packet.txLevel9600 == null ? 50 : s.packet.txLevel9600;
     if (editing !== 'wlPkDelay') $('wlPkDelay').value = s.packet.txDelayMs;
     $('wlPkCat').checked = !!s.packet.catTune;
     if (editing !== 'wlKissHost') $('wlKissHost').value = s.kiss.host;
@@ -79,7 +80,7 @@
     }
   }
   function track(id) { $(id).addEventListener('focus', function () { editing = id; }); $(id).addEventListener('blur', function () { if (editing === id) editing = null; }); }
-  ['wlCall', 'wlGrid', 'wlPkLevel', 'wlPkDelay', 'wlKissHost', 'wlKissPort', 'wlArHost', 'wlArPort', 'wlVaHost', 'wlVaPort'].forEach(track);
+  ['wlCall', 'wlGrid', 'wlPkLevel', 'wlPk96Level', 'wlPkDelay', 'wlKissHost', 'wlKissPort', 'wlArHost', 'wlArPort', 'wlVaHost', 'wlVaPort'].forEach(track);
   $('wlCall').addEventListener('change', function (e) { editing = null; put({ mycall: e.target.value }); });
   $('wlPass').addEventListener('change', function (e) { var v = e.target.value; e.target.value = ''; if (v) put({ password: v }).then(function () { note('Password saved'); }); });
   $('wlGps').addEventListener('change', function (e) { put({ useGps: e.target.checked }); });
@@ -87,6 +88,7 @@
   var bind = function (id, key, field, conv) { $(id).addEventListener('change', function (e) { editing = null; var o = {}; o[key] = {}; o[key][field] = conv ? conv(e.target) : e.target.value; put(o); }); };
   bind('wlPkRadio', 'packet', 'radioId'); bind('wlPkIn', 'packet', 'audioIn'); bind('wlPkOut', 'packet', 'audioOut');
   bind('wlPkLevel', 'packet', 'txLevel', function (t) { return +t.value; }); bind('wlPkDelay', 'packet', 'txDelayMs', function (t) { return +t.value; });
+  bind('wlPk96Level', 'packet', 'txLevel9600', function (t) { return +t.value; });
   bind('wlPkCat', 'packet', 'catTune', function (t) { return t.checked; });
   bind('wlKissHost', 'kiss', 'host'); bind('wlKissPort', 'kiss', 'port', function (t) { return +t.value; });
   bind('wlArHost', 'ardop', 'host'); bind('wlArPort', 'ardop', 'port', function (t) { return +t.value; }); bind('wlArRadio', 'ardop', 'radioId'); bind('wlArBw', 'ardop', 'bandwidth');
@@ -104,7 +106,7 @@
   // find gateways near me (Winlink's list, shipped with the module)
   var COMPASS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
   var FIND_WAYS = {
-    vhf: [['packet', 'Packet 1200 (built-in modem)'], ['varafm', 'VARA FM'], ['kiss', 'Packet 9600 / 4800 (needs a TNC that does it)'], ['all', 'Every VHF/UHF mode']],
+    vhf: [['packet', 'Packet 1200'], ['packet9600', 'Packet 9600'], ['varafm', 'VARA FM'], ['all', 'Every VHF/UHF mode']],
     hf: [['varahf', 'VARA HF'], ['ardop', 'ARDOP'], ['all', 'Every HF mode']]
   };
   function fillFindWays() {
@@ -126,7 +128,7 @@
       Array.prototype.forEach.call($('wlFindTable').querySelectorAll('button[data-i]'), function (b) {
         b.addEventListener('click', function () {
           var g = d.gateways[+b.getAttribute('data-i')];
-          api('POST', '/gateways', { call: g.call, transport: g.way, freqKHz: g.dialKHz, note: g.mode }).then(function () { b.textContent = 'Added'; b.disabled = true; return load(); }).catch(function (e) { alert(e.message); });
+          api('POST', '/gateways', { call: g.call, transport: g.way, baud: g.baud, freqKHz: g.dialKHz, note: g.mode }).then(function () { b.textContent = 'Added'; b.disabled = true; return load(); }).catch(function (e) { alert(e.message); });
         });
       });
     }).catch(function (e) { $('wlFindTable').innerHTML = '<tr><td>' + esc(e.message) + '</td></tr>'; });
@@ -187,7 +189,7 @@
       var busy = st.state !== 'idle';
       $('wlAbort').style.display = busy ? '' : 'none';
       $('wlAbort').textContent = st.state === 'connecting' ? 'Stop trying' : 'Disconnect';
-      if (busy) note((st.state === 'connecting' ? 'Connecting to ' : 'Connected to ') + st.gateway.call + ' (' + (WAY[st.gateway.transport] || '') + ')');
+      if (busy) note((st.state === 'connecting' ? 'Connecting to ' : 'Connected to ') + st.gateway.call + ' (' + (st.gateway.transport === 'packet' && +st.gateway.baud === 9600 ? 'Packet 9600' : (WAY[st.gateway.transport] || '')) + ')');
       else if (st.result && st.result.stopped) note('Last connection: stopped');
       else if (st.result && st.result.error) note('Last connection: ' + st.result.error, true);
       else if (st.result) note('Last connection: ' + st.result.sent + ' sent, ' + st.result.received + ' received');

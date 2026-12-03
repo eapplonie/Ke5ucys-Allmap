@@ -17,6 +17,7 @@ const { Link } = require('./ax25link');
 const ax25 = require('./ax25');
 const { Demodulator } = require('./afsk-demod');
 const { modulate } = require('./afsk-mod');
+const fsk9600 = require('./fsk9600');
 
 function queueReader() {
   const q = [], w = [];
@@ -37,13 +38,16 @@ function onAbort(o, fn) {
 }
 
 // ---------------------------------------------------------------- packet, built-in modem
-// o: { mycall, target, via, audio, inDevice, outDevice, ptt(on) -> Promise, txLevel, txDelayMs, paclen, window, log, onAirtime(sec) }
+// o: { mycall, target, via, baud (1200 / 9600), audio, inDevice, outDevice, ptt(on) -> Promise, txLevel, txDelayMs, paclen, window, log, onAirtime(sec) }
 async function dialPacket(o) {
   const RATE = 48000;
   const txq = [];
   let txBusy = false, demod = null, cap = null;
   const demodLink = { frame: () => {} };
-  demod = new Demodulator({ rate: RATE, anyFrame: true, onFrame: (f) => { if (!txBusy) demodLink.frame(Buffer.from(f)); } });
+  const g3ruh = +o.baud === 9600;
+  const onFrame = (f) => { if (!txBusy) demodLink.frame(Buffer.from(f)); };
+  demod = g3ruh ? new fsk9600.Demodulator({ rate: RATE, baud: 9600, anyFrame: true, onFrame }) : new Demodulator({ rate: RATE, anyFrame: true, onFrame });
+  const mod = g3ruh ? (f, opts) => fsk9600.modulate(f, Object.assign({ baud: 9600 }, opts)) : modulate;
   cap = o.audio.capture(o.inDevice, RATE, (buf) => { if (!txBusy) demod.process(buf); }, (err) => o.log('error', 'Sound card: ' + err));
   const flush = async () => {
     if (txBusy || !txq.length) return;
@@ -53,7 +57,7 @@ async function dialPacket(o) {
       for (let i = 0; i < 100 && demod.busy(); i++) await new Promise((r) => setTimeout(r, 100));
       await new Promise((r) => setTimeout(r, 50));
       const frames = txq.splice(0);
-      const pcm = Buffer.concat(frames.map((f, i) => modulate(ax25.appendFcs(f), { rate: RATE, txDelayMs: i === 0 ? o.txDelayMs : 10, tailMs: i === frames.length - 1 ? 30 : 0, amplitude: o.txLevel / 100 })));
+      const pcm = Buffer.concat(frames.map((f, i) => mod(ax25.appendFcs(f), { rate: RATE, txDelayMs: i === 0 ? o.txDelayMs : 10, tailMs: i === frames.length - 1 ? 30 : 0, amplitude: o.txLevel / 100 })));
       const secs = pcm.length / 2 / RATE;
       try { await o.ptt(true); await o.audio.play(o.outDevice, RATE, pcm, secs * 1000 + 5000); }
       finally { try { await o.ptt(false); } catch (e) { try { await o.ptt(false); } catch (_) { o.log('error', 'PTT OFF failed: ' + e.message); } } }

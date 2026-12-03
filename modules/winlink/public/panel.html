@@ -36,8 +36,8 @@
       <button id="wlFind" class="wlBtn go" style="width:100%; margin-bottom:6px;" title="Winlink's gateways nearest to you (from the GPS position, or your grid square), with its mode, distance and direction, dial frequency and hours - click Add to put one in the list above">Find gateways near me...</button>
       <div class="wlLbl" title="Or add a gateway by hand">Add by hand</div>
       <div class="wlRow2">
-        <div><div class="wlLbl" title="How you reach this gateway: Packet (this computer's own sound-card modem), Packet via a KISS TNC (Dire Wolf, a hardware TNC), ARDOP or VARA (their programs, on HF / VHF), or Telnet (internet, no radio)">Mode</div>
-          <select id="wlNewWay"><option value="packet">Packet (built-in modem)</option><option value="kiss">Packet (KISS TNC)</option><option value="ardop">ARDOP</option><option value="vara">VARA</option><option value="telnet">Telnet (internet)</option></select></div>
+        <div><div class="wlLbl" title="How you reach this gateway: Packet 1200 or 9600 (Allmap's own sound-card modem), Packet via a KISS TNC (Dire Wolf, a hardware TNC), ARDOP or VARA (their programs, on HF / VHF), or Telnet (internet, no radio)">Mode</div>
+          <select id="wlNewWay"><option value="packet">Packet 1200</option><option value="packet9600">Packet 9600</option><option value="kiss">Packet (KISS TNC)</option><option value="ardop">ARDOP</option><option value="vara">VARA</option><option value="telnet">Telnet (internet)</option></select></div>
         <div><div class="wlLbl" title="The gateway's callsign with its SSID (e.g. W0ABC-10). Telnet needs none.">Gateway</div><input type="text" id="wlNewCall" placeholder="W0ABC-10"></div>
       </div>
       <div class="wlRow2">
@@ -86,8 +86,12 @@
         <div><select id="wlPkOut" title="Sound card that feeds audio into the radio"></select></div>
       </div>
       <div class="wlRow2">
-        <div><div class="wlLbl" title="Transmit audio level. Start around 50%; too high over-deviates and gateways decode you less.">TX level %</div><input type="number" id="wlPkLevel" min="1" max="100"></div>
-        <div><div class="wlLbl" title="How long the transmitter is keyed before the data starts (lets the radio settle). 300 ms suits most radios.">TX delay ms</div><input type="number" id="wlPkDelay" min="50" max="2000"></div>
+        <div><div class="wlLbl" title="Transmit audio level for Packet 1200">TX level 1200 %</div><input type="number" id="wlPkLevel" min="1" max="100"></div>
+        <div><div class="wlLbl" title="Transmit audio level for Packet 9600 (the radio's 9600 data input)">TX level 9600 %</div><input type="number" id="wlPk96Level" min="1" max="100"></div>
+      </div>
+      <div class="wlRow2">
+        <div><div class="wlLbl" title="How long the transmitter is keyed before the data starts">TX delay ms</div><input type="number" id="wlPkDelay" min="50" max="2000"></div>
+        <div></div>
       </div>
       <label title="Tune the radio to the gateway's frequency (FM) through Radio Control when connecting. Off, or a radio without CAT: tune it yourself."><span>Tune by CAT</span><input type="checkbox" id="wlPkCat"></label>
       <div class="wlLbl" title="A KISS TNC on the network: Dire Wolf (port 8001), or a hardware TNC with a TCP port">Packet (KISS TNC)</div>

@@ -27,7 +27,7 @@ const log = (type, msg) => moduleslog.log(ID, type, msg);
 
 const DEFAULTS = {
   mycall: '', password: '', useGps: true, grid: '',
-  packet: { radioId: '', audioIn: '', audioOut: '', txLevel: 50, txDelayMs: 300, catTune: true },
+  packet: { radioId: '', audioIn: '', audioOut: '', txLevel: 50, txLevel9600: 50, txDelayMs: 300, catTune: true },
   kiss: { host: '127.0.0.1', port: 8001 },
   ardop: { host: '127.0.0.1', port: 8515, bandwidth: '500MAX', radioId: '', catTune: true },
   vara: { host: '127.0.0.1', port: 8300, bandwidth: '', radioId: '', catTune: true },
@@ -153,7 +153,9 @@ async function connect(gw) {
         const pttFn = (on) => ptt(c.radioId, on);
         if (gw.transport === 'packet') {
           if (!c.audioIn || !c.audioOut) throw new Error('pick the sound cards for packet first');
-          conn = await T.dialPacket({ mycall: me, target, via, audio, inDevice: c.audioIn, outDevice: c.audioOut, ptt: pttFn, txLevel: c.txLevel, txDelayMs: c.txDelayMs, log: L, onAirtime: (x) => { sess.airtime += x; }, signal });
+          const baud = +gw.baud === 9600 ? 9600 : 1200;
+          L('info', 'Packet ' + baud + ' baud');
+          conn = await T.dialPacket({ mycall: me, target, via, baud, audio, inDevice: c.audioIn, outDevice: c.audioOut, ptt: pttFn, txLevel: baud === 9600 ? (c.txLevel9600 == null ? 50 : c.txLevel9600) : c.txLevel, txDelayMs: c.txDelayMs, log: L, onAirtime: (x) => { sess.airtime += x; }, signal });
         } else if (gw.transport === 'ardop') conn = await T.dialArdop({ mycall: me, target, host: c.host, port: +c.port, bandwidth: c.bandwidth, ptt: pttFn, log: L, signal });
         else if (gw.transport === 'vara') conn = await T.dialVara({ mycall: me, target, host: c.host, port: +c.port, bandwidth: c.bandwidth, ptt: pttFn, log: L, signal });
       }
@@ -226,7 +228,7 @@ router.put('/settings', (req, res) => {
   for (const k of ['packet', 'kiss', 'ardop', 'vara']) if (b[k] && typeof b[k] === 'object') {
     const c = settings[k], v = b[k];
     for (const f of ['radioId', 'audioIn', 'audioOut', 'host', 'bandwidth']) if (v[f] !== undefined && f in c) c[f] = String(v[f]);
-    for (const f of ['port', 'txLevel', 'txDelayMs']) if (v[f] !== undefined && f in c) c[f] = Math.max(0, Math.min(65535, Math.round(+v[f]) || 0));
+    for (const f of ['port', 'txLevel', 'txLevel9600', 'txDelayMs']) if (v[f] !== undefined && f in c) c[f] = Math.max(0, Math.min(65535, Math.round(+v[f]) || 0));
     if (v.catTune !== undefined && 'catTune' in c) c.catTune = !!v.catTune;
   }
   if (b.ui && b.ui.collapsed) settings.ui = { collapsed: Object.assign({}, (settings.ui || {}).collapsed, b.ui.collapsed) };
@@ -240,14 +242,15 @@ const GW_LIST = require('./lib/gateways.json');
 function kindOf(mode) {
   const m = String(mode).toLowerCase();
   if (/^packet 1200/.test(m)) return 'packet';
-  if (/^packet/.test(m)) return 'kiss';                         // 9600 etc.: needs a TNC that does it
+  if (/^packet 9600/.test(m)) return 'packet9600';              // G3RUH, Allmap's modem does it too
+  if (/^packet/.test(m)) return null;                           // 2400 / 4800 / 38400: other modulations, not built in
   if (/^vara fm/.test(m)) return 'varafm';
   if (/^vara/.test(m)) return 'varahf';
   if (/^ardop/.test(m)) return 'ardop';
   return null;
 }
 // the kind -> how Allmap connects (VARA FM and VARA HF both through the VARA program)
-function wayOf(kind) { return kind === 'varafm' || kind === 'varahf' ? 'vara' : kind; }
+function wayOf(kind) { return kind === 'varafm' || kind === 'varahf' ? 'vara' : kind === 'packet9600' ? 'packet' : kind; }
 // the list gives center frequencies; ARDOP / VARA HF / Pactor are received 1.5 kHz above the USB dial
 function dialHz(freq, mode) { return /fm/i.test(mode) || /^packet/i.test(mode) ? freq : freq - 1500; }
 function gridToLatLon(g) {
@@ -277,7 +280,7 @@ router.get('/gateway-list', async (req, res) => {
       if (!kind || (want !== 'all' && kind !== want)) continue;
       const vhf = freq >= 30e6;
       if ((band === 'hf') === vhf) continue;
-      out.push({ call: g.c, lat: g.a, lon: g.o, mode, kind, way: wayOf(kind), centerKHz: freq / 1000, dialKHz: dialHz(freq, mode) / 1000, grid, hours, distMi: dist === null ? null : Math.round(dist), az: az === null ? null : Math.round(az) });
+      out.push({ call: g.c, lat: g.a, lon: g.o, mode, kind, way: wayOf(kind), baud: kind === 'packet9600' ? 9600 : kind === 'packet' ? 1200 : null, centerKHz: freq / 1000, dialKHz: dialHz(freq, mode) / 1000, grid, hours, distMi: dist === null ? null : Math.round(dist), az: az === null ? null : Math.round(az) });
     }
   }
   out.sort((a, b) => (a.distMi === null ? 1e9 : a.distMi) - (b.distMi === null ? 1e9 : b.distMi));
@@ -286,9 +289,12 @@ router.get('/gateway-list', async (req, res) => {
 router.post('/gateways', (req, res) => {
   const b = req.body || {};
   const call = String(b.call || '').toUpperCase().replace(/[^A-Z0-9-]/g, '');
-  const transport = ['packet', 'kiss', 'ardop', 'vara', 'telnet'].includes(b.transport) ? b.transport : 'packet';
+  let transport = String(b.transport || 'packet'), baud = +b.baud === 9600 ? 9600 : 1200;
+  if (transport === 'packet9600') { transport = 'packet'; baud = 9600; }
+  if (!['packet', 'kiss', 'ardop', 'vara', 'telnet'].includes(transport)) transport = 'packet';
   if (!call && transport !== 'telnet') return res.status(400).json({ error: 'gateway callsign?' });
   const gw = { id: Date.now().toString(36), call: transport === 'telnet' ? 'CMS' : call, transport, freqKHz: +b.freqKHz > 0 ? +(+b.freqKHz).toFixed(3) : null, via: String(b.via || '').toUpperCase().replace(/[^A-Z0-9-, ]/g, ''), note: String(b.note || '').slice(0, 60) };
+  if (transport === 'packet') { gw.baud = baud; if (!gw.note) gw.note = 'Packet ' + baud; }
   settings.gateways.push(gw); saveSettings();
   res.json(gw);
 });
