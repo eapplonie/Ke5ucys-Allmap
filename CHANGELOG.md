@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.1 (2026-12-03)
+
+- Winlink: ARDOP is built in for HF, on Windows and the Raspberry Pi. Pick the radio's sound cards for ARDOP in Radio setup and Ke5ucy's Allmap runs ARDOP itself for each connection (ardopcf 1.0.4.1.3, MIT licence, by Rick Muething, John Wiseman and Peter LaRue - github.com/pflarue/ardop), keying the radio through Radio Control, with a TX level setting. Leave the sound cards empty to use an ARDOP program you run yourself, as before.
+- Winlink: Packet 9600 (G3RUH) and 4800 in the built-in modem, besides 1200.
+- Winlink: Find gateways near me - Winlink's public gateway list ships with the module (as of 2026-12-03); nearest first from the GPS or a grid, by mode (packet, ARDOP, VARA HF, VARA FM), VHF/UHF and HF apart, one click to add. It needs a location (grid box, or the GPS module - its last fix is used while it's stopped) and says when the GPS module is off or has no position.
+- Winlink: Connect tunes a radio with CAT to the gateway's frequency and the radio's data mode first (PKT / DATA-FM for packet and VARA FM, DIG / DATA-U for ARDOP and VARA HF). A radio without CAT is left as it is.
+- Winlink: Stop trying works while still connecting; pop-up windows close on a click outside or Escape; the gateway list warns when it is out of date (so do the airport, FAA and repeater lists on the map panel).
+- Radio Control: SWR meter on the virtual radio for the FT-817, FT-857, FT-891, FT-950, FT-991A; the S-meter shows the TX meter while transmitting (FT-857, FT-891, FT-950, FT-991A, FTDX10); the FT-857's power meter is scaled for 2 m and 70 cm.
+- The full name Ke5ucy's Allmap everywhere (text, manuals, tooltips, ADIF log headers); Ke5ucys-Allmap is what's sent in the APRS-IS login, JS8 and HamDB lookups.
+- FT8 / JS8: the grid box shows the GPS grid while Grid from GPS is on.
+
 ## 0.4.0 (2026-12-02)
 
 - New weather modules, all decoded in Ke5ucy's Allmap itself (no outside decoder programs, no internet needed to receive):

@@ -24,7 +24,7 @@ Every module is optional and can be left out at install time.
 | **Meteor Satellites** | Meteor-M weather satellite pictures (LRPT, 137 MHz), recorded by itself on every pass and decoded here. |
 | **GOES Satellite** | GOES HRIT / EMWIN (1694.1 MHz, dish + SDR): full-disk satellite pictures and every NWS forecast and warning for the whole U.S. |
 | **Weather Radio Alerts** | NOAA Weather Radio's digital SAME alerts (all seven channels at once from an SDR, or any radio's audio): warnings for your county on the map. |
-| **Winlink** | Radio email (packet with a built-in modem, KISS TNC, ARDOP, VARA, telnet) and weather by request: the Winlink catalog and Saildocs. |
+| **Winlink** | Radio email (packet 1200 / 4800 / 9600 with a built-in modem, KISS TNC, ARDOP built in for HF on Windows and the Pi, VARA, telnet); finds the gateways near you and weather by request: the Winlink catalog and Saildocs. |
 
 Radio profiles included: Yaesu FT-817/ND, FT-857, FT-891, FT-950, FT-991A, FTDX10, FTM-400XDR / FTM-400DR (DigiRig: audio and PTT), QRP Labs QDX and (tr)uSDX.
 
