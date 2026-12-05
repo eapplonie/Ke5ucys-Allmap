@@ -794,6 +794,12 @@
       setInterval(pollStations, 2000);
       setInterval(function () { redrawAll(); }, 30000); // ages, popups
       setInterval(fillRadios, 15000);
+      // sound cards plugged in / unplugged / renamed by Windows while the page is open: the lists
+      // follow (not while one of them is open)
+      setInterval(function () {
+        if (document.activeElement === $('aprsIn') || document.activeElement === $('aprsOut')) return;
+        api('GET', '/settings').then(function (s) { settings.audioIn = s.audioIn; settings.audioOut = s.audioOut; fillDevices(); }).catch(function () {});
+      }, 5000);
       var onMap = function () {
         pollStations(); drawMe();
         window.map.on('styledata', function () {

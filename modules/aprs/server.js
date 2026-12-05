@@ -337,7 +337,32 @@ function measureRaw(buf) {
     rawAcc = { n: 0, zeros: 0, peak: 0, sumSq: 0, started: Date.now() };
   }
 }
+// Windows numbers a USB sound card's name by the USB port it is on ("Microphone (4- USB PnP
+// Sound De"); plugged back in elsewhere the same card comes back as "3- ...". When the saved
+// name is gone and exactly one card has the same name apart from that number, it is that card:
+// the saved name follows it.
+const unnumbered = (n) => String(n || '').replace(/\(\d+- /, '(');
+async function findDevice(dir, name) {
+  if (!name) return name;
+  let list; try { list = await audio.listDevices(); } catch (_) { return name; }
+  const names = (list[dir] || []).map((d) => d.name);
+  if (names.includes(name)) return name;
+  const same = names.filter((n) => unnumbered(n) === unnumbered(name));
+  return same.length === 1 ? same[0] : name;
+}
+async function followRenamedCards() {
+  const inN = await findDevice('in', settings.audioIn), outN = await findDevice('out', settings.audioOut);
+  if (inN === settings.audioIn && outN === settings.audioOut) return;
+  moduleslog.log('aprs', 'config', `Windows renamed the sound card - now "${inN}" / "${outN}"`);
+  settings.audioIn = inN; settings.audioOut = outN; saveSettings();
+}
+let rxStarting = null;
 function startRx() {
+  if (rxStarting) return rxStarting;
+  rxStarting = followRenamedCards().catch(() => {}).then(() => { rxStarting = null; if (running && settings.rxEnabled && settings.audioIn) startRxNow(); });
+  return rxStarting;
+}
+function startRxNow() {
   stopRx();
   rxDevice = settings.audioIn;
   if (Number.isFinite(settings.audioInVolume)) {
@@ -463,6 +488,7 @@ function txFrame(frame, text) {
   const job = txChain.then(async () => {
     if (!running) throw new Error('APRS module is stopped');
     if (!settings.txEnabled) throw new Error('transmit is disabled');
+    await followRenamedCards().catch(() => {});
     if (!settings.audioOut) throw new Error('no output sound card selected');
     // wait (up to 5 s) for the channel to be clear of other packets
     for (let i = 0; i < 50 && demod && demod.busy(); i++) await new Promise((r) => setTimeout(r, 100));
