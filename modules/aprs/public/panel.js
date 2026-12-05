@@ -370,10 +370,10 @@
     var st = status;
     if (!st) return;
     var rx = st.rx;
-    $('aprsStRx').textContent = !st.running ? 'module stopped' : rx.on ? (rx.busy ? 'receiving packet' : 'listening') + ' · ' + rx.frames + ' decoded' : (rx.error ? 'error' : 'off');
+    $('aprsStRx').textContent = !st.running ? 'module stopped' : rx.on ? (rx.noAudio ? 'NO AUDIO from the sound card' : (rx.busy ? 'receiving packet' : 'listening') + ' · ' + rx.frames + ' decoded') : (rx.error ? 'error' : 'off');
     $('aprsStRx').title = rx.error || rx.device || '';
-    $('aprsStLevel').style.width = Math.min(100, rx.level) + '%';
-    $('aprsStLevel').style.background = rx.level > 90 ? '#ff6060' : rx.level < 5 ? '#ffcc33' : '#6effb0';
+    $('aprsStLevel').style.width = (rx.noAudio ? 100 : Math.min(100, rx.level)) + '%';   // no audio: full grey bar, not a level
+    $('aprsStLevel').style.background = rx.noAudio ? '#55606b' : rx.level > 90 ? '#ff6060' : rx.level < 5 ? '#ffcc33' : '#6effb0';
     var tx = st.tx;
     $('aprsStTx').textContent = tx.busy ? 'TRANSMITTING' : !tx.enabled ? 'disabled' : tx.error ? 'error' : tx.last ? 'last ' + ago(tx.last) : 'ready';
     $('aprsStTx').style.color = tx.busy ? '#ff6060' : '';

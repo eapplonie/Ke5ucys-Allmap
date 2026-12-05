@@ -712,7 +712,9 @@ router.get('/status', (req, res) => {
   const me = myCall();
   res.json({
     running, myCall: me, passcode: me ? aprs.passcode(me) : null, offline: isOffline(),
-    rx: { on: !!rx, device: rxDevice, error: rxError, level: demod ? Math.round(demod.level * 100) : 0, frames: rxFrames, busy: demod ? demod.busy() : false, raw: rx ? rawStats : null },
+    // no samples for 3 s (sound card unplugged / stream stalled): level 0 and noAudio - never the last reading
+    rx: (() => { const noAudio = !!rx && !(rawStats && Date.now() - rawStats.at < 3000) && !(rawAcc && rawAcc.n > 0 && Date.now() - rawAcc.started < 3000);
+      return { on: !!rx, device: rxDevice, error: rxError, noAudio, level: demod && !noAudio ? Math.round(demod.level * 100) : 0, frames: rxFrames, busy: demod && !noAudio ? demod.busy() : false, raw: rx ? rawStats : null }; })(),
     tx: { busy: tx.busy, last: tx.last, error: tx.error, enabled: settings.txEnabled },
     is: isStatus, lastBeacon,
     position: Object.assign({ source: settings.positionSource }, currentPosition(),
