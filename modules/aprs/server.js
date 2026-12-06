@@ -316,10 +316,10 @@ function onRf(frameBytes) {
 // Windows); very low but non-zero = the stream works but little sound is
 // reaching the input.
 let rawAcc = null, rawStats = null;
-// Live input level for the Receive bar: the loudness (RMS, % of full scale) of
-// each 50 ms of audio as it arrives - not a held peak.
-const LIVE_N = Math.round(RATE * 0.05);
-let live = { n: 0, sumSq: 0 }, liveLevel = { level: 0, at: 0 };
+// Live input level for the Receive bar, per 0.1 s of audio as it arrives (no hold):
+// level = loudness (RMS) and peak = highest point, both % of full scale.
+const LIVE_N = Math.round(RATE * 0.1);
+let live = { n: 0, peak: 0, sumSq: 0 }, liveLevel = { level: 0, peak: 0, at: 0 };
 function measureRaw(buf) {
   const a = rawAcc; if (!a) return;
   const s = new Int16Array(buf.buffer, buf.byteOffset, buf.length >> 1);
@@ -329,10 +329,11 @@ function measureRaw(buf) {
     const av = v < 0 ? -v : v;
     if (av > a.peak) a.peak = av;
     a.sumSq += v * v;
+    if (av > live.peak) live.peak = av;
     live.sumSq += v * v;
     if (++live.n === LIVE_N) {
-      liveLevel = { level: Math.round(Math.sqrt(live.sumSq / LIVE_N) / 327.68), at: Date.now() };
-      live = { n: 0, sumSq: 0 };
+      liveLevel = { level: Math.round(Math.sqrt(live.sumSq / LIVE_N) / 327.68), peak: Math.round(live.peak / 327.68), at: Date.now() };
+      live = { n: 0, peak: 0, sumSq: 0 };
     }
   }
   a.n += s.length;
@@ -762,7 +763,8 @@ router.get('/status', (req, res) => {
 // Receive bar, polled several times a second by the panel
 router.get('/level', (req, res) => {
   const noAudio = !!rx && !(rawStats && Date.now() - rawStats.at < 3000) && !(rawAcc && rawAcc.n > 0 && Date.now() - rawAcc.started < 3000);
-  res.json({ on: !!rx, noAudio, level: rx && !noAudio && Date.now() - liveLevel.at < 1000 ? liveLevel.level : 0 });
+  const fresh = rx && !noAudio && Date.now() - liveLevel.at < 1000;
+  res.json({ on: !!rx, noAudio, level: fresh ? liveLevel.level : 0, peak: fresh ? liveLevel.peak : 0 });
 });
 
 router.get('/stations', (req, res) => {

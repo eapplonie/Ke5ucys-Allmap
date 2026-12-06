@@ -386,16 +386,18 @@
     if (gpsMode()) { renderPosition(); drawMe(); }
     renderSummaries();
   }
-  // Receive bar: the live input level (loudness of the last 50 ms), polled 10 times a second
-  // while the panel is showing.
+  // Receive bar, live (last 0.1 s), polled 10 times a second while the panel is showing:
+  // green = loudness (RMS), blue behind it = peak (red when the peak is clipping).
   function renderLevel(r) {
     $('aprsStLevel').style.width = (r.noAudio ? 100 : Math.min(100, r.level)) + '%';   // no audio: full grey bar, not a level
-    $('aprsStLevel').style.background = r.noAudio ? '#55606b' : r.level > 90 ? '#ff6060' : r.level < 5 ? '#ffcc33' : '#6effb0';
+    $('aprsStLevel').style.background = r.noAudio ? '#55606b' : '#6effb0';
+    $('aprsStPeak').style.width = (r.noAudio ? 0 : Math.min(100, r.peak || 0)) + '%';
+    $('aprsStPeak').style.background = (r.peak || 0) > 90 ? '#ff6060' : '#66ccff';
   }
   var levelBusy = false;
   function pollLevel() {
     if (levelBusy || !$('aprsStLevel').offsetParent) return;
-    if (!status || !status.running || !status.rx.on) { renderLevel({ level: 0, noAudio: false }); return; }
+    if (!status || !status.running || !status.rx.on) { renderLevel({ level: 0, peak: 0, noAudio: false }); return; }
     levelBusy = true;
     api('GET', '/level').then(function (r) { levelBusy = false; renderLevel(r); }).catch(function () { levelBusy = false; });
   }

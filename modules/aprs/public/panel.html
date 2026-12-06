@@ -19,7 +19,8 @@
   #aprsPanel .aStat b { display: block; font-size: 10px; color: var(--dim); font-weight: normal; }
   #aprsPanel .aStat span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
   #aprsPanel .aMeter { height: 6px; background: var(--bg); border: 1px solid var(--border); border-radius: 3px; overflow: hidden; margin-top: 3px; }
-  #aprsPanel .aMeter > div { height: 100%; width: 0; background: #6effb0; }
+  #aprsPanel .aMeter { position: relative; }
+  #aprsPanel .aMeter > div { position: absolute; left: 0; top: 0; height: 100%; width: 0; background: #6effb0; }
   #aprsPanel .aRows { font-family: Consolas, monospace; font-size: 10.5px; border: 1px solid var(--border); border-radius: 3px; background: var(--bg); }
   #aprsPanel .aRow { display: flex; gap: 6px; padding: 2px 5px; border-bottom: 1px solid #1a2a38; white-space: nowrap; overflow: hidden; height: 15px; line-height: 15px; }
   #aprsPanel .aRow:last-child { border-bottom: none; }
@@ -47,7 +48,7 @@
   <div class="floatPanelBody">
 
     <div class="aStatus">
-      <div class="aStat"><b>Receive</b><span id="aprsStRx">off</span><div class="aMeter" title="Input level, live: how loud the audio from the sound card is right now (% of full scale)"><div id="aprsStLevel"></div></div></div>
+      <div class="aStat"><b>Receive</b><span id="aprsStRx">off</span><div class="aMeter" title="Input level, live (last 0.1 s, % of full scale): green = loudness, blue behind it = peak (red = clipping)"><div id="aprsStPeak"></div><div id="aprsStLevel"></div></div></div>
       <div class="aStat"><b>Transmit</b><span id="aprsStTx">disabled</span></div>
       <div class="aStat"><b>APRS-IS</b><span id="aprsStIs">off</span></div>
       <div class="aStat"><b>Stations / messages</b><span id="aprsStCount">0</span></div>
