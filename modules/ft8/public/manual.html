@@ -63,6 +63,15 @@
   <li><strong>Alerts &amp; log</strong> - pop-up (and optional beep) for your call decoded, CQ heard, new station. <em>Log everything to files</em>: every decode and every transmission go to <code>modules/ft8/data/logs/</code> (ft8-all, ft8-tx per day). QSOs go to <code>modules/ft8/data/ft8.adi</code> (ADIF: call, grid, mode FT8, frequency, band, date/time on and off, reports sent/received, comment).</li>
 </ul>
 
+<h2>Windows 11: turn off Audio enhancements (Voice Clarity)</h2>
+<p class="warn">Windows 11 can run <strong>Voice Clarity</strong> - Microsoft's noise suppression for microphones - on the input sound card. It is made for voices, so it can strip the radio's audio and data tones out before Ke5ucy's Allmap gets them: the level stays near zero while the radio is clearly receiving, and signals are missed. A DigiRig shows up in Windows as a microphone, so it gets Voice Clarity too.</p>
+<p>Turn it off for the radio's input sound card (Windows doesn't let Ke5ucy's Allmap change it):</p>
+<ol>
+  <li>Windows <strong>Settings</strong> &rarr; <strong>System</strong> &rarr; <strong>Sound</strong>.</li>
+  <li>Under <em>Input</em>, click the radio's sound card (DigiRig: <em>Microphone (USB PnP Sound Device)</em>).</li>
+  <li>Set <strong>Audio enhancements</strong> to <strong>Off</strong>.</li>
+</ol>
+
 <h2>How the decoder works</h2>
 <p>8-FSK, 79 symbols (three 7-symbol Costas sync arrays and 58 data symbols), 6.25 Hz tone spacing, 160 ms symbols, 15 s slots with the signal starting 0.5 s in. Each slot: spectra, noise baseline, Costas sync search over the whole range, then for each candidate downsampling, fine time/frequency sync, symbol spectra, belief-propagation LDPC (174,91) decoding with the CRC-14 check, and subtraction of every decoded signal before the next of 3 passes. It's the WSJT-X FT8 decoder (K1JT et al.) structure; the FT8 code tables and the 77-bit message format (standard, /R /P, hashed and non-standard calls, CQ modifiers, free text, telemetry, DXpedition) come from ft8_lib (Karlis Goba, MIT). Transmit audio is GFSK (BT 2.0) like WSJT-X, so it stays inside its 50 Hz.</p>
 <p>Tested on ft8_lib's set of real off-air recordings that come with WSJT-X's own decodes: it decoded 294 of WSJT-X's 362 messages (81%). WSJT-X gets the rest with extra deep-search steps (ordered-statistics decoding, a-priori decoding) that aren't in this port. SNR is calibrated to WSJT-X's figures (2500 Hz reference, floor -24 dB). Not handled yet: decoding the ARRL Field Day, RTTY Roundup and EU VHF contest message types (shown as "[unsupported message type]"), FT4, PSK Reporter spotting.</p>

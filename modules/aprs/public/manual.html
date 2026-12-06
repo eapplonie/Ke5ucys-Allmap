@@ -72,6 +72,16 @@
   <li>Open the <strong>Custom</strong> tab (on some PCs it's called <em>Other</em>) and <strong>uncheck AGC</strong>. Click <strong>OK</strong>.</li>
   <li>Back in the APRS panel, turn <strong>Receive enabled</strong> off and on. Changing a sound card's settings in Windows restarts its audio, and APRS has to reopen the input to hear it again.</li>
 </ol>
+
+<h2>Windows 11: turn off Audio enhancements (Voice Clarity)</h2>
+<p class="warn">Windows 11 can run <strong>Voice Clarity</strong> - Microsoft's noise suppression for microphones - on the input sound card. It is made for voices, so it can strip the radio's audio and data tones out before Ke5ucy's Allmap gets them: the level stays near zero while the radio is clearly receiving, and signals are missed. A DigiRig shows up in Windows as a microphone, so it gets Voice Clarity too.</p>
+<p>Turn it off for the radio's input sound card (Windows doesn't let Ke5ucy's Allmap change it):</p>
+<ol>
+  <li>Windows <strong>Settings</strong> &rarr; <strong>System</strong> &rarr; <strong>Sound</strong>.</li>
+  <li>Under <em>Input</em>, click the radio's sound card (DigiRig: <em>Microphone (USB PnP Sound Device)</em>).</li>
+  <li>Set <strong>Audio enhancements</strong> to <strong>Off</strong>.</li>
+</ol>
+
 <p>Some PCs (often HP) show no Custom tab because Windows loaded a different USB audio driver; see the DigiRig forum. The setting stays off once unchecked. Set the receive level afterwards with <em>Input volume (Windows)</em> in the panel.</p>
 <p>Sources: <a href="https://forum.digirig.net/t/turn-off-agc-in-windows-11/5011">DigiRig forum: Turn off AGC in Windows 11</a>, <a href="https://forum.digirig.net/t/success-tr-usdx-digirig-sound-settings/5205">DigiRig forum: (tr)uSDX + DigiRig sound settings</a>, <a href="https://masterscommunications.com/products/radio-adapter/faq/hp-disable-agc.html">Masters Communications: HP machines missing the Custom tab</a>.</p>
 

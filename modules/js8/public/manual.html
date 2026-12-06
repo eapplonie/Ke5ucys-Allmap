@@ -54,6 +54,15 @@
 </ol>
 <p><b>FT-857:</b> DIG mode sends DATA-jack audio on USB only when the radio's menu 038 DIG MODE is USER-U. The module doesn't set that menu yet - set it once on the radio.</p>
 
+<h2>Windows 11: turn off Audio enhancements (Voice Clarity)</h2>
+<p class="warn">Windows 11 can run <strong>Voice Clarity</strong> - Microsoft's noise suppression for microphones - on the input sound card. It is made for voices, so it can strip the radio's audio and data tones out before Ke5ucy's Allmap gets them: the level stays near zero while the radio is clearly receiving, and signals are missed. A DigiRig shows up in Windows as a microphone, so it gets Voice Clarity too.</p>
+<p>Turn it off for the radio's input sound card (Windows doesn't let Ke5ucy's Allmap change it):</p>
+<ol>
+  <li>Windows <strong>Settings</strong> &rarr; <strong>System</strong> &rarr; <strong>Sound</strong>.</li>
+  <li>Under <em>Input</em>, click the radio's sound card (DigiRig: <em>Microphone (USB PnP Sound Device)</em>).</li>
+  <li>Set <strong>Audio enhancements</strong> to <strong>Off</strong>.</li>
+</ol>
+
 <h2>How it works</h2>
 <ul>
   <li>Audio is captured at 48 kHz and filtered down to 12 kHz. JS8 transmissions start on UTC boundaries (every 15 s Normal, 10 s Fast, 6 s Turbo, 30 s Slow); at the end of each cycle the module hands that cycle's audio to the decoder, which runs in its own thread: find candidate signals by their Costas sync pattern, downsample each, measure the 8 tones per symbol, LDPC(174,87) error correction with CRC-12 check, then subtract the decoded signal and look again (3 passes) so weaker signals under strong ones come out.</li>
