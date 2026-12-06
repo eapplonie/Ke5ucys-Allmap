@@ -372,8 +372,6 @@
     var rx = st.rx;
     $('aprsStRx').textContent = !st.running ? 'module stopped' : rx.on ? (rx.noAudio ? 'NO AUDIO from the sound card' : (rx.busy ? 'receiving packet' : 'listening') + ' · ' + rx.frames + ' decoded') : (rx.error ? 'error' : 'off');
     $('aprsStRx').title = rx.error || rx.device || '';
-    $('aprsStLevel').style.width = (rx.noAudio ? 100 : Math.min(100, rx.level)) + '%';   // no audio: full grey bar, not a level
-    $('aprsStLevel').style.background = rx.noAudio ? '#55606b' : rx.level > 90 ? '#ff6060' : rx.level < 5 ? '#ffcc33' : '#6effb0';
     var tx = st.tx;
     $('aprsStTx').textContent = tx.busy ? 'TRANSMITTING' : !tx.enabled ? 'disabled' : tx.error ? 'error' : tx.last ? 'last ' + ago(tx.last) : 'ready';
     $('aprsStTx').style.color = tx.busy ? '#ff6060' : '';
@@ -387,6 +385,19 @@
     $('aprsRadioErr').textContent = rx.error && settings.rxEnabled ? 'Input: ' + rx.error : (tx.error ? 'Transmit: ' + tx.error : '');
     if (gpsMode()) { renderPosition(); drawMe(); }
     renderSummaries();
+  }
+  // Receive bar: the live input level (loudness of the last 50 ms), polled 10 times a second
+  // while the panel is showing.
+  function renderLevel(r) {
+    $('aprsStLevel').style.width = (r.noAudio ? 100 : Math.min(100, r.level)) + '%';   // no audio: full grey bar, not a level
+    $('aprsStLevel').style.background = r.noAudio ? '#55606b' : r.level > 90 ? '#ff6060' : r.level < 5 ? '#ffcc33' : '#6effb0';
+  }
+  var levelBusy = false;
+  function pollLevel() {
+    if (levelBusy || !$('aprsStLevel').offsetParent) return;
+    if (!status || !status.running || !status.rx.on) { renderLevel({ level: 0, noAudio: false }); return; }
+    levelBusy = true;
+    api('GET', '/level').then(function (r) { levelBusy = false; renderLevel(r); }).catch(function () { levelBusy = false; });
   }
   function pollStatus() {
     api('GET', '/status').then(function (s) {
@@ -789,6 +800,7 @@
       fillDevices(); fillRadios();
       pollStatus(); pollPackets(); loadMessages();
       setInterval(pollStatus, 1000);
+      setInterval(pollLevel, 100);
       setInterval(pollPackets, 1000);
       setInterval(loadMessages, 5000);
       setInterval(pollStations, 2000);

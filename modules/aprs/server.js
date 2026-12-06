@@ -316,6 +316,10 @@ function onRf(frameBytes) {
 // Windows); very low but non-zero = the stream works but little sound is
 // reaching the input.
 let rawAcc = null, rawStats = null;
+// Live input level for the Receive bar: the loudness (RMS, % of full scale) of
+// each 50 ms of audio as it arrives - not a held peak.
+const LIVE_N = Math.round(RATE * 0.05);
+let live = { n: 0, sumSq: 0 }, liveLevel = { level: 0, at: 0 };
 function measureRaw(buf) {
   const a = rawAcc; if (!a) return;
   const s = new Int16Array(buf.buffer, buf.byteOffset, buf.length >> 1);
@@ -325,6 +329,11 @@ function measureRaw(buf) {
     const av = v < 0 ? -v : v;
     if (av > a.peak) a.peak = av;
     a.sumSq += v * v;
+    live.sumSq += v * v;
+    if (++live.n === LIVE_N) {
+      liveLevel = { level: Math.round(Math.sqrt(live.sumSq / LIVE_N) / 327.68), at: Date.now() };
+      live = { n: 0, sumSq: 0 };
+    }
   }
   a.n += s.length;
   if (a.n >= RATE) {
@@ -740,7 +749,7 @@ router.get('/status', (req, res) => {
     running, myCall: me, passcode: me ? aprs.passcode(me) : null, offline: isOffline(),
     // no samples for 3 s (sound card unplugged / stream stalled): level 0 and noAudio - never the last reading
     rx: (() => { const noAudio = !!rx && !(rawStats && Date.now() - rawStats.at < 3000) && !(rawAcc && rawAcc.n > 0 && Date.now() - rawAcc.started < 3000);
-      return { on: !!rx, device: rxDevice, error: rxError, noAudio, level: demod && !noAudio ? Math.round(demod.level * 100) : 0, frames: rxFrames, busy: demod && !noAudio ? demod.busy() : false, raw: rx ? rawStats : null }; })(),
+      return { on: !!rx, device: rxDevice, error: rxError, noAudio, level: !noAudio && Date.now() - liveLevel.at < 1000 ? liveLevel.level : 0, frames: rxFrames, busy: demod && !noAudio ? demod.busy() : false, raw: rx ? rawStats : null }; })(),
     tx: { busy: tx.busy, last: tx.last, error: tx.error, enabled: settings.txEnabled },
     is: isStatus, lastBeacon,
     position: Object.assign({ source: settings.positionSource }, currentPosition(),
@@ -748,6 +757,12 @@ router.get('/status', (req, res) => {
     stations: stations.size,
     unread: msgStore.list.filter((m) => m.dir === 'in' && !m.read).length
   });
+});
+
+// Receive bar, polled several times a second by the panel
+router.get('/level', (req, res) => {
+  const noAudio = !!rx && !(rawStats && Date.now() - rawStats.at < 3000) && !(rawAcc && rawAcc.n > 0 && Date.now() - rawAcc.started < 3000);
+  res.json({ on: !!rx, noAudio, level: rx && !noAudio && Date.now() - liveLevel.at < 1000 ? liveLevel.level : 0 });
 });
 
 router.get('/stations', (req, res) => {
