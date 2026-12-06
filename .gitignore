@@ -13,8 +13,6 @@ node_modules/
 launcher/bin/
 launcher/obj/
 *.csproj.user
-modules/*/helper/bin/
-modules/*/helper/obj/
 publish/
 /Ke5ucy's Allmap.exe
 /Ke5ucy's Allmap.dll
@@ -23,7 +21,7 @@ publish/
 /Ke5ucy's Allmap.runtimeconfig.json
 *.pdb
 
-# ---- bundled programs (dump1090, dump978, rtl_tcp, audio helper builds): setup files only
+# ---- bundled programs (dump1090, dump978, rtl_tcp, ardopcf): setup files only
 modules/*/bin/
 
 # ---- installer build

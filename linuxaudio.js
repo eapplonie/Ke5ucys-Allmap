@@ -1,6 +1,6 @@
 // Linux sound-card I/O through ALSA's own tools (arecord / aplay / amixer,
 // from the alsa-utils package) - the Linux side of each module's lib/audio.js.
-// Same functions and results as the Windows aprsaudio.exe helper:
+// Same functions and results as winaudio.js (the Windows side):
 //   listDevices()                      -> { in: [{ id, name }], out: [{ id, name }] }
 //   capture(device, rate, onData, onExit) -> { stop() }   16-bit mono PCM
 //   play(device, rate, pcm, timeoutMs, control) -> Promise (control.stop() ends it)

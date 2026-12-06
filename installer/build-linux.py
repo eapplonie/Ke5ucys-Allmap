@@ -24,7 +24,7 @@ CACHE_BINS = os.path.join(ROOT, 'installer', 'cache', 'linux-arm64')
 ARDOP_URL = 'https://github.com/pflarue/ardop/releases/download/1.0.4.1.3/ardopcf_arm_Linux_64'
 
 # Windows-only or build-only parts that never go in the Linux release.
-SKIP_PREFIXES = ('launcher/', 'installer/', 'modules/aprs/helper/', 'publish/')
+SKIP_PREFIXES = ('launcher/', 'installer/', 'publish/', 'winaudio.js')
 SKIP_FILES = {'.gitignore'}
 
 

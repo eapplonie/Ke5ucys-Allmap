@@ -2,7 +2,7 @@
 #   installer\output\Ke5ucy's Allmap Setup.exe       (online: downloads Node.js and .NET while installing)
 #   installer\output\Ke5ucy's Allmap Setup Full.exe  (offline: everything inside)
 #
-# Steps: compile the launcher and the audio helper, copy a clean program tree
+# Steps: compile the launcher, copy a clean program tree
 # (no settings, logs, heard lists, map caches or personal files) to
 # installer\stage, install the production node_modules there, then run Inno
 # Setup twice.
@@ -52,10 +52,6 @@ Write-Host '== launcher'
 if ($LASTEXITCODE) { throw 'launcher build failed' }
 Get-ChildItem (Join-Path $tmpBuild 'launcher') -File | Where-Object { $_.Extension -ne '.pdb' } | Copy-Item -Destination $app
 
-Write-Host '== audio helper'
-& dotnet publish (Join-Path $root 'modules\aprs\helper\AprsAudio.csproj') -c Release -o (Join-Path $tmpBuild 'aprsaudio') --nologo -v q
-if ($LASTEXITCODE) { throw 'audio helper build failed' }
-
 Write-Host '== program files'
 Get-ChildItem $root -File | Where-Object { $_.Extension -in '.js', '.json' -and $_.Name -notlike "Ke5ucy*" } | Copy-Item -Destination $app
 Copy-Item (Join-Path $root 'VERSION.txt') $app
@@ -71,12 +67,7 @@ New-Item -ItemType Directory -Force (Join-Path $stage 'profiles') | Out-Null
 foreach ($m in Get-ChildItem (Join-Path $root 'modules') -Directory) {
   if (-not (Test-Path (Join-Path $m.FullName 'manifest.json'))) { continue }
   $dst = Join-Path $stage "modules\$($m.Name)"
-  Copy-Tree $m.FullName $dst @((Join-Path $m.FullName 'data'), (Join-Path $m.FullName 'helper'), (Join-Path $m.FullName 'catProfiles')) @('*.log', '*.sqlite', '*.pdb')
-  $bin = Join-Path $dst 'bin'
-  if (Test-Path (Join-Path $bin 'aprsaudio.exe')) {
-    Remove-Item (Join-Path $bin 'aprsaudio.*') -Force
-    Get-ChildItem (Join-Path $tmpBuild 'aprsaudio') -File | Where-Object { $_.Extension -ne '.pdb' } | Copy-Item -Destination $bin
-  }
+  Copy-Tree $m.FullName $dst @((Join-Path $m.FullName 'data'), (Join-Path $m.FullName 'catProfiles')) @('*.log', '*.sqlite', '*.pdb')
 }
 Copy-Item (Join-Path $root 'modules\radioControl\catProfiles\*.json') (Join-Path $stage 'profiles')
 
