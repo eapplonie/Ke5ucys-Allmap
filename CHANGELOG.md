@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.2 (2026-12-05)
+
+- Sound cards on Windows are handled inside Ke5ucy's Allmap itself (APRS, FT8, JS8, HF Weather, Weather Radio Alerts, Winlink) - the separate audio helper program is gone.
+- APRS: the receive bar is live, 10 times a second - green is the loudness, blue behind it is the peak (red when clipping). A full grey bar with NO AUDIO means the sound card has sent nothing for 3 seconds; the bar never shows an old level.
+- APRS: the sound card lists follow cards being plugged in and unplugged while the page is open, and a USB card Windows renumbers ("4- USB PnP" back as "3- USB PnP") is followed by itself.
+- Manuals: turn off Windows 11 Voice Clarity (Audio enhancements) on the radio's input sound card - it is noise suppression for voices and strips the radio's audio and data tones (APRS, FT8, JS8, HF Weather, Weather Radio Alerts, Winlink).
+- Winlink: one Radio setup - the radio and its sound cards - used by packet, ARDOP and VARA; ARDOP is always the built-in one. Old per-mode settings are carried over.
+- Winlink: Find gateways near me lists the ones within a distance you set (VHF/UHF and HF apart); All gateways lists every one, with no limit on how many.
+- Winlink: a gateway's hours show green when it is on the air now, red when not (finder and your list).
+- Winlink: the finder can filter by frequency band; its band, mode, distance and filter choices are kept.
+- Winlink: gateway list refreshed (as of 2026-12-05).
+
 ## 0.4.1 (2026-12-03)
 
 - Winlink: ARDOP is built in for HF, on Windows and the Raspberry Pi. Pick the radio's sound cards for ARDOP in Radio setup and Ke5ucy's Allmap runs ARDOP itself for each connection (ardopcf 1.0.4.1.3, MIT licence, by Rick Muething, John Wiseman and Peter LaRue - github.com/pflarue/ardop), keying the radio through Radio Control, with a TX level setting. Leave the sound cards empty to use an ARDOP program you run yourself, as before.
