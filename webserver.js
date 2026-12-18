@@ -162,10 +162,15 @@ loadedModules = loadModules(app, path.join(__dirname, 'modules'), wasEnabledAtBo
 // and always running - they're part of the headless program, not optional.
 let systemPanels = [];
 if (IS_LINUX) systemPanels = loadModules(app, path.join(__dirname, 'system'), () => true, () => true);
+// Only a Raspberry Pi says so in its device tree. On any other Linux machine
+// (a NAS, a PC) the Pi Status panel is just "Status".
+let IS_PI = false;
+try { IS_PI = /raspberry pi/i.test(fs.readFileSync('/proc/device-tree/model', 'utf8')); } catch (_) {}
+if (IS_LINUX && !IS_PI) systemPanels.forEach((p) => { if (p.id === 'piStatus') p.name = 'Status'; });
 app.get('/api/platform', (req, res) => {
   let version = null;
   try { version = fs.readFileSync(path.join(__dirname, 'VERSION.txt'), 'utf8').trim(); } catch (_) {}
-  res.json({ platform: process.platform, linux: IS_LINUX, port, version });
+  res.json({ platform: process.platform, linux: IS_LINUX, pi: IS_PI, port, version });
 });
 app.get('/api/systemPanels', (req, res) => res.json(systemPanels));
 

@@ -4,6 +4,13 @@
   var $ = function (id) { return document.getElementById(id); };
   var fanKind = null, fanSelBuilt = false, editingFan = false;
 
+  // Header shows the panel's name from the server: "Pi Status" on a Raspberry
+  // Pi, "Status" on any other Linux machine.
+  fetch('/api/systemPanels').then(function (r) { return r.json(); }).then(function (list) {
+    var me = list.filter(function (p) { return p.id === 'piStatus'; })[0];
+    if (me && $('psTitle')) $('psTitle').textContent = me.name;
+  }).catch(function () {});
+
   function gb(b) { return b == null ? '-' : (b / 1073741824).toFixed(b >= 10737418240 ? 0 : 1) + ' GB'; }
   function mb(b) { return b == null ? '-' : Math.round(b / 1048576) + ' MB'; }
   function bar(id, pct, warnAt, badAt) {
