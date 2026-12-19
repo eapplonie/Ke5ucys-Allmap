@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.3 (2026-12-19)
+
+- The Pi Status panel is called Status on a Linux machine that isn't a Raspberry Pi (a NAS, a PC); the panel group in the module list is headed System instead of Pi.
+- Winlink: gateway list refreshed (as of 2026-12-19).
+
 ## 0.4.2 (2026-12-05)
 
 - Sound cards on Windows are handled inside Ke5ucy's Allmap itself (APRS, FT8, JS8, HF Weather, Weather Radio Alerts, Winlink) - the separate audio helper program is gone.
